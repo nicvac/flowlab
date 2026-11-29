@@ -62,9 +62,9 @@ for (let k = 0; k < 400 && !/Dopo/.test(await con()); k++) {
     // when nothing moves, each arrow is above the pile it was put on, and that pile is at the arrow's place
     const m = (el) => { const t = el.transform.baseVal.consolidate(); return t ? t.matrix : { e: 0, f: 0 }; };
     const kids = [...document.querySelectorAll('.kid')], arrows = [...document.querySelectorAll('.arrow')];
-    if (kids.some((k) => Math.abs(m(k).f) > 0.5)) return 0;
+    if (kids.some((k) => Math.abs(m(k).f) > 0.5) || document.querySelector('[data-moving]')) return 0;
     window.__checked = (window.__checked || 0) + (arrows.length ? 1 : 0);
-    return arrows.filter((a) => { const k = kids.find((x) => x.dataset.born === a.dataset.born); return !k || Math.abs(m(k).e - m(a).e) > 1; }).length;
+    return arrows.filter((a) => a.dataset.born !== '').filter((a) => { const k = kids.find((x) => x.dataset.born === a.dataset.born); return !k || Math.abs(k.getCTM().e - a.getCTM().e) > 1; }).length;
   });
   await wait(100);
 }

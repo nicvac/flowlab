@@ -241,18 +241,17 @@ export default {
   },
   slots: {
     segreto: { type: 'Integer', label: { it: 'Il numero segreto', en: 'The secret number' } },
-    tentativo: { type: 'Integer', label: { it: 'Il tentativo', en: 'The attempt' } },
+    tentativo: { type: 'Integer', label: { it: 'Il tentativo', en: 'The attempt' }, assign: true },
     tentativi: { type: 'Integer', label: { it: 'Quanti tentativi', en: 'How many attempts' }, optional: true },
   },
   setup(stage) { st = stage; T = TEXTS[stage.lang] || TEXTS.en; stage.onSpeed((s) => gsap.globalTimeline.timeScale(s)); draw(); },
   reset(stage, values) { gsap.globalTimeline.clear(); draw(); secret = values.segreto ?? null; count(values.tentativi || 0); },
   async update(stage, events, values) {
-    // with the counter bound, a drive for each attempt (also when the same number is tried again); otherwise for each new value
-    const counted = stage.bound.includes('tentativi');
+    // one attempt for each number read, also when the same number is tried again (the event assign)
     for (const e of events) {
       if (e.slot === 'segreto' && e.value != null) secret = e.value;
-      if (e.slot === 'tentativi' && e.kind !== 'vanish') { count(e.value); if (e.value > (e.old || 0) && values.tentativo != null) await attempt(values.tentativo); }
-      if (e.slot === 'tentativo' && !counted && (e.kind === 'value' || e.kind === 'appear') && e.value != null) await attempt(e.value);
+      if (e.slot === 'tentativi' && e.kind !== 'vanish') count(e.value);
+      if (e.slot === 'tentativo' && (e.kind === 'value' || e.kind === 'assign') && e.value != null) await attempt(e.value);
     }
   },
 };

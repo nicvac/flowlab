@@ -156,16 +156,18 @@ window.FlowLabStage = (host) => {
     }
     return plain(cell.value);
   }
-  /* the cell of a binding: the variable in the most recent call of its function, or a static attribute */
-  function cellOf(interp, id) {
+  /* the cell of a binding: the variable in the most recent call of its function, or a static attribute
+     (withFrame: { cell, frame }, frame null for a static attribute) */
+  function cellOf(interp, id, withFrame) {
     const parts = String(id || '').split('.'); if (parts.length < 2) return null;
     const name = parts.pop().toLowerCase(), fn = parts.pop().toLowerCase(), cls = (parts.pop() || '').toLowerCase();
     for (let i = interp.stack.length - 1; i >= 0; i--) {
       const fr = interp.stack[i];
       if (!fr.func || fr.func.name.toLowerCase() !== fn || fr.init) continue;
       if (cls && !(fr.cls && fr.cls.name.toLowerCase() === cls)) continue;
-      const c = fr.vars.get(name); if (c) return c;
+      const c = fr.vars.get(name); if (c) return withFrame ? { cell: c, frame: fr } : c;
     }
+    if (withFrame) { const c = cellOf(interp, id); return c ? { cell: c, frame: null } : null; }
     // static attribute Class.attr
     if (!cls && interp.oo) { const k = interp.prog.classes.find((x) => x.name.toLowerCase() === fn); const m = k && interp.statics.get(k.id); if (m && m.get(name)) return m.get(name); }
     return null;
@@ -194,6 +196,64 @@ window.FlowLabStage = (host) => {
     if (b.length === a.length + 1 && same(a.slice(k), b.slice(k + 1))) return [ev('insert', { index: k, value: b[k] })];
     if (b.length === a.length - 1 && same(a.slice(k + 1), b.slice(k))) return [ev('remove', { index: k, value: a[k] })];
     return [ev('change')];
+  }
+  /* the options of a slot: assign (also the assignments that do not change the value) and watch, 'deep' (the changes
+     made anywhere, also inside the functions called, as soon as they happen) or 'local' (only those of the blocks of the
+     function of the variable: what a function called does arrives when it returns, on the block of the call); watch is
+     one value for all the kinds of events, or one per kind: { set: 'local', value: 'deep' } */
+  const slotOf = (k) => (cur.info.slots[k] || {});
+  function modeOf(k, kind) {
+    const w = slotOf(k).watch;
+    const m = w && typeof w === 'object' ? (w[kind] || w.default) : w;
+    return m === 'local' ? 'local' : 'deep';
+  }
+  const KINDS = ['appear', 'vanish', 'value', 'set', 'swap', 'insert', 'remove', 'change', 'assign'];
+  const hasLocal = (k) => KINDS.some((x) => modeOf(k, x) === 'local');
+  /* the memory of a bound variable: its cell, its elements and, for an object (ArrayList, Stack…), the cells of its
+     attributes and of the objects it reaches. Two variables are the same memory when they share it (an array passed
+     to a function is the same array) */
+  function reach(cell) {
+    const set = new Set(), todo = [cell];
+    while (todo.length && set.size < 20000) {
+      const c = todo.pop();
+      if (!c || set.has(c)) continue;
+      set.add(c);
+      const vals = c.items ? (set.add(c.items), c.items) : [c.value];
+      for (const v of vals) if (v && v.t === 'Object' && v.v && v.v.fields) for (const fc of v.v.fields.values()) todo.push(fc);
+    }
+    return set;
+  }
+  /* a write of the program (an assignment, an Input, the counter of a For…) in the memory of a bound variable that asks
+     for the assignments: it is noted, with the position in an array and the call that made it */
+  function onWrite(cell, off) {
+    if (!cur || !cur.ready || !cur.interp) return;
+    for (const k of Object.keys(cur.info.slots)) {
+      if (!slotOf(k).assign || !cur.bindings[k]) continue;
+      const b = cellOf(cur.interp, cur.bindings[k]); if (!b) continue;
+      const r = reach(b);
+      if (!r.has(cell) && !(cell.items && r.has(cell.items))) continue;
+      // the position, only for the elements of the bound array itself
+      let index;
+      if (off != null && b.items && cell.items === b.items) { const d = b.dims || [b.items.length]; index = d.length > 1 ? [Math.floor(off / d[1]), off % d[1]] : off; }
+      // noted for the deep pass and, if the slot has local events, for the local pass (when the call of the variable goes on)
+      (cur.writes[k] || (cur.writes[k] = [])).push({ index });
+      if (hasLocal(k)) (cur.writesL[k] || (cur.writesL[k] = [])).push({ index });
+    }
+  }
+  /* the assignments of a slot noted since the last pass (deep or local): assigned: true on the events of the change and,
+     when nothing changed and the event assign belongs to this pass, the event assign */
+  function assigned(k, pass, raw, kept, now) {
+    const box = pass === 'local' ? cur.writesL : cur.writes;
+    const w = box[k]; box[k] = [];
+    if (!w || !w.length) return [];
+    kept.forEach((e) => { e.assigned = true; });
+    if (raw.length || modeOf(k, 'assign') !== pass) return [];
+    const pos = [...new Set(w.filter((x) => x.index !== undefined).map((x) => JSON.stringify(x.index)))].map((x) => JSON.parse(x));
+    const v = now === undefined ? null : now;
+    const e = { slot: k, kind: 'assign', before: v, after: v, count: w.length };
+    if (pos.length === 1) { e.index = pos[0]; const ix = pos[0]; e.value = Array.isArray(ix) ? v && v[ix[0]] && v[ix[0]][ix[1]] : v && v[ix]; } else if (!Array.isArray(v)) e.value = v;
+    if (pos.length > 1) e.indices = pos;
+    return [e];
   }
   function snapshot(interp) {
     const out = {};
@@ -240,14 +300,31 @@ window.FlowLabStage = (host) => {
   /* ------------------------------ hook into the execution ------------------------------ */
   const hook = {
     /* a new execution: the stage starts again from the values (none yet) */
-    start(interp) { cur.interp = interp; reset(); },
+    start(interp) { if (cur.interp && cur.interp !== interp) cur.interp.onWrite = null; cur.interp = interp; reset(); },
     /* after each step: the changes of the bound variables become events, and the program waits for the animation */
     step(frame) {
       if (!cur || !cur.ready || !cur.interp) return null;
       // inside the methods of a module (ArrayList.add…) the intermediate states are not seen: only the result
       if (frame && frame.func && M.isModuleFunc(cur.interp.prog, frame.func)) return null;
       const now = snapshot(cur.interp), events = [];
-      for (const k of Object.keys(now)) if (!same(now[k], cur.snap[k]) && !(now[k] === undefined && cur.snap[k] === undefined)) events.push(...diff(k, cur.snap[k], now[k]));
+      const changes = (a, b, k) => (!same(b, a) && !(a === undefined && b === undefined) ? diff(k, a, b) : []);
+      const depth = frame && frame.depth != null ? frame.depth : 0;
+      for (const k of Object.keys(now)) {
+        // deep: the changes since the previous block, wherever they were made
+        const raw = changes(cur.snap[k], now[k], k), kept = raw.filter((e) => modeOf(k, e.kind) === 'deep');
+        events.push(...kept);
+        if (slotOf(k).assign) events.push(...assigned(k, 'deep', raw, kept, now[k]));
+        // local: only in the call of the variable (or when it does not exist): what the functions called did arrives here
+        if (hasLocal(k)) {
+          const own = cur.bindings[k] ? cellOf(cur.interp, cur.bindings[k], true) : null;
+          if (!own || !own.frame || depth <= own.frame.depth) {
+            const rawL = changes(cur.snapL[k], now[k], k), keptL = rawL.filter((e) => modeOf(k, e.kind) === 'local');
+            events.push(...keptL);
+            if (slotOf(k).assign) events.push(...assigned(k, 'local', rawL, keptL, now[k]));
+            cur.snapL[k] = now[k];
+          }
+        }
+      }
       cur.snap = now;
       if (!events.length) return null;
       return send({ type: 'update', events, values: forFrame(now) }, true);
@@ -257,6 +334,9 @@ window.FlowLabStage = (host) => {
   function reset() {
     if (!cur || !cur.ready) return;
     cur.snap = cur.interp ? snapshot(cur.interp) : {};
+    cur.snapL = Object.assign({}, cur.snap); cur.writes = {}; cur.writesL = {};
+    // the writes are listened to only if a slot asks for the assignments
+    if (cur.interp) cur.interp.onWrite = Object.values(cur.info.slots).some((x) => x && x.assign) ? onWrite : null;
     send({ type: 'reset', values: forFrame(cur.snap), bound: Object.keys(cur.info.slots).filter((k) => cur.bindings[k]) });
   }
 
@@ -379,7 +459,7 @@ window.FlowLabStage = (host) => {
     const frame = h('iframe', { class: 'stage-frame', sandbox: 'allow-scripts', title: L('stage.stage'), referrerpolicy: 'no-referrer' });
     win.body.prepend(frame);
     const v = SPEEDS[+win.speed.value];
-    cur = { text, entry: x, fileName: /^https?:/i.test(x.file) ? label(x) + '.flstage' : x.file, frame, info: { slots: {} }, bindings: x.bind || (x.bind = {}), ready: false, pending: new Map(), snap: {}, speed: v, interp: host.interp() };
+    cur = { text, entry: x, fileName: /^https?:/i.test(x.file) ? label(x) + '.flstage' : x.file, frame, info: { slots: {} }, bindings: x.bind || (x.bind = {}), ready: false, pending: new Map(), snap: {}, snapL: {}, writes: {}, writesL: {}, speed: v, interp: host.interp() };
     window.addEventListener('message', onMessage);
     cur.loadTimer = setTimeout(() => { if (cur && !cur.ready) note(L('stage.cannotLoad'), 'err'); }, 20000);
     frame.srcdoc = srcdoc(text);
@@ -390,6 +470,7 @@ window.FlowLabStage = (host) => {
     if (win) win.body.querySelectorAll('.stage-missing').forEach((n) => n.remove());
     if (!cur) return;
     hook.stop();
+    if (cur.interp) cur.interp.onWrite = null;
     window.removeEventListener('message', onMessage);
     clearTimeout(cur.loadTimer);
     cur.frame.remove();

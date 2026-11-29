@@ -64,7 +64,6 @@ const S = { V: null, W: null, i: null, idx: null, N: null, N2: null, e: null }; 
 let phase = 'start';   // start | copy1 | new | shift | back | done : the part of inserisciElemento that is running
 let ended = false;     // the function has returned
 let nUsed = null;      // cells of V in use (null: take N)
-let lastWrite = null;  // the last cell written ('W3', 'V5'): to see copies that did not change the value
 let L = { h: 30, fs: 18, fi: 12 };    // the size of the rows
 let cells = { V: [], W: [] };
 let P = { V: null, W: null };         // the two pointers
@@ -327,31 +326,15 @@ async function setW(j, v) {
   } else {
     await copy('V', j, 'W', j, v, C_I);
   }
-  lastWrite = 'W' + j;
 }
 
 async function setV(j, v) {
   if (!S.V || !cells.V[j]) { if (S.V) S.V[j] = v; drawAll(); return; }
   if (phase !== 'back') { setPhase('back'); await placePointers(true); }
   if (S.W && cells.W[j]) await copy('W', j, 'V', j, v, C_I); else await land('V', j, v, C_I);
-  lastWrite = 'V' + j;
-}
-
-/* a copy that wrote the same value is not an event (V[i] = W[i] with V[i] already equal): it is shown when i moves on */
-async function ensureCopy(k) {
-  let m = null;
-  if (phase === 'copy1' || phase === 'new') m = ['V', k, 'W', k, C_I];
-  else if (phase === 'shift') m = ['V', k, 'W', k + 1, C_I1];
-  else if (phase === 'back') m = ['W', k, 'V', k, C_I];
-  if (!m) return;
-  const [from, k1, to, k2, color] = m;
-  if (lastWrite === to + k2 || !S[from] || !S[to] || k1 < 0 || k1 >= S[from].length || k2 >= S[to].length) return;
-  await copy(from, k1, to, k2, S[from][k1], color);
-  lastWrite = to + k2;
 }
 
 async function moveI(old, nw) {
-  if (old != null && nw === old + 1) await ensureCopy(old);
   S.i = nw;
   if (phase === 'shift' && old != null && nw != null && nw < old) phase = 'back'; // i = 0: the copy back starts
   refreshPhase();
@@ -367,8 +350,9 @@ export default {
     en: 'The arrays V and W drawn upright, as on a board: the over-allocated cells of V are red and dashed, the cell W[idx] is green. The arrows i and i + 1 follow the loops of inserisciElemento and the values fly from one array to the other.',
   },
   slots: {
-    V: { type: 'Integer[]', label: { it: 'Il vettore V (sovrallocato)', en: 'The array V (over-allocated)' } },
-    W: { type: 'Integer[]', label: { it: 'Il vettore di appoggio W', en: 'The helper array W' } },
+    // assign: also a copy that writes the same value (V[i] = W[i] with V[i] already equal) arrives, as the event assign
+    V: { type: 'Integer[]', label: { it: 'Il vettore V (sovrallocato)', en: 'The array V (over-allocated)' }, assign: true },
+    W: { type: 'Integer[]', label: { it: 'Il vettore di appoggio W', en: 'The helper array W' }, assign: true },
     i: { type: 'Integer', label: { it: 'Indice dei cicli (i)', en: 'Index of the loops (i)' } },
     idx: { type: 'Integer', label: { it: 'Posizione di inserimento (idx)', en: 'Insert position (idx)' } },
     N: { type: 'Integer', label: { it: 'Elementi in uso di V (N)', en: 'Elements in use in V (N)' }, optional: true },
@@ -383,7 +367,7 @@ export default {
   reset(stage, values) {
     gsap.globalTimeline.clear();
     for (const k of Object.keys(S)) S[k] = copyOf(values[k] ?? null);
-    ended = false; lastWrite = null; nUsed = null; prevPanel = {}; prevCode = null;
+    ended = false; nUsed = null; prevPanel = {}; prevCode = null;
     phase = guessPhase();
     drawAll();
   },
@@ -401,9 +385,11 @@ export default {
         continue;
       }
       if (s === 'V' || s === 'W') {
-        if (e.kind === 'set') { flush(); await (s === 'V' ? setV(e.index, e.value) : setW(e.index, e.value)); continue; }
-        if (e.kind === 'appear' && s === 'V') { ended = false; phase = 'start'; lastWrite = null; nUsed = null; }
-        if (e.kind === 'appear' && s === 'W') { phase = 'copy1'; lastWrite = null; }
+        // a value written in one cell: set (it changed) or assign (the same value): the copy is shown in both cases
+        if ((e.kind === 'set' || e.kind === 'assign') && typeof e.index === 'number') { flush(); await (s === 'V' ? setV(e.index, e.value) : setW(e.index, e.value)); continue; }
+        if (e.kind === 'assign') continue;
+        if (e.kind === 'appear' && s === 'V') { ended = false; phase = 'start'; nUsed = null; }
+        if (e.kind === 'appear' && s === 'W') { phase = 'copy1'; }
         S[s] = copyOf(e.kind === 'appear' ? e.value : e.after); // appear, change and the others: draw again
         if (s === 'W') refreshPhase();
         dirty = true;

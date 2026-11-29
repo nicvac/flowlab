@@ -12,6 +12,7 @@
         <stage file="bubble_sort_ice.flstage">
             <bind slot="fila" variable="Main.data"/>
             <bind slot="j" variable="Sort.j"/>
+            <bind slot="i" variable="Sort.i"/>
         </stage>
     </flowlab-stages>
     <function name="Main" type="None" variable="">

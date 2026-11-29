@@ -36,9 +36,10 @@ This page is the specification: it is written so that it can be given as it is t
 - The code of the stage runs in an isolated frame (an `iframe` with `sandbox="allow-scripts"`): it cannot see the page
   of FlowLab, its data or the browser storage. It can load libraries from the internet.
 - **The program waits for the animations**: after each block of the flowchart FlowLab compares the bound variables
-  with their values before the block. If something changed it sends the changes to the stage and waits until the
+  with their values before the block (and, for the slots with `assign`, notes the writes in their memory). If something changed it sends the changes to the stage and waits until the
   stage says the animation is over (the Promise returned by `update` is resolved), at any speed of execution.
-  During the animation the block that made the change stays lit; the cursor goes to the next block when the
+  During the animation the block that made the change stays lit (the block of the call, for what a function called
+  did); the cursor goes to the next block when the
   animation ends. In step-by-step mode a Step pressed during an animation is ignored (the steps do not pile up).
   An animation longer than 15 seconds (at 1×; more when the animations are slowed down) is not waited for: the
   program goes on and the stage window reports it.
@@ -93,7 +94,7 @@ export default {
 |---|---|
 | `name` | Title of the stage (window title, binding dialog): a text, or a text for each language `{ it: '…', en: '…' }`. |
 | `description` | One or two sentences, shown in the binding dialog (a text, or a text for each language). |
-| `slots` | The variables the stage needs: `{ name: { type, label, optional } }` (`label`: a text, or a text for each language). |
+| `slots` | The variables the stage needs: `{ name: { type, label, optional, assign, watch } }` (`label`: a text, or a text for each language; `assign` and `watch` below). |
 | `setup(stage)` | Called once, when the stage is loaded: keep `stage`, draw what does not change. |
 | `reset(stage, values)` | Called when the stage is loaded, at each *Run* and after binding the variables. `values` has a field for each slot: its current value, or `null` if the variable does not exist yet (its function has not been called or the declaration has not been run). Draw that state **without** long animations. |
 | `update(stage, events, values)` | Called after a block that changed one or more bound variables. Animate each event in order and **return a Promise that ends when the animation ends** (an `async` function that `await`s its animations). `values` are all the values after the block. |
@@ -112,6 +113,32 @@ export default {
 | `*` | any variable |
 
 `optional: true`: the stage works also without that variable (the binding dialog offers *(none)*).
+
+### Slot options: `assign` and `watch`
+
+`assign: true`: the stage also wants the **assignments that do not change the value** (`x ← 5` when `x` is already 5,
+`V[i] ← W[i]` with the same value, the same number read twice by an Input). They arrive as the event `assign`; when the
+value changes, the usual events (`value`, `set`…) arrive with `assigned: true`. Without `assign` only the changes are
+seen. Every write in the memory of the bound variable counts, also through another name: an array passed to a function
+is the same array, so `a[i] ← a[i]` in the function is an assignment of the bound `Main.v`; the same for the attributes
+of an object (`ArrayList`, `Stack`…). The writes are listened to only when a slot asks for `assign`.
+
+`watch`: the level of abstraction of the slot.
+- `'deep'` (the default): the changes arrive as soon as they happen, also inside the functions called (a function that
+  exchanges two elements: two `set`, one per block, while the function runs).
+- `'local'`: only the blocks of the function of the bound variable count; what a function called does arrives **when
+  it returns**, as a summary, on the block of the call (the exchange: one `swap`; many changes: `change`; writes with
+  the same values: one `assign`). The function called is a black box.
+- One value for all the kinds, or one per kind: `watch: { swap: 'local', set: 'deep', assign: 'local' }` (the kinds
+  not named are `deep`; `default` sets them).
+
+```js
+slots: {
+  fila:    { type: 'Integer[]', label: 'The row', watch: 'local' },   // the exchange in Scambia(v, i, j): one swap
+  cursore: { type: 'Integer', label: 'The index j', assign: true },   // the arrow moves at every j ← …, also to the same place
+  temp:    { type: 'Integer', label: 'The temporary', optional: true }, // Scambia.t: the detail inside the function
+}
+```
 
 ### Bindings
 
@@ -137,6 +164,9 @@ depending on the kind:
 | `insert` | a list got one more element | `index`, `value` |
 | `remove` | a list lost one element | `index`, `value` |
 | `change` | anything else (several elements at once, different size…): redraw from `after` | — |
+| `assign` | (only with `assign: true`) the variable was written but its value did not change | `index` (the element, when one), `indices` (when several), `value`, `count` (how many writes) |
+
+With `assign: true` the events of a change written by the program have `assigned: true`.
 
 Notes:
 - In the methods of the modules (`ArrayList.add`, `Stack.pop`…) only the result is seen: `l.add(0, 3)` is one

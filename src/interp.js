@@ -1044,6 +1044,7 @@ class Interpreter {
     tcell.items = src.items; tcell.dims = sd.slice();
     tcell.lastWrite = undefined;
     tcell.writes = (tcell.writes || 0) + 1;
+    if (this.onWrite) this.onWrite(tcell, null);
   }
   *store(lv, val) {
     const cell = yield* this.cellOf(lv);
@@ -1064,10 +1065,13 @@ class Interpreter {
       cell.items[off] = this.coerceTo(val, cell.type, L('run.theValueAssignedTo', { nm, list: ivs.map((x) => x.v).join(', ') }), cell.ctx);
       cell.lastWrite = off;
       cell.writes = (cell.writes || 0) + 1;
+      if (this.onWrite) this.onWrite(cell, off);
     } else {
       if (lv.index) throw new _E.FlowError(L('expr.isNotAnArray', { name: nm }));
       cell.value = this.coerceTo(val, cell.type, L('run.theValueAssignedTo2', { nm }), cell.ctx);
       cell.writes = (cell.writes || 0) + 1;
+      // (the Stage listens to the writes: an assignment is seen also when the value stays the same)
+      if (this.onWrite) this.onWrite(cell, null);
     }
   }
 }

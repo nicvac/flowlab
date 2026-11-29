@@ -2453,14 +2453,15 @@
       break;
     }
     if (ev.type === 'stmt') {
-      const prevId = run.curId;
+      const prevId = run.curId, prevFrame = run.curFrame, lastHere = ev.frame._last;
       run.steps++; run.curId = ev.stmt.id; run.curFrame = ev.frame;
       // path for the cursor: from the last block run in this same call
       run.trail = { from: ev.frame._last || null, to: ev.stmt.id, frame: ev.frame, branch: ev.frame._branch || null, step: run.steps, exc: ev.exc || null };
       ev.frame._last = ev.stmt.id;
       if (!run.mainFrame) run.mainFrame = ev.frame;
       // Stage (only if a stage is open): the changes of its variables become an animation, and the program waits for it
-      if (stageHook) { const p = stageHook.step(ev.frame); if (p) { const w = p.then(() => { if (run.stageWait === w) { run.stageWait = null; if (!run.stageNext) run.stageHold = null; } }); run.stageWait = w; run.stageHold = prevId; decorate(); } }
+      // (back from a call: the block lit is the one of the call, not the end of the function called)
+      if (stageHook) { const p = stageHook.step(ev.frame); if (p) { const w = p.then(() => { if (run.stageWait === w) { run.stageWait = null; if (!run.stageNext) run.stageHold = null; } }); run.stageWait = w; run.stageHold = prevFrame && prevFrame !== ev.frame && lastHere && run.interp && !run.interp.stack.includes(prevFrame) ? lastHere : prevId; decorate(); } }
       if (run.state === 'running' && (runTo || bpMarks.size)) {
         const why = stopHere(ev);
         if (why) {

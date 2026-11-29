@@ -1,15 +1,19 @@
 // FlowLab Stage — «La fila dei pinguini»: an ice field in pixel art (an original theme). Each value of the array is a pile
 // of ice blocks on a sled, as high as the value, with a penguin next to it. When two values are exchanged (also through a
 // third variable: t ← v[j], v[j] ← v[j + 1], v[j + 1] ← t) the two penguins push their piles and change places, one in
-// front of the other; two arrows show the two positions compared.
-export const bindings = {"fila":"Main.dati","j":"Ordina.j"};
+// front of the other; two arrows, j and j + 1, show the two positions compared, and a row of ice cubes at the top shows
+// the outer loop: one cube for each pass still to do, one cube less at each new value of i. A post with a flag marks the
+// limit where j + 1 stops (Size - 1 - i); behind it, on a golden floor, the piles already in place: at the end of each
+// pass the largest of the others has arrived there, it gets a star and nobody moves it any more. When the For takes j
+// past its last value (j > Size - 2 - i) the arrows turn red: j was incremented, but the condition is false.
+export const bindings = {"fila":"Main.dati","j":"Ordina.j","i":"Ordina.i"};
 
 import { gsap } from 'https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js';
 
 /* the texts in the language of FlowLab (stage.lang): Italian and English; any other language takes English */
 const TEXTS = {
-  it: { title: 'LA FILA DEI PINGUINI' },
-  en: { title: 'THE PENGUIN ROW' },
+  it: { title: 'LA FILA DEI PINGUINI', placed: 'A POSTO' },
+  en: { title: 'THE PENGUIN ROW', placed: 'IN PLACE' },
 };
 let T = TEXTS.en;
 
@@ -19,8 +23,10 @@ const FL = { x: 14, y: 66, w: 772, h: 370 };    // the ice field
 const FONT = '"Press Start 2P", ui-monospace, Menlo, Consolas, monospace';
 const C = {
   k: '#0c1440', n: '#1d2b7a', N: '#3a4fb8', w: '#ffffff', W: '#cfe3ff', o: '#ff9b29', O: '#d96a12', r: '#ff4a5c', R: '#b8243c',
-  i: '#123a9c', d: '#1b2f7a', c: '#a9dcf7', C: '#e9f7ff',
+  i: '#123a9c', d: '#1b2f7a', c: '#a9dcf7', C: '#e9f7ff', y: '#ffd45c', Y: '#e0a01c',
 };
+const STAR = ['....k....', '...kyk...', 'kkkyyykkk', 'kyyyyyyYk', '.kyyyyYk.', '..kyyyk..', '.kyyYyyk.', '.kyk.kyk.', '.kk...kk.'];
+const GOLD = '#ffd45c';
 /* the penguin, 14 × 16 pixels, seen from the side looking to the right: navy, white belly, red scarf */
 const HEAD = [
   '....kkkkk.....',
@@ -52,7 +58,10 @@ const IGLOO = [
   'kwwwwkddddkwwwwk',
   'kkkkkkddddkkkkkk',
 ];
+const ARROW = ['kkkkkkk', 'koooook', '.kooOk.', '..kOk..', '...k...'];
 let born = 0, st, units, marks, over, flakes, kids = [], vals = [], pending = null, arrows = null, curJ = null;
+let passes = null, curI = null;                 // the cubes of the outer loop, and the value of i
+let limit = null;                               // the golden floor of the piles in place and the post of the limit of j + 1
 
 /* pixels of a sprite as rectangles (one per run of the same colour in a row) */
 function sprite(parent, rows, ox, oy, px) {
@@ -144,6 +153,8 @@ function draw() {
   const tt = st.el('text', { x: 30, y: 30, fill: '#ffffff', 'font-family': FONT, 'font-size': 13, 'font-weight': 700, text: T.title }, title);
   const fit = () => { const w = tt.getComputedTextLength() + 28; tb.setAttribute('width', w + 6); tf.setAttribute('width', w); };
   fit(); if (document.fonts) document.fonts.ready.then(fit);
+  passes = st.el('g');
+  limit = st.el('g');
   marks = st.el('g');
   units = st.el('g');
   over = st.el('g');
@@ -153,7 +164,7 @@ function draw() {
     const x = (i * 53 + 17) % 800, s = i % 3 ? 3 : 4, f = st.el('rect', { x: 0, y: 0, width: s, height: s, fill: '#ffffff', opacity: 0.85 }, flakes);
     gsap.fromTo(f, { x, y: -10 - (i * 37) % 450 }, { x: x + 30, y: 460, duration: 9 + (i % 5) * 2, repeat: -1, ease: 'steps(60)', delay: -(i * 0.9) });
   }
-  kids = []; vals = []; pending = null; arrows = null; curJ = null;
+  kids = []; vals = []; pending = null; arrows = null; curJ = null; curI = null;
 }
 
 /* ------------------------------ the piles and the penguins ------------------------------ */
@@ -164,7 +175,10 @@ function unit(v, i) {
   const t = String(v), w = 12 + t.length * 10;
   const plate = st.el('g', {}, pile);
   st.el('rect', { x: -w / 2 - 2, y: top - 26, width: w + 4, height: 20, fill: '#0c1440' }, plate);
-  st.el('rect', { x: -w / 2, y: top - 24, width: w, height: 16, fill: '#ffffff' }, plate);
+  const plateBg = st.el('rect', { x: -w / 2, y: top - 24, width: w, height: 16, fill: '#ffffff' }, plate);
+  // the star of a pile in place (shown when it arrives behind the limit)
+  const star = sprite(pile, STAR, -13.5, top - 58);
+  star.style.display = 'none';
   st.el('text', { x: 0, y: top - 11, 'text-anchor': 'middle', fill: '#0c1440', 'font-family': FONT, 'font-size': 10, 'font-weight': 700, text: t }, plate);
   st.el('rect', { x: -20, y: BASE + 2, width: 40, height: 5, fill: '#0c1440', opacity: 0.3 }, pile);
   // the sled: two runners of wood, curled at the ends
@@ -176,7 +190,7 @@ function unit(v, i) {
   for (let b = 0; b < nb; b++) blocks.push(iceBlock(pile, -15, BASE - 5 - (b + 1) * STEP, 30, STEP, 5));
   const peng = st.el('g', {}, g), body = st.el('g', {}, peng), frames = {};
   for (const [name, rows] of Object.entries(FRAMES)) { frames[name] = sprite(body, rows, -7 * PX, BASE + 8 - 16 * PX); frames[name].style.display = name === 'stand' ? '' : 'none'; }
-  const c = { g, pile, plate, blocks, peng, body, frames, v, top };
+  const c = { g, pile, plate, plateBg, star, blocks, peng, body, frames, v, top };
   gsap.set(g, { x: slotX(i, vals.length), y: 0 }); gsap.set(peng, { x: SIDE, y: 0 }); face(c, -1);
   return c;
 }
@@ -246,13 +260,14 @@ async function leave(c) {
 }
 /* the exchange: the two penguins push their piles and change places, the one going right passes in front */
 async function swap(i, k) {
-  hideArrows();
+  busy();
   const a = kids[i], b = kids[k], n = vals.length, xa = slotX(k, n), xb = slotX(i, n);
   const moves = [[a, xa], [b, xb]].filter((m) => m[0]);
   for (const [c, x] of moves) { if (x > gsap.getProperty(c.g, 'x')) units.appendChild(c.g); else units.insertBefore(c.g, units.firstChild); }
   await Promise.all(moves.map(([c, x]) => push(c, x, x > gsap.getProperty(c.g, 'x') ? LANE : -LANE)));
   kids[i] = b; kids[k] = a;
-  spot(curJ);
+  placedAll();
+  await spot(curJ, 'fit');
 }
 /* the first copy of an exchange through a third variable: the two penguins hop with the flippers up, ready */
 async function ready(i, k) {
@@ -272,7 +287,8 @@ async function copyFrom(i, k) {
   await Promise.all([leave(old), gsap.to(c.g, { opacity: 1, duration: 0.3 })]);
   await push(c, slotX(i, vals.length), -LANE);
   kids[i] = c;
-  spot(curJ);
+  placedAll();
+  await spot(curJ, 'fit');
 }
 async function settle() { if (!pending) return; const p = pending; pending = null; await copyFrom(p.i, p.k); }
 async function setAt(i, v) {
@@ -290,46 +306,215 @@ async function setAt(i, v) {
   if (v == null) { await leave(kids[i]); kids[i] = null; return; }
   // (an element still at 0, the initial value of an array, is being filled: it is not the start of an exchange)
   if (k >= 0 && kids[i] && old != null && old !== 0) { pending = { i, k, old }; await ready(i, k); return; }
+  busy();
   if (kids[i]) await leave(kids[i]);
   kids[i] = await arrive(i, v);
-  spot(curJ);
+  placedAll();
+  await spot(curJ, 'fit');
 }
-/* the two positions compared: two arrows that bounce above the plaques */
-/* (above the piles, and drawn again after every move, so they always stay on the tops of the piles at j and j + 1) */
+/* the two positions compared: two arrows, j and j + 1, that bounce above the plaques of the piles. They slide to the new
+   positions and stay there a moment, so that j can be seen running along the row (also on the piles that do not move) */
 function hideArrows() { if (arrows) { arrows.remove(); arrows = null; } }
-function spot(j) {
-  hideArrows(); curJ = j;
-  const n = vals.length;
-  if (j == null || j < 0 || j + 1 >= n) return;
-  arrows = st.el("g", {}, over);
-  for (const i of [j, j + 1]) {
-    const c = kids[i]; if (!c) continue;
-    const a = sprite(arrows, ['kkkkkkk', 'koooook', '.kooOk.', '..kOk..', '...k...'], -10.5, 0);
-    a.setAttribute('class', 'arrow'); a.dataset.born = c.g.dataset.born;
-    gsap.set(a, { x: slotX(i, n), y: c.top - 48 });
-    gsap.to(a, { y: '-=8', duration: 0.3, repeat: -1, yoyo: true, ease: 'steps(3)' });
+/* the piles under the arrows are moving: the arrows follow them at the end (data-moving: for the tests) */
+function busy() { if (arrows) arrows.dataset.moving = '1'; }
+// (above the star of a pile in place)
+const pointerY = (i) => (kids[i] ? kids[i].top - 48 - (i >= placedFrom() ? 34 : 0) : BASE - 60);
+function makeArrows() {
+  arrows = st.el('g', {}, over); arrows.ptrs = [];
+  for (const lab of ['j', 'j+1']) {
+    const p = st.el('g', {}, arrows), bob = st.el('g', {}, p), w = 12 + lab.length * 10;
+    st.el('rect', { x: -w / 2 - 2, y: -24, width: w + 4, height: 19, fill: '#0c1440', 'shape-rendering': 'crispEdges' }, bob);
+    p.box = st.el('rect', { x: -w / 2, y: -22, width: w, height: 15, fill: lab === 'j' ? C.o : '#ffd45c', 'shape-rendering': 'crispEdges' }, bob);
+    p.text = st.el('text', { x: 0, y: -10, 'text-anchor': 'middle', fill: '#0c1440', 'font-family': FONT, 'font-size': 10, 'font-weight': 700, text: lab }, bob);
+    const a = sprite(bob, ARROW, -10.5, 0); a.setAttribute('class', 'arrow');
+    gsap.to(bob, { y: '-=8', duration: 0.3, repeat: -1, yoyo: true, ease: 'steps(3)' });
+    p.arrow = a; p.lab = lab;
+    arrows.ptrs.push(p);
   }
+}
+/* red arrows: j went past the last value of the For (j > Size - 2 - i), the For has incremented it but its condition is
+   false, there is no comparison (j + 1 is beyond the post, or beyond the row) */
+function redArrows(on) {
+  for (const p of arrows.ptrs) {
+    p.box.setAttribute('fill', on ? C.r : p.lab === 'j' ? C.o : '#ffd45c');
+    p.text.setAttribute('fill', on ? '#ffffff' : '#0c1440');
+    for (const r of p.arrow.querySelectorAll('rect')) {
+      const f = r.getAttribute('fill');
+      if (on && (f === C.o || f === C.O)) r.setAttribute('fill', f === C.o ? C.r : C.R);
+      if (!on && (f === C.r || f === C.R)) r.setAttribute('fill', f === C.r ? C.o : C.O);
+    }
+  }
+  arrows.classList.toggle('over', on);
+}
+/* how: 'move' (a new j: the arrows slide there and stay a moment), 'fit' (the piles changed: the arrows follow their tops),
+   nothing (at once) */
+async function spot(j, how) {
+  curJ = j;
+  const n = vals.length;
+  if (j == null || j < 0 || j >= n) {
+    if (arrows) { const a = arrows; arrows = null; if (how) await gsap.to(a, { opacity: 0, duration: 0.3 }); a.remove(); }
+    return;
+  }
+  const fresh = !arrows;
+  if (fresh) makeArrows();
+  const tw = [], a = arrows;
+  // the last position j + 1 can reach: Size - 1 - i (without i: the end of the row)
+  redArrows(j + 1 > (curI != null ? n - 1 - curI : n - 1));
+  [j, j + 1].forEach((i, k) => {
+    const p = arrows.ptrs[k], to = { x: Math.min(slotX(i, n), FL.x + FL.w - 16), y: pointerY(i) };
+    p.arrow.dataset.born = kids[i] ? kids[i].g.dataset.born : ''; // (the pile the arrow stands on; none beyond the row)
+    if (fresh || !how) { gsap.set(p, to); if (fresh && how) tw.push(gsap.from(p, { y: to.y - 40, opacity: 0, duration: 0.4, ease: 'steps(5)' })); }
+    else tw.push(gsap.to(p, Object.assign(to, { duration: how === 'move' ? 0.55 : 0.25, ease: 'steps(8)' })));
+  });
+  if (tw.length) { a.dataset.moving = '1'; await Promise.all(tw); delete a.dataset.moving; }
+  if (how === 'move') await pause(0.5);
+}
+
+/* the outer loop: «i = 2» and a row of ice cubes, one for each pass still to do (Size - 1 - i): at each new pass the
+   last cube jumps up and falls away */
+function cubeBox(n) {
+  const W = 230, N = Math.max(1, n - 1), s = Math.max(5, Math.min(16, Math.floor(W / N) - 3));
+  return { s, gap: Math.min(3, Math.max(1, Math.floor(s / 5))), N };
+}
+function drawPasses(i) {
+  st.clear(passes); curI = i; passes.label = null; passes.cubes = null;
+  if (i == null) return;
+  const n = vals.length, box = cubeBox(n), left = 790 - 98 - box.N * (box.s + box.gap) - 12;
+  const g = st.el('g', { class: 'passes' }, passes);
+  st.el('rect', { x: left, y: 10, width: 790 - left, height: 30, fill: '#0c1440', 'shape-rendering': 'crispEdges' }, g);
+  st.el('rect', { x: left + 3, y: 13, width: 790 - left - 6, height: 24, fill: '#2a5ad6', 'shape-rendering': 'crispEdges' }, g);
+  passes.label = st.el('text', { x: left + 12, y: 30, fill: '#ffffff', 'font-family': FONT, 'font-size': 11, 'font-weight': 700, text: `i = ${i}` }, g);
+  passes.cubes = [];
+  const left2 = left + 98, k = n ? Math.max(0, n - 1 - i) : 0;
+  for (let c = 0; c < k; c++) passes.cubes.push(iceBlock(g, left2 + c * (box.s + box.gap), 25 - box.s / 2 - 2, box.s, box.s - 3, 3));
+}
+async function toPass(i, old) {
+  const n = vals.length, k = n ? Math.max(0, n - 1 - (i ?? 0)) : 0;
+  if (!passes.label || i == null || old == null || i < old || !passes.cubes) { drawPasses(i); drawLimit(); return; }
+  curI = i;
+  passes.label.textContent = `i = ${i}`;
+  const gone = passes.cubes.splice(k);
+  const cubes = !gone.length ? gsap.fromTo(passes.label, { opacity: 0.2 }, { opacity: 1, duration: 0.3, ease: 'steps(3)' })
+    : Promise.all(gone.reverse().map((c, m) => gsap.to(c, {
+      keyframes: [{ y: -12, duration: 0.2, ease: 'steps(3)' }, { y: 40, opacity: 0, duration: 0.45, ease: 'steps(6)' }],
+      delay: m * 0.1, onComplete: () => c.remove(),
+    })));
+  await Promise.all([cubes, toLimit(old)]);
+}
+
+/* the piles in place: with i passes done, the last i positions (with the last pass, all of them) */
+function placedFrom() {
+  const n = vals.length;
+  if (curI == null || !n) return n;
+  return curI >= n - 1 ? 0 : n - curI;
+}
+function showPlaced(c, on) {
+  if (!c) return;
+  c.plateBg.setAttribute('fill', on ? GOLD : '#ffffff');
+  c.star.style.display = on ? '' : 'none';
+}
+const placedAll = () => { const f = placedFrom(); kids.forEach((c, k) => showPlaced(c, k >= f)); };
+/* where the post stands: between the last position j + 1 can reach (Size - 1 - i) and the first one in place */
+function postX(n, f) {
+  const gap = n > 1 ? (RIGHT - LEFT) / (n - 1) : 80;
+  return f <= 0 ? LEFT - gap / 2 : slotX(f - 1, n) + gap / 2;
+}
+const FLOOR_R = FL.x + FL.w - 6;
+function drawLimit() {
+  st.clear(limit); limit.floor = null; limit.post = null;
+  const n = vals.length;
+  if (curI == null || !n) { placedAll(); return; }
+  const f = placedFrom(), x = postX(n, f);
+  // the golden floor under the piles in place, with its word
+  const floor = st.el('g', {}, limit);
+  limit.floor = floor;
+  floor.bg = st.el('rect', { x, y: BASE - 4, width: Math.max(0, FLOOR_R - x), height: 56, fill: '#e8b23a', opacity: 0.72 }, floor);
+  floor.top = st.el('rect', { x, y: BASE - 4, width: Math.max(0, FLOOR_R - x), height: 3, fill: GOLD }, floor);
+  floor.bot = st.el('rect', { x, y: BASE + 49, width: Math.max(0, FLOOR_R - x), height: 3, fill: GOLD }, floor);
+  floor.word = st.el('text', { x: (x + FLOOR_R) / 2, y: BASE + 70, 'text-anchor': 'middle', fill: GOLD, 'font-family': FONT, 'font-size': 10, 'font-weight': 700, text: T.placed }, floor);
+  floor.style.display = f >= n ? 'none' : '';
+  // the post with the flag of the limit of j + 1 (not needed when there is nothing more to compare)
+  const post = st.el('g', { class: 'limit', 'shape-rendering': 'crispEdges' }, limit);
+  limit.post = post;
+  // (high, above the stars of the tallest piles; the flag points left, towards the piles still to compare)
+  st.el('rect', { x: -3, y: 74, width: 6, height: BASE + 30 - 74, fill: '#0c1440' }, post);
+  st.el('rect', { x: -1, y: 76, width: 2, height: BASE + 26 - 76, fill: GOLD }, post);
+  for (let y = 100; y < BASE + 24; y += 16) st.el('rect', { x: -3, y, width: 6, height: 4, fill: C.r }, post);
+  const lab = st.el('g', {}, post);
+  post.box = st.el('rect', { x: -14, y: 74, width: 10, height: 20, fill: '#0c1440' }, lab);
+  post.flag = st.el('rect', { x: -12, y: 76, width: 6, height: 16, fill: GOLD }, lab);
+  post.text = st.el('text', { x: -8, y: 89, 'text-anchor': 'end', fill: '#0c1440', 'font-family': FONT, 'font-size': 9, 'font-weight': 700, text: '' }, lab);
+  setPost(f, n);
+  gsap.set(post, { x });
+  placedAll();
+}
+function setPost(f, n) {
+  const post = limit.post; if (!post) return;
+  post.style.display = f <= 1 ? 'none' : '';
+  post.text.textContent = `j+1 ≤ ${f - 1}`;
+  const fit = () => {
+    let w = 0; try { w = post.text.getComputedTextLength(); } catch (e) { /* not drawn yet */ }
+    w = Math.max(w, post.text.textContent.length * 8) + 12;
+    post.box.setAttribute('x', -w - 6); post.box.setAttribute('width', w + 4);
+    post.flag.setAttribute('x', -w - 4); post.flag.setAttribute('width', w);
+    post.text.setAttribute('x', -10);
+  };
+  fit(); if (document.fonts) document.fonts.ready.then(fit);
+}
+/* a new pass: the post moves one place to the left, the golden floor grows, the pile that arrived gets its star */
+async function toLimit(oldI) {
+  const n = vals.length;
+  if (!limit.post || oldI == null) { drawLimit(); return; }
+  const f0 = curI == null ? n : n - oldI, f = placedFrom(), x = postX(n, f);
+  if (f === f0) { placedAll(); return; }
+  const floor = limit.floor;
+  floor.style.display = f >= n ? 'none' : '';
+  const tw = [
+    gsap.to(limit.post, { x, duration: 0.6, ease: 'steps(8)' }),
+    gsap.to([floor.bg, floor.top, floor.bot], { attr: { x, width: Math.max(0, FLOOR_R - x) }, duration: 0.6, ease: 'steps(8)' }),
+    gsap.to(floor.word, { attr: { x: (x + FLOOR_R) / 2 }, duration: 0.6, ease: 'steps(8)' }),
+  ];
+  setPost(f, n);
+  // the new piles in place: the star pops up, the plaque turns gold, the penguin hops
+  for (let k = f; k < f0; k++) {
+    const c = kids[k]; if (!c) continue;
+    showPlaced(c, true);
+    tw.push(gsap.from(c.star, { y: 30, opacity: 0, duration: 0.5, ease: 'steps(6)' }));
+    tw.push(gsap.to(c.peng, { keyframes: [{ y: -14, duration: 0.15, ease: 'steps(3)' }, { y: 0, duration: 0.15, ease: 'steps(3)' }], onStart: () => frame(c, 'hop'), onComplete: () => frame(c, 'stand') }));
+    puff(slotX(k, n), BASE - 6);
+  }
+  await Promise.all(tw);
+  placedAll();
 }
 
 export default {
   name: { it: 'La fila dei pinguini', en: 'The penguin row' },
   description: {
-    it: "Un campo di ghiaccio in pixel art: ogni valore dell'array è una pila di blocchi di ghiaccio su una slitta, alta quanto il valore, con il suo pinguino. Quando due valori si scambiano (anche con una variabile di appoggio) i due pinguini spingono le loro pile e si scambiano di posto; le frecce indicano le due posizioni confrontate.",
-    en: 'An ice field in pixel art: each value of the array is a pile of ice blocks on a sled, as high as the value, with its penguin. When two values are exchanged (also through a third variable) the two penguins push their piles and change places; the arrows show the two positions compared.',
+    it: "Un campo di ghiaccio in pixel art: ogni valore dell'array è una pila di blocchi di ghiaccio su una slitta, alta quanto il valore, con il suo pinguino. Quando due valori si scambiano (anche con una variabile di appoggio) i due pinguini spingono le loro pile e si scambiano di posto; le frecce j e j + 1 indicano le due posizioni confrontate e un palo con la bandierina il limite di j + 1; quando il For porta j oltre l'ultimo valore le frecce diventano rosse (j è stato incrementato ma la condizione è falsa). Alla fine di ogni passata il più grande arriva in fondo: la sua pila entra nel pavimento dorato delle pile a posto, prende una stella e nessuno la sposta più. In alto una fila di cubetti mostra le passate che restano: uno in meno a ogni nuovo valore di i.",
+    en: 'An ice field in pixel art: each value of the array is a pile of ice blocks on a sled, as high as the value, with its penguin. When two values are exchanged (also through a third variable) the two penguins push their piles and change places; the arrows j and j + 1 show the two positions compared, and a post with a flag the limit of j + 1; when the For takes j past its last value the arrows turn red (j was incremented but the condition is false). At the end of each pass the largest one arrives at the end: its pile enters the golden floor of the piles in place, gets a star and nobody moves it any more. At the top a row of cubes shows the passes still to do: one less at each new value of i.',
   },
   slots: {
     fila: { type: 'Integer[]', label: { it: 'La fila (array di interi)', en: 'The row (array of integers)' } },
-    j: { type: 'Integer', label: { it: 'Posizione confrontata (j)', en: 'Position compared (j)' }, optional: true },
+    j: { type: 'Integer', label: { it: 'Posizione confrontata (j)', en: 'Position compared (j)' }, optional: true, assign: true },
+    i: { type: 'Integer', label: { it: 'Il ciclo esterno, le passate (i)', en: 'The outer loop, the passes (i)' }, optional: true, assign: true },
   },
   setup(stage) { st = stage; T = TEXTS[stage.lang] || TEXTS.en; stage.onSpeed((s) => gsap.globalTimeline.timeScale(s)); draw(); },
-  reset(stage, values) { gsap.globalTimeline.clear(); draw(); if (values.fila) lineUp(values.fila); if (values.j != null) spot(values.j); },
+  reset(stage, values) { gsap.globalTimeline.clear(); draw(); if (values.fila) lineUp(values.fila); if (values.j != null) spot(values.j); drawPasses(values.i ?? null); drawLimit(); },
   async update(stage, events) {
     for (const e of events) {
       if (e.slot === 'fila') {
-        if (e.kind === 'appear' || e.kind === 'change') lineUp(e.after);
+        if (e.kind === 'appear' || e.kind === 'change') { lineUp(e.after); if (curJ != null) spot(curJ); drawPasses(curI); drawLimit(); }
         else if (e.kind === 'set') await setAt(e.index, e.value);
         else if (e.kind === 'swap') { await settle(); [vals[e.index], vals[e.index2]] = [vals[e.index2], vals[e.index]]; await swap(e.index, e.index2); }
-      } else if (e.slot === 'j') spot(e.kind === 'vanish' ? null : e.value);
+      } else if (e.slot === 'j') {
+        // also j assigned the same value (assign): the arrows are shown again on the two piles
+        await spot(e.kind === 'vanish' ? null : e.value, 'move');
+      } else if (e.slot === 'i') {
+        // (when the sort ends the piles keep their stars; the post goes away)
+        if (e.kind === 'vanish') { const g = passes.firstChild; if (g) await gsap.to([g, limit.post].filter(Boolean), { opacity: 0, duration: 0.4 }); drawPasses(null); if (limit.post) limit.post.remove(); limit.post = null; }
+        else if (e.kind === 'value') await toPass(e.value, e.old);
+        else { drawPasses(e.value); drawLimit(); }
+      }
     }
   },
 };
