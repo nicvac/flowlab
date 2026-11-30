@@ -292,6 +292,9 @@ function parseFprg(text) {
     });
     if (list.length) prog.stages = { list, active: Math.max(0, Math.min(list.length - 1, parseInt(stEl.getAttribute('active') || '0', 10) || 0)), collapsed: boolAttr(stEl.getAttribute('collapsed'), false) };
   }
+  // FlowLab extension: the generated code hidden (for an exercise): <flowlab-options code="off"/>
+  const opEl = [...root.children].find((el) => el.nodeName.toLowerCase() === 'flowlab-options');
+  if (opEl && String(opEl.getAttribute('code') || '').toLowerCase() === 'off') prog.codeOff = true;
   for (const el of root.children) {
     const tag = el.nodeName.toLowerCase();
     if (tag === 'attributes') {
@@ -527,6 +530,7 @@ function serializeFprg(prog) {
     }
     L.push('    </flowlab-classes>');
   }
+  if (prog.codeOff) L.push('    <flowlab-options code="off"/>');
   if (prog.stages && prog.stages.list.length) {
     L.push(`    <flowlab-stages active="${prog.stages.active || 0}" collapsed="${TF(!!prog.stages.collapsed)}">`);
     for (const x of prog.stages.list) {
@@ -645,6 +649,7 @@ function extendedFeatures(prog) {
   if (prog.functions.some((f) => (f.tparams || []).length)) out.add(L('model.functionsWithGenericTypes'));
   if ((prog.classes || []).some((c) => c.module) || prog.functions.some((f) => f.module)) out.add(L('model.importedModules'));
   if (prog.stages && prog.stages.list.length) out.add(L('model.linkedStages'));
+  if (prog.codeOff) out.add(L('model.generatedCodeHidden'));
   for (const f of prog.functions) {
     if (rets(f).length > 1) out.add(L('model.functionsWithSeveralReturnValues'));
     if (rets(f).some((r) => r.array)) out.add(L('model.functionsReturningArrays'));

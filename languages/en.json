@@ -264,6 +264,7 @@
   "model.functionsWithGenericTypes": "functions with Generic Types",
   "model.importedModules": "imported modules",
   "model.linkedStages": "linked stages",
+  "model.generatedCodeHidden": "generated code hidden",
   "model.escapeSequencesInStrings": "escape sequences in strings (\\n, \\t, …)",
   "model.stringsOnSeveralLines": "strings on several lines",
   "model.theFunctionsMinMaxPowRoundFloorCeil": "the functions Min, Max, Pow, Round, Floor, Ceil",

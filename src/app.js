@@ -2999,8 +2999,11 @@
      block lights its lines, a click on a line lights its blocks, during execution the line of the current block */
   let codeMap = [];
   let link = null; // { from: 'chart', raw } or { from: 'code', ids, sel }
+  // the code hidden: ?code=off in the address (for the whole session), or the option of the program
+  const urlCodeOff = (() => { try { return new URLSearchParams(location.search).get('code') === 'off'; } catch (e) { return false; } })();
+  const codeOff = () => urlCodeOff || !!(st.prog && st.prog.codeOff);
   function renderCode() {
-    if (!paneVisible('code')) return;
+    if (!paneVisible('code') || codeOff()) { const b = $('#codeOut'); if (codeOff() && b) { b.textContent = ''; delete b.dataset.raw; } return; }
     const { code, map } = CodeGen.generateMapped(st.prog, st.lang);
     codeMap = map;
     $('#codeOut').innerHTML = highlight(code, st.lang, map);
@@ -3106,6 +3109,7 @@
   const paneVisible = (t) => isFloat(t) || st.tab === t;
 
   function setTab(t) {
+    if (t === 'code' && codeOff()) t = 'console';
     if (isFloat(t)) { raiseWin(t); refreshPane(t); return; }
     st.tab = t; store.set('tab', t);
     $$('#tabs [role=tab]').forEach((b) => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
@@ -3668,7 +3672,7 @@
   async function copyShareLink() {
     if (!st.sourceUrl) { infoBox(L('ui.linkToTheProgram'), L('ui.theLinkCanBeCreatedFor')); return; }
     const base = location.protocol.startsWith('http') ? location.href.split(/[?#]/)[0] : 'https://nicvac.github.io/flowlab/dist/FlowLab.html';
-    const link = `${base}?url=${encodeURIComponent(st.sourceUrl)}`;
+    const link = `${base}?url=${encodeURIComponent(st.sourceUrl)}${urlCodeOff ? '&code=off' : ''}`;
     try { await navigator.clipboard.writeText(link); toast(L('ui.linkCopiedWhoeverOpensItFinds'), 'ok'); }
     catch (e) { const ta = h('textarea', { class: 'mono', rows: 3, readonly: true, 'aria-label': L('ui.linkToTheProgram') }); ta.value = link; openModal({ title: L('ui.linkToTheProgram'), wide: true, body: ta, okText: L('win.close'), noCancel: true }); setTimeout(() => ta.select(), 50); }
   }
@@ -4085,7 +4089,7 @@
     const toc = [];
     if (oo) toc.push({ key: 'uml', label: L('ui.classDiagram') });
     for (const f of funcs) toc.push({ key: f.id, label: heading(f) });
-    toc.push({ key: 'code', label: L('ui.sourceCode', { label: CodeGen.LANGS[st.lang].label }) });
+    if (!codeOff()) toc.push({ key: 'code', label: L('ui.sourceCode', { label: CodeGen.LANGS[st.lang].label }) });
     const tocAt = [], sectionPage = {};
     for (const t of toc) {
       PdfLib.wrap(t.label, 'F1', 10.5, CW - 50).forEach((l, k, arr) => {
@@ -4151,7 +4155,8 @@
       }
     } catch (e) { toast(L('ui.cannotCreateTheImagesOfThe') + e.message, 'error'); return; }
 
-    /* ---- code: landscape A4 pages with reduced margins, coloured as in the Code tab ---- */
+    /* ---- code: landscape A4 pages with reduced margins, coloured as in the Code tab (not with the code hidden) ---- */
+    if (!codeOff()) {
     const code = CodeGen.generate(prog, st.lang).replace(/\n$/, '');
     const LW = doc.H, LHt = doc.W, MC = 22, CTOP = 34, CBOT = LHt - 22; // landscape A4
     const codePage = () => { const pg = doc.page(LHt, LW); pg.compact = true; return pg; };
@@ -4180,6 +4185,7 @@
         y += LH;
       }
     });
+    }
 
     /* ---- header and page numbers ---- */
     for (const t of tocAt) { const n = String(sectionPage[t.key] || ''); doc.text(t.p, M0 + CW - PdfLib.textWidth(n, 'F1', 10.5), t.y, n, { size: 10.5, color: MUTED }); }
@@ -4228,6 +4234,7 @@
     const box = h('div', { class: 'ctxmenu' });
     for (const it of items) {
       if (it === '-') { box.append(h('hr')); continue; }
+      if (it.hidden) continue;
       box.append(h('button', { type: 'button', class: it.cls || '', onclick: () => { closePop(); it.do(); } }, h('span', null, it.label), it.key ? h('kbd', null, it.key) : null));
     }
     openPop(r.left, r.bottom + 4, box);
@@ -4246,7 +4253,7 @@
       { label: L('ui.exportDiagramAsSvg'), key: 'Ctrl+Shift+G', do: exportSvgFile },
       { label: L('ui.exportDiagramAsPng'), key: 'Ctrl+Shift+E', do: exportPng },
       { label: L('ui.exportTheWholeProjectAsPdf'), key: 'Ctrl+P', do: exportPdf },
-      { label: L('ui.downloadSourceCode'), key: 'Ctrl+Shift+S', do: downloadCode },
+      { label: L('ui.downloadSourceCode'), key: 'Ctrl+Shift+S', do: downloadCode, hidden: codeOff() },
       '-',
       { label: L('ui.programProperties'), key: 'Alt+Enter', do: editProgram },
       '-',
@@ -4318,7 +4325,7 @@
     infoBox(L('ui.installFlowlabAsAnApp2'), why);
   }
   function exportSvgFile() { download(safeName(st.prog.attrs.name) + '_' + (isUml() ? L('ui.classes') : safeName(fname(func()))) + '.svg', exportSvg(), 'image/svg+xml'); }
-  function downloadCode() { download(safeName(st.prog.attrs.name) + '.' + CodeGen.LANGS[st.lang].ext, CodeGen.generate(st.prog, st.lang), 'text/plain'); }
+  function downloadCode() { if (codeOff()) return; download(safeName(st.prog.attrs.name) + '.' + CodeGen.LANGS[st.lang].ext, CodeGen.generate(st.prog, st.lang), 'text/plain'); }
   /* ---- Stage: animated scenes that follow the variables (optional module, loaded only when a stage is opened) ---- */
   /* ------------------------------ Stage ------------------------------
      A program can name stages (prog.stages): .flstage files in the same folder as the .fprg (only the name is saved) or
@@ -4781,10 +4788,23 @@
   // starting a program (new, opened from a file or from a web address, an example): the Code tab in Java
   /* a program that starts (new, opened, example): the Code tab, in the language last chosen (Java if none) */
   function codeStart() {
+    codeGate();
     const ls = $('#langSel'); if (ls) ls.value = st.lang;
     if ($('#tabs')) setTab('code');
   }
+  /* the generated code hidden (for an exercise): with ?code=off in the address of the page (for all the programs opened
+     in it, which are then saved with the option), or with the option in the .fprg (only for that program). There is no
+     command to show it again: the Code tab, its floating window, the download of the code and the code in the PDF are
+     not there */
+  function codeGate() {
+    if (urlCodeOff && st.prog) st.prog.codeOff = true;
+    const off = codeOff();
+    document.body.classList.toggle('nocode', off);
+    if (off && st.tab === 'code' && $('#tabs')) setTab('console');
+    if (off && link && link.from === 'code') link = null;
+  }
   function init() {
+    codeGate();
     ArrayView.configure({ host: () => $('#floatLayer'), nextZ: () => ++zTop });
     I18n.translateDom(document.body); // fixed texts of the page in the chosen language
     MAIN.chart = $('#chart'); MAIN.wrap = $('#canvasWrap');

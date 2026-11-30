@@ -897,3 +897,6 @@ body.mdragging, body.mdragging .uml .ubox { cursor: grabbing; }
 .stagewin .stage-missing { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 6px; padding: 16px; text-align: center; background: var(--panel); }
 .stagewin .stage-missing p { margin: 0; max-width: 46ch; }
 .ctxmenu .stage-hint { margin: 0 12px 6px; max-width: 34ch; }
+
+/* the generated code hidden (?code=off or the option of the program): no Code tab, no floating window of the code */
+body.nocode .tabw[data-tab=code], body.nocode .fwin[data-win=code], body.nocode #pane-code { display: none !important; }

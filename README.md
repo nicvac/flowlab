@@ -25,6 +25,17 @@ https://nicvac.github.io/flowlab/dist/FlowLab.html?url=https://github.com/user/r
 - From the File menu: *Open from web address…* and *Copy the link to this program*, to share it with the class.
 - The [`examples/`](examples/) folder contains all the examples in `.fprg` format, with links that open them directly in FlowLab.
 
+### Hiding the generated code (for exercises)
+
+With `code=off` the Code tab is not there, and neither are the download of the code nor the code in the PDF; there is no command to show it again:
+
+```
+https://nicvac.github.io/flowlab/dist/FlowLab.html?url=https://github.com/user/repo/blob/main/exercise.fprg&code=off
+```
+
+- `code=off` in the address hides the code for every program opened in that page (it stays in the address, also after reloading), and every program saved there keeps the option.
+- The option in the `.fprg` (`<flowlab-options code="off"/>`, a FlowLab extension) hides the code only for that program: another program without it shows the code again. To show it again for that program, remove the line from the file.
+
 ## Features
 
 - **Editor:** click an arrow to add a block, double-click to edit it, drag to move it; several blocks are selected with Shift+click (from the selected one to the clicked one, also Shift+↑/↓), Ctrl+click (one more or one less), a rectangle drawn with the mouse on the empty sheet (with Shift or Ctrl it adds) or Ctrl+A, and copied, cut, pasted, duplicated, deleted or moved together; undo/redo, several functions with parameters and arrays.
@@ -91,6 +102,7 @@ If the program uses one of the extended features of FlowLab, the file is saved i
 - declarations with an initial value
 - the `xor` operator
 - the functions `Min`, `Max`, `Pow`, `Round`, `Floor`, `Ceil`
+- the generated code hidden (`<flowlab-options code="off"/>`)
 - escape sequences in strings (`\n`, `\t`, …) and strings on several lines
 
 ### Verification
