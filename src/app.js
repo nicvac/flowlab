@@ -617,7 +617,11 @@
   function renderFuncSelect() {
     const sel = $('#funcSel');
     fillFuncOptions(sel);
-    const add = $('#funcAdd'), edit = $('#funcEdit'), del = $('#funcDel');
+    const add = $('#funcAdd'), edit = $('#funcEdit'), del = $('#funcDel'), dup = $('#funcDup');
+    // duplicate: a function or a method that is not the Main, a constructor or part of a module
+    const dupOf = isUml() ? (st.usel && st.usel.kind === 'method' ? st.prog.functions.find((x) => x.id === st.usel.fid) : null) : func();
+    dup.disabled = !dupOf || dupOf === st.prog.functions[0] || !!dupOf.ctor || !!dupOf.module;
+    dup.title = (isOO() ? L('ui.duplicateTheMethod2') : L('ui.duplicateTheFunction2')) + ' (Shift+D)';
     if (isOO()) {
       // class diagram and, for each class, constructors and methods
       $('#funcLbl').textContent = L('ui.diagram');
@@ -789,7 +793,8 @@
   }
   function shapeMenu(id, x, y) {
     if (id.startsWith('start:') || id.startsWith('end:')) {
-      const box = h('div', { class: 'ctxmenu' }, ...debugItems(id),
+      const dup = st.fi === 0 || func().ctor || func().module ? null : h('button', { type: 'button', onclick: () => { closePop(); duplicateFunction(); } }, h('span', null, isOO() ? L('ui.duplicateTheMethod2') : L('ui.duplicateTheFunction2')), h('kbd', null, 'Shift+D'));
+      const box = h('div', { class: 'ctxmenu' }, ...debugItems(id), dup,
         h('button', { type: 'button', onclick: () => { closePop(); st.fi === 0 ? editProgram() : editFunction(st.fi); } }, h('span', null, st.fi === 0 ? L('ui.programProperties') : isOO() ? L('ui.editTheMethod') : L('ui.editTheFunction')), h('kbd', null, 'F2')));
       openPop(x, y, box); return;
     }
@@ -1445,7 +1450,7 @@
   /* Functions */
   // shape of a parameter or of a return value: single value or array with 1…5 dimensions
   const SHAPES = [[0, L('run.value')], [1, 'array [ ]'], [2, L('ui.matrix')], [3, L('ui.3Dimensions')], [4, L('ui.4Dimensions')], [5, L('ui.5Dimensions')]];
-  /* opts (Objects view, new method): { cls, ctor } */
+  /* opts (Objects view, new method): { cls, ctor }; selfCalls: the calls of the function to itself follow its new name */
   function editFunction(index, opts) {
     const isNew = index == null;
     const f = isNew ? M.makeFunction('') : st.prog.functions[index];
@@ -1603,6 +1608,8 @@
         }
         mutate(() => {
           const target = isNew ? M.makeFunction(name, { params }) : f;
+          // (a copy just made: its calls to itself follow its new name)
+          if (!isNew && opts && opts.selfCalls && target.name !== name) renameCalls(target.body, target.name, name);
           Object.assign(target, { name, params });
           if (tps.length) target.tparams = tps; else delete target.tparams;
           if (clsGen) applyGen(cls, clsGen);
@@ -1653,6 +1660,51 @@
       if (st.fi === i) { st.fi = 0; if (isOO()) st.uml = true; } else if (st.fi > i) st.fi--;
       if (st.usel && st.usel.fid === f.id) st.usel = { cls: st.usel.cls, kind: 'class' };
     }));
+  }
+
+  /* a copy of a function or of a method, to make a variant of it: the same parameters, returned values and blocks, with a
+     free name (media → media2, media2 → media3) in the same class; the calls of the function to itself in the copy call the
+     copy (a recursive variant stays recursive). Then the dialog of the copy opens, to give it its name */
+  function duplicateFunction(target) {
+    const f = target || func();
+    if (!f || isRunning()) { if (isRunning()) toast(L('ui.stopTheProgramToEditThe'), 'warn'); return; }
+    if (f === st.prog.functions[0]) { toast(L('ui.theMainCannotBeDuplicated'), 'warn'); return; }
+    if (f.ctor) { toast(L('ui.aConstructorCannotBeDuplicated'), 'warn'); return; }
+    if (roFunc(f)) return;
+    const owner = M.hasClasses(st.prog) ? M.classOf(st.prog, f) : null;
+    if (owner && owner.module) { toast(L('ui.isPartOfTheModuleIt2', { name: f.name, name2: owner.module.name }), 'warn'); return; }
+    const taken = (n) => st.prog.functions.some((g) => g.name.toLowerCase() === n.toLowerCase() && (!owner || g.cls === f.cls || M.isGlobalFunc(st.prog, g)));
+    const base = f.name.replace(/\d+$/, '') || f.name;
+    let k = 2; while (taken(base + k)) k++;
+    const nf = cloneFunc(f);
+    nf.name = base + k;
+    renameCalls(nf.body, f.name, nf.name);
+    let idx = -1;
+    mutate(() => {
+      st.prog.functions.push(nf);
+      idx = st.prog.functions.length - 1;
+      if (isUml()) st.usel = { cls: nf.cls, kind: 'method', fid: nf.id };
+      else { st.fi = idx; st.uml = false; st.sel = null; }
+    });
+    if (idx < 0) return;
+    toast(L('ui.copyOfCreated', { name: nf.name, name2: f.name }), 'ok');
+    setTimeout(() => editFunction(idx, { selfCalls: true }), 0);
+  }
+  /* the calls name(…) not after a dot (calls of the function itself) become calls of newName(…) */
+  function renameCalls(stmts, name, newName) {
+    const low = name.toLowerCase();
+    const fix = (src) => {
+      if (typeof src !== 'string' || !src.toLowerCase().includes(low)) return src;
+      let toks; try { toks = E.tokenize(src); } catch (e) { return src; }
+      let out = src;
+      for (let i = toks.length - 1; i >= 0; i--) {
+        const t = toks[i];
+        if (t.k !== 'id' || t.v.toLowerCase() !== low || !toks[i + 1] || toks[i + 1].v !== '(' || (toks[i - 1] && toks[i - 1].v === '.')) continue;
+        out = out.slice(0, t.pos) + newName + out.slice(t.pos + t.v.length);
+      }
+      return out;
+    };
+    M.walk(stmts, (x) => { for (const k of ['expression', 'variable', 'start', 'end', 'step', 'size', 'init']) if (typeof x[k] === 'string') x[k] = fix(x[k]); });
   }
 
   /* attributes that a method of the class can return: its own and the inherited non-private ones, arrays too */
@@ -1889,6 +1941,7 @@
       menuBox = h('div', { class: 'ctxmenu' },
         B(L('ui.openTheFlowchart'), () => openMethod(f.id), '', L('ui.enter')),
         B(f === st.prog.functions[0] ? L('ui.programProperties') : f.ctor ? L('ui.editTheConstructor') : L('ui.editTheMethodSignature'), () => editMethodSig(f), '', 'F2'),
+        f === st.prog.functions[0] || f.ctor ? null : B(L('ui.duplicateTheMethod2'), () => duplicateFunction(f), '', 'Shift+D'),
         f === st.prog.functions[0] ? null : h('hr'),
         f === st.prog.functions[0] ? null : B(f.ctor ? L('ui.deleteTheConstructor2') : L('ui.deleteTheMethod2'), () => deleteFunction(f), 'danger', L('ui.del')));
     } else if (row && row.dataset.kind === 'attr') {
@@ -4511,7 +4564,7 @@
     ]],
     [L('ui.functionsMethodsAndClasses'), [
       ['N', L('ui.newFunctionOrNewMethodIn')], ['Shift+E', L('ui.inTheClassDiagramNewException')], ['F2', L('ui.editTheFunctionOrMethodIn')],
-      ['Shift+Canc', L('ui.deleteTheFunctionOrMethod')], ['PgUp  PgDn', L('ui.previousNextDiagram')], ['U', L('ui.classDiagram')],
+      ['Shift+D', L('ui.duplicateTheFunctionOrMethod')], ['Shift+Canc', L('ui.deleteTheFunctionOrMethod')], ['PgUp  PgDn', L('ui.previousNextDiagram')], ['U', L('ui.classDiagram')],
       ['A  M  C', L('ui.classDiagramNewAttributeMethodConstructor')],
       [L('ui.enterDel'), L('ui.classDiagramOpenOrEditDelete')],
       ['Shift+M', L('ui.classDiagramCollapseOrExpandThe')],
@@ -4604,6 +4657,7 @@
       if (shift && (e.key === 'Delete' || e.key === 'Backspace') && !isUml()) return go(() => $('#funcDel').click());
       const lab = keyLabel(e);
       if (lab === 'N') return go(() => $('#funcAdd').click());
+      if (lab === 'Shift+D') return go(() => { if (!$('#funcDup').disabled) $('#funcDup').click(); });
       if (lab === 'H') return go(() => setHand(!handTool));
       if (lab === 'Shift+E' && isUml()) return go(() => { if (isRunning()) toast(L('ui.stopTheProgramToEditThe'), 'warn'); else classDialog(null, null, true); });
       if (lab === 'U' && isOO() && !isUml()) return go(showUml);
@@ -4666,6 +4720,7 @@
     const busy = () => { if (isRunning()) { toast(L('ui.stopTheProgramToEditThe'), 'warn'); return true; } return false; };
     $('#funcAdd').addEventListener('click', () => { if (busy()) return; if (!isOO()) editFunction(null); else if (st.uml) classDialog(null); else editFunction(null, { cls: M.classOf(st.prog, func()) || M.mainClass(st.prog), ctor: false }); });
     $('#funcEdit').addEventListener('click', () => { if (busy()) return; if (isUml()) editUmlSel(); else if (st.fi === 0) editProgram(); else editFunction(st.fi); });
+    $('#funcDup').addEventListener('click', () => { if (busy()) return; if (isUml()) { const f = st.usel && st.usel.kind === 'method' && st.prog.functions.find((x) => x.id === st.usel.fid); if (f) duplicateFunction(f); } else duplicateFunction(); });
     $('#funcDel').addEventListener('click', () => { if (busy()) return; if (isUml()) deleteUmlSel(); else deleteFunction(); });
     $('#viewFn').addEventListener('click', () => setView('functions'));
     $('#viewOo').addEventListener('click', () => setView('objects'));
