@@ -976,11 +976,32 @@
       e.preventDefault(); e.stopPropagation(); submit();
     });
     back.addEventListener('mousedown', (e) => { if (e.target === back) close(); });
+    dragByHeader(form, form.querySelector('header'));
     function close() { back.remove(); modalStack.pop(); acHide(); }
     modalStack.push(close);
     document.body.append(back);
     setTimeout(() => { const f = form.querySelector('input:not([type=checkbox]):not([type=radio]), textarea, select'); (f || ok).focus(); if (f && f.select) f.select(); }, 0);
     return { close, form, err };
+  }
+  /* a dialog is moved by dragging its title bar (not its buttons): it stays with the title bar inside the window */
+  function dragByHeader(win, bar) {
+    if (!bar) return;
+    let dx = 0, dy = 0;
+    bar.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.target.closest('button, input, select, textarea, a')) return;
+      e.preventDefault();
+      const r = win.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY, sx = dx, sy = dy, bh = bar.getBoundingClientRect().height;
+      bar.setPointerCapture(e.pointerId);
+      win.classList.add('dragging');
+      const move = (ev) => {
+        const ox = Math.max(80 - r.right, Math.min(innerWidth - 80 - r.left, ev.clientX - x0));
+        const oy = Math.max(-r.top, Math.min(innerHeight - bh - r.top, ev.clientY - y0));
+        dx = sx + ox; dy = sy + oy;
+        win.style.transform = `translate(${dx}px, ${dy}px)`;
+      };
+      const up = () => { bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', up); bar.removeEventListener('pointercancel', up); win.classList.remove('dragging'); acHide(); };
+      bar.addEventListener('pointermove', move); bar.addEventListener('pointerup', up); bar.addEventListener('pointercancel', up);
+    });
   }
   function confirmBox(title, text, okText, onOk) {
     openModal({ title, body: h('p', { class: 'confirm' }, text), okText, danger: true, onOk: () => { onOk(); } });
