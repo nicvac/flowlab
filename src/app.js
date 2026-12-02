@@ -30,7 +30,7 @@
   const st = {
     prog: null, fi: 0, sel: null, msel: null, clip: null, undo: [], redo: [], dirty: false,
     zoom: store.get('zoom', 1), speed: store.get('speed', 2), lang: CodeGen.LANGS[store.get('lang', 'java')] ? store.get('lang', 'java') : 'java', tab: store.get('tab', 'console'),
-    fileName: null, ins: [], expanded: new Set(), modCollapsed: new Set(store.get('modCollapsed', [])), varsOpen: new Set(), vfs: new Map(Object.entries(store.get('vfs', {}))),
+    fileName: null, ins: [], expanded: new Set(), folded: new Set(), modCollapsed: new Set(store.get('modCollapsed', [])), varsOpen: new Set(), vfs: new Map(Object.entries(store.get('vfs', {}))),
     // Functions or Objects view; in the Objects view the sheet shows the class diagram (uml) or a method
     view: store.get('view', 'functions') === 'objects' ? 'objects' : 'functions', uml: true, usel: null,
     // positions of the predefined exceptions in the class diagram (only in memory, for the open program)
@@ -370,7 +370,7 @@
       const c = isOO() ? M.classOf(st.prog, f) : null;
       // a newly opened diagram is always extended
       if (st.compactFid !== f.id) { st.compact = false; st.compactFid = f.id; }
-      const out = renderer.func(f, st.expanded, Object.assign(isOO() ? { owner: c ? c.name : '', isMain: st.fi === 0 } : {}, { compact: !!st.compact }));
+      const out = renderer.func(f, st.expanded, Object.assign(isOO() ? { owner: c ? c.name : '', isMain: st.fi === 0 } : {}, { compact: !!st.compact, folded: st.folded }));
       st.ins = out.ins;
       st.edges = out.edges;
       holder.innerHTML = vsvg(out.svg);
@@ -458,6 +458,11 @@
     // during an animation of the stage the block that made it stays lit
     const litId = run.stageHold || (run.hold ? run.holdFrom : run.curId);
     const on = run.state !== 'idle' && run.state !== 'done';
+    // a block that must be seen (the one running, an error, the selection, the blocks of a line of the code) is never folded
+    // (once for each of them: a region folded afterwards stays folded)
+    const must = [on ? litId : null, on ? run.curId : null, run.errId, ...selIds(), ...(lk ? [...lk] : [])].filter(Boolean), mk = must.join('|');
+    if (skipReveal) { skipReveal = false; lastReveal = mk; }
+    if (mk !== lastReveal) { lastReveal = mk; if (st.folded.size && unfoldFor(must)) { render(); return; } }
     for (const v of views) {
       if (!v.chart) continue;
       const sel = new Set(selIdsOf(v));
@@ -472,6 +477,51 @@
       });
     }
     decorateCode();
+  }
+  /* ---- folded regions (the body of a loop, a branch of an If, a part of a Try): only for this session ---- */
+  let lastReveal = '', skipReveal = false;
+  /* after folding: the selected blocks that are now hidden leave the selection to the block that contains them */
+  function selOutOfFolds() {
+    const ids = selIds(); if (!ids.length) return;
+    const f = func(); if (!f) return;
+    const out = new Set();
+    for (const id of ids) {
+      const keys = RenderLib.foldPath(f.body, id).filter((k) => st.folded.has(k));
+      // the outermost folded region: its block stays selected
+      out.add(keys.length ? keys[keys.length - 1].split(':')[0] : id);
+    }
+    const nids = [...out];
+    if (nids.join('|') !== ids.join('|')) setSel(nids);
+    link = null;
+    skipReveal = true; // (the next decorate only notes what is shown: what was just folded stays folded)
+  }
+  function unfoldFor(ids) {
+    let changed = false;
+    for (const id of ids) {
+      if (!id || typeof id !== 'string') continue;
+      const bare = id.split(':')[0];
+      for (const f of st.prog.functions) {
+        const keys = RenderLib.foldPath(f.body, bare);
+        for (const k of keys) if (st.folded.delete(k)) changed = true;
+        if (keys.length) break;
+      }
+    }
+    return changed;
+  }
+  function toggleFold(key) { if (st.folded.has(key)) st.folded.delete(key); else { st.folded.add(key); selOutOfFolds(); } render(); }
+  /* the regions of some blocks (and of all the blocks inside them), or of the whole diagram: folded (true) or open */
+  function foldAll(fold, ids) {
+    const f = func(); if (!f || isUml()) return;
+    const keys = [];
+    const visit = (arr, all) => { for (const s of arr || []) { const r = RenderLib.foldRegions(s); const mine = all || (ids && ids.includes(s.id)); for (const [k, sub] of r) { if (mine && sub.length) keys.push(k); visit(sub, mine); } } };
+    visit(f.body, !ids);
+    if (!keys.length) return false;
+    // folding a block: only its own regions (those inside stay as they are, they are hidden anyway); opening: all
+    const own = ids && fold ? keys.filter((k) => ids.includes(k.split(':')[0])) : keys;
+    for (const k of own) { if (fold) st.folded.add(k); else st.folded.delete(k); }
+    if (fold) selOutOfFolds();
+    render();
+    return true;
   }
   function applyZoom() {
     const svg = $('svg', V.chart); if (!svg) return;
@@ -794,11 +844,20 @@
   function shapeMenu(id, x, y) {
     if (id.startsWith('start:') || id.startsWith('end:')) {
       const dup = st.fi === 0 || func().ctor || func().module ? null : h('button', { type: 'button', onclick: () => { closePop(); duplicateFunction(); } }, h('span', null, isOO() ? L('ui.duplicateTheMethod2') : L('ui.duplicateTheFunction2')), h('kbd', null, 'Shift+D'));
-      const box = h('div', { class: 'ctxmenu' }, ...debugItems(id), dup,
+      const fz = func().body.some((x) => RenderLib.foldRegions(x).length) ? [
+        h('button', { type: 'button', onclick: () => { closePop(); foldAll(true, null); } }, h('span', null, L('ui.foldAll')), h('kbd', null, '−')),
+        h('button', { type: 'button', onclick: () => { closePop(); foldAll(false, null); } }, h('span', null, L('ui.unfoldAll')), h('kbd', null, '+')), h('hr')] : [];
+      const box = h('div', { class: 'ctxmenu' }, ...debugItems(id), ...fz, dup,
         h('button', { type: 'button', onclick: () => { closePop(); st.fi === 0 ? editProgram() : editFunction(st.fi); } }, h('span', null, st.fi === 0 ? L('ui.programProperties') : isOO() ? L('ui.editTheMethod') : L('ui.editTheFunction')), h('kbd', null, 'F2')));
       openPop(x, y, box); return;
     }
-    const box = h('div', { class: 'ctxmenu' }, ...debugItems(id),
+    // a block with regions (loop, If, Try): fold them or open them
+    const fs = M.findStmt(st.prog, id), regs = fs ? RenderLib.foldRegions(fs.stmt).filter(([, sub]) => sub.length) : [];
+    const fz = regs.length ? [
+      regs.every(([k]) => st.folded.has(k)) ? null : h('button', { type: 'button', onclick: () => { closePop(); foldAll(true, selIds().includes(id) ? selIds() : [id]); } }, h('span', null, L('ui.fold')), h('kbd', null, '−')),
+      regs.some(([k]) => st.folded.has(k)) ? h('button', { type: 'button', onclick: () => { closePop(); foldAll(false, selIds().includes(id) ? selIds() : [id]); } }, h('span', null, L('ui.unfold')), h('kbd', null, '+')) : null,
+      h('hr')] : [];
+    const box = h('div', { class: 'ctxmenu' }, ...debugItems(id), ...fz,
       h('button', { type: 'button', onclick: () => { closePop(); editStmt(id); } }, h('span', null, L('ui.edit')), h('kbd', null, L('ui.enter'))),
       h('button', { type: 'button', onclick: () => { closePop(); copySel(false); } }, h('span', null, L('ui.copy')), h('kbd', null, 'Ctrl+C')),
       h('button', { type: 'button', onclick: () => { closePop(); copySel(true); } }, h('span', null, L('ui.cut')), h('kbd', null, 'Ctrl+X')),
@@ -2128,6 +2187,8 @@
         umlSelectFrom(e.target); decorateUml();
         return;
       }
+      const fo = e.target.closest('[data-fold]');
+      if (fo) { toggleFold(fo.dataset.fold); return; }
       const tog = e.target.closest('.ctoggle');
       if (tog) { const id = tog.dataset.toggle; st.expanded.has(id) ? st.expanded.delete(id) : st.expanded.add(id); render(); return; }
       const ins = e.target.closest('.ins');
@@ -2156,7 +2217,7 @@
         classDialog(null, svgPoint(e));
         return;
       }
-      if (e.target.closest('.ctoggle')) return;
+      if (e.target.closest('.ctoggle') || e.target.closest('[data-fold]')) return;
       const g = e.target.closest('.shape'); if (!g) return;
       const id = g.dataset.id;
       if (id.startsWith('start:') || id.startsWith('end:')) { if (isRunning()) return; st.fi === 0 ? editProgram() : editFunction(st.fi); return; }
@@ -2203,7 +2264,7 @@
         udrag = { items: cs.map((c) => ({ c, ox: c.x || 0, oy: c.y || 0 })), mod: mod ? mod.dataset.module : null, x: e.clientX, y: e.clientY, on: false, raf: 0, wrap: v.wrap, sl: v.wrap.scrollLeft, st: v.wrap.scrollTop };
         return;
       }
-      if (e.button !== 0 || e.target.closest('.ctoggle')) return;
+      if (e.button !== 0 || e.target.closest('.ctoggle') || e.target.closest('[data-fold]')) return;
       const g = e.target.closest('.shape');
       // on the empty sheet: a rectangle drawn with the mouse selects the blocks it contains (Shift or Ctrl: adds them)
       if (!g && !e.target.closest('.ins') && !e.target.closest('.vtools, .zoombar, #chartTools') && !func().abstract) {
@@ -2529,6 +2590,8 @@
     if (ev.type === 'stmt') {
       const prevId = run.curId, prevFrame = run.curFrame, lastHere = ev.frame._last;
       run.steps++; run.curId = ev.stmt.id; run.curFrame = ev.frame;
+      // the program enters a folded region: it opens (before the cursor looks for its path)
+      if (st.folded.size && unfoldFor([ev.stmt.id])) render();
       // path for the cursor: from the last block run in this same call
       run.trail = { from: ev.frame._last || null, to: ev.stmt.id, frame: ev.frame, branch: ev.frame._branch || null, step: run.steps, exc: ev.exc || null };
       ev.frame._last = ev.stmt.id;
@@ -4085,7 +4148,8 @@
     // export is always in the extended view
     if (!source && st.compact && !isUml() && !(isOO() && func().abstract)) {
       const f = func(), c = isOO() ? M.classOf(st.prog, f) : null;
-      source = svgFromString(new RenderLib.Renderer().func(f, st.expanded, isOO() ? { owner: c ? c.name : '', isMain: st.fi === 0 } : {}).svg);
+      // (the folded regions stay folded: the image is the diagram as it is on the sheet)
+      source = svgFromString(new RenderLib.Renderer().func(f, st.expanded, Object.assign(isOO() ? { owner: c ? c.name : '', isMain: st.fi === 0 } : {}, { folded: st.folded })).svg);
     }
     const svg = (source || $('svg', V.chart)).cloneNode(true);
     svg.setAttribute('width', svg.dataset.w); svg.setAttribute('height', svg.dataset.h);
@@ -4262,6 +4326,7 @@
     let css = `text{font:${RenderLib.R_.font};fill:${v('--sh-text')};text-anchor:middle}.cline-t{text-anchor:start}.comment text{font-weight:400;font-style:italic}.badge{font-size:10px}.c-in .badge{fill:${v('--s-in')}}.c-out .badge{fill:${v('--s-out')}}.c-decl .badge{fill:${v('--s-decl')}}.blabel{font-size:11px;font-weight:600;fill:${v('--muted')}}.flow{fill:none;stroke:${v('--flow')};stroke-width:1.6}.ahead{fill:${v('--flow')}}.joint{fill:${v('--flow')}}.shape>path,.shape>rect{stroke-width:1.6}.inner{fill:none!important}.note{stroke-dasharray:4 3}svg{background:${v('--paper')}}`;
     for (const c of ['term', 'decl', 'assign', 'in', 'out', 'cond', 'loop', 'call', 'comment', 'brk', 'file', 'inc', 'exc']) css += `.c-${c}>path,.c-${c}>rect{fill:${v('--f-' + c)};stroke:${v('--s-' + c)}}`;
     css += `.escseq{fill:${v('--err')}}`;
+    css += `.foldbtn{display:none}.foldbox rect{fill:${v('--paper')};stroke:${v('--flow')};stroke-width:1.4;stroke-dasharray:5 4}.foldbox circle{fill:${v('--accent')}}.foldbox path{stroke:${v('--accent-ink')};stroke-width:1.6;stroke-linecap:round}.foldbox text{text-anchor:middle;font:700 12px "Atkinson Hyperlegible",system-ui,sans-serif;fill:${v('--muted')}}`;
     css += `.flow.exc{stroke:${v('--s-exc')};stroke-dasharray:5 4}.fframe{fill:${v('--f-exc')};fill-opacity:.35;stroke:${v('--s-exc')};stroke-width:1.4;stroke-dasharray:6 4}`;
     // class diagram
     css += `.exc .ubg{stroke:${v('--s-exc')}}.exc .uheadbg{fill:${v('--f-exc')}}.exc .usep{stroke:${v('--s-exc')}}.builtin .ubg{stroke-dasharray:6 3}.builtin .uheadbg{fill-opacity:.55}`;
@@ -4564,7 +4629,7 @@
     ]],
     [L('ui.functionsMethodsAndClasses'), [
       ['N', L('ui.newFunctionOrNewMethodIn')], ['Shift+E', L('ui.inTheClassDiagramNewException')], ['F2', L('ui.editTheFunctionOrMethodIn')],
-      ['Shift+D', L('ui.duplicateTheFunctionOrMethod')], ['Shift+Canc', L('ui.deleteTheFunctionOrMethod')], ['PgUp  PgDn', L('ui.previousNextDiagram')], ['U', L('ui.classDiagram')],
+      ['−  +', L('ui.foldOrOpenTheRegions')], ['Shift+D', L('ui.duplicateTheFunctionOrMethod')], ['Shift+Canc', L('ui.deleteTheFunctionOrMethod')], ['PgUp  PgDn', L('ui.previousNextDiagram')], ['U', L('ui.classDiagram')],
       ['A  M  C', L('ui.classDiagramNewAttributeMethodConstructor')],
       [L('ui.enterDel'), L('ui.classDiagramOpenOrEditDelete')],
       ['Shift+M', L('ui.classDiagramCollapseOrExpandThe')],
@@ -4639,6 +4704,8 @@
       }
       if (ctrl && !alt && k === 'b') return go(() => $('#sideToggle').click());
       if (alt && !ctrl && /^Digit[1-4]$/.test(e.code)) return go(() => setTab(['console', 'vars', 'code', 'files'][+e.code.slice(5) - 1]));
+      // + and − (without Ctrl): open or fold the regions of the selected blocks, or of the whole diagram
+      if (!ctrl && !alt && (e.key === '+' || e.key === '-') && !isUml()) return go(() => foldAll(e.key === '-', selIds().length ? selIds() : null));
       if (ctrl && !alt && (e.key === '+' || e.key === '=')) return go(() => setZoom(st.zoom * 1.15));
       if (ctrl && !alt && e.key === '-') return go(() => setZoom(st.zoom / 1.15));
       if (ctrl && !alt && e.key === '0') return go(() => setZoom(1));

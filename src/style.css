@@ -900,3 +900,16 @@ body.mdragging, body.mdragging .uml .ubox { cursor: grabbing; }
 
 /* the generated code hidden (?code=off or the option of the program): no Code tab, no floating window of the code */
 body.nocode .tabw[data-tab=code], body.nocode .fwin[data-win=code], body.nocode #pane-code { display: none !important; }
+
+/* folded regions: the small button − at the start of a region, the dashed box of the blocks folded */
+.chart .foldbtn { cursor: pointer; opacity: 0.45; transition: opacity 0.15s; }
+.chart .foldbtn rect { fill: var(--paper); stroke: var(--faint); stroke-width: 1.2; }
+.chart .foldbtn path { stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; fill: none; }
+.chart:hover .foldbtn { opacity: 0.8; }
+.chart .foldbtn:hover { opacity: 1; }
+.chart .foldbox { cursor: pointer; }
+.chart .foldbox rect { fill: var(--paper); stroke: var(--flow); stroke-width: 1.4; stroke-dasharray: 5 4; }
+.chart .foldbox:hover rect { stroke: var(--accent); }
+.chart .foldbox circle { fill: var(--accent); }
+.chart .foldbox path { stroke: var(--accent-ink); stroke-width: 1.6; stroke-linecap: round; }
+.chart .foldbox text { text-anchor: middle; font: 700 12px "Atkinson Hyperlegible", system-ui, sans-serif; fill: var(--muted); }

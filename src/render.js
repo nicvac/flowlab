@@ -167,7 +167,7 @@ const CAT_OF = {
 
 class Renderer {
   constructor() { this.reset(); }
-  reset() { this.ins = []; this.sh = []; this.ln = []; this.bg = []; this.hit = []; this.hitTop = []; this.lbl = []; this.edges = []; }
+  reset() { this.ins = []; this.sh = []; this.ln = []; this.bg = []; this.hit = []; this.hitTop = []; this.lbl = []; this.edges = []; this.fd = []; }
 
   /* ---- graph of the paths (for the cursor that follows the arrows) ----
      Each drawing receives "head" = {node, pts, tag}: the pending path that arrives
@@ -298,6 +298,42 @@ class Renderer {
     };
   }
 
+  /* a region of a block (the body of a loop, a branch of an If, a part of a Try) that can be folded like in the editors:
+     open, it is the sequence of its blocks with a small «−» at its start; folded, one dashed box «⋯ 7 blocks» takes its
+     place (a click opens it again). side: where the button goes, to the right (1) or to the left (-1) of the arrow */
+  region(arr, key, tailHead, side) {
+    if (!arr.length) return this.seq(arr, tailHead);
+    if (!(this.folded && this.folded.has(key))) {
+      const S = this.seq(arr, tailHead);
+      // (side 0: the block that contains the region draws the button itself)
+      return Object.assign({}, S, { draw: (cx, y, head) => { if (side) this.foldBtn(key, cx + side * 17, y + R_.GAP / 2, false); return S.draw(cx, y, head); } });
+    }
+    const n = countBlocks(arr), t = L('chart.foldedBlocks', { n });
+    const w = Math.ceil(Math.max(R_.MINW, textW(t) + 46)), bh = R_.H - 4;
+    const tail = tailHead ? R_.GAP : TAIL_C;
+    const node = 'fold:' + key;
+    return {
+      L: w / 2 + 6, R: w / 2 + 6, h: R_.GAP + bh + tail,
+      draw: (cx, y, head) => {
+        const arrow = [[cx, y], [cx, y + R_.GAP]], by = y + R_.GAP;
+        this.line(arrow, true);
+        this.edge(head.node, node, cat2(head.pts, arrow), head.tag);
+        const x0 = cx - w / 2, ix = x0 + 16, iy = by + bh / 2;
+        this.fd.push(`<g class="foldbox" data-fold="${key}" role="button" aria-label="${esc(L('chart.openTheFoldedBlocks', { n }))}"><title>${esc(L('chart.openTheFoldedBlocks', { n }))}</title>`
+          + `<rect x="${x0}" y="${by}" width="${w}" height="${bh}" rx="9"/>`
+          + `<circle cx="${ix}" cy="${iy}" r="7"/><path d="M${ix - 3.5} ${iy}H${ix + 3.5}M${ix} ${iy - 3.5}V${iy + 3.5}"/>`
+          + `<text x="${cx + 9}" y="${iy}" dy="0.35em">${esc(t)}</text></g>`);
+        const end = by + bh + tail;
+        this.line([[cx, by + bh], [cx, end]], tailHead);
+        return { node, pts: [[cx, by + bh], [cx, end]] };
+      },
+    };
+  }
+  /* the small button «−» that folds an open region */
+  foldBtn(key, x, y, folded) {
+    this.fd.push(`<g class="foldbtn" data-fold="${key}" role="button" aria-label="${esc(L('chart.foldTheBlocks'))}"><title>${esc(L('chart.foldTheBlocks'))}</title><rect x="${x - 7}" y="${y - 7}" width="14" height="14" rx="3"/><path d="M${x - 3.5} ${y}H${x + 3.5}${folded ? `M${x} ${y - 3.5}V${y + 3.5}` : ''}"/></g>`);
+  }
+
   stmt(s) {
     const cap = caption(s);
     const shp = SHAPE_OF[s.kind];
@@ -308,7 +344,7 @@ class Renderer {
     if (s.kind === 'if') {
       const mb = this.measure(s, cap, 'diamond', DH);
       const dw = mb.w; DH = mb.h;
-      const T = this.seq(s.then, false), E = this.seq(s.else, false);
+      const T = this.region(s.then, s.id + ':then', false, 1), E = this.region(s.else, s.id + ':else', false, -1);
       const offR = Math.max(dw / 2 + R_.BRANCH, T.L + 26);
       const offL = Math.max(dw / 2 + R_.BRANCH, E.R + 26);
       const bh = Math.max(T.h, E.h);
@@ -337,7 +373,8 @@ class Renderer {
     if (s.kind === 'while' || s.kind === 'for') {
       const mb = this.measure(s, cap, s.kind === 'for' ? 'hex' : 'diamond', s.kind === 'for' ? H + 4 : DH);
       const dw = mb.w, dh = mb.h;
-      const B = this.seq(s.body, false);
+      // (the button to fold the body: on the left of the condition, where the line of the return does not pass)
+      const B = this.region(s.body, s.id + ':body', false, 0);
       const lo = Math.max(dw / 2, B.L) + 20, ro = Math.max(dw / 2, B.R) + 20;
       // below the body: the return starts at once, the exit passes 12 px lower
       const rd = 0, xd = 12;
@@ -348,6 +385,7 @@ class Renderer {
           const m = y + dh / 2, by = y + dh + B.h;
           this.edge(head.node, s.id, head.pts, head.tag);
           this.shape(s.id, s.kind, cat, s.kind === 'for' ? 'hex' : 'diamond', cx, y, dw, dh, cap.text, title, '', null, mb);
+          if (s.body.length && !(this.folded && this.folded.has(s.id + ':body'))) this.foldBtn(s.id + ':body', cx - dw / 2 - 12, m, false);
           const tB = B.draw(cx, y + dh, { node: s.id, pts: [[cx, y + dh]], tag: 'T' });
           this.label(cx + 6, y + dh + 13, s.kind === 'for' ? L('chart.repeat') : L('chart.true'), 'start');
           // the return joins halfway along the arrow that enters the condition
@@ -364,7 +402,7 @@ class Renderer {
     if (s.kind === 'do') {
       const mb = this.measure(s, cap, 'diamond', DH);
       const dw = mb.w; DH = mb.h;
-      const B = this.seq(s.body, true);
+      const B = this.region(s.body, s.id + ':body', true, 1);
       const lo = Math.max(dw / 2, B.L) + 20;
       const h = 6 + B.h + DH;
       return {
@@ -405,9 +443,9 @@ class Renderer {
   tryBlock(s, cat, title) {
     const TH = R_.H, GX = 30, DROP = 16;
     const tw = this.boxW('Try', 'rect');
-    const B = this.seq(s.body, false);
-    const cats = (s.catches || []).map((c) => { const t = L('chart.catch', { type: c.type, variable: c.variable }); return { c, t, w: this.boxW(t, 'rect'), S: this.seq(c.body, false) }; });
-    const F = s.hasFinally ? this.seq(s.finally || [], false) : null, fw = this.boxW('Finally', 'rect');
+    const B = this.region(s.body, s.id + ':try', false, -1);
+    const cats = (s.catches || []).map((c) => { const t = L('chart.catch', { type: c.type, variable: c.variable }); return { c, t, w: this.boxW(t, 'rect'), S: this.region(c.body, s.id + ':catch:' + c.id, false, 1) }; });
+    const F = s.hasFinally ? this.region(s.finally || [], s.id + ':finally', false, -1) : null, fw = this.boxW('Finally', 'rect');
     let x = Math.max(tw / 2, B.R) + GX;
     for (const k of cats) { k.dx = x + Math.max(k.w / 2, k.S.L); x = k.dx + Math.max(k.w / 2, k.S.R) + GX; }
     const ctop = TH + DROP; // headers of the Catches
@@ -506,6 +544,7 @@ class Renderer {
     this.reset();
     this.expanded = expanded;
     const o = opts || {};
+    this.folded = o.folded || null;
     this.compact = !!o.compact;
     const isMain = o.isMain != null ? o.isMain : f.name.toLowerCase() === 'main';
     const ps = f.params.map((p) => `${p.name}${p.array ? `[${','.repeat((p.dims || 1) - 1)}]` : ''}: ${ExprLib.typeName(p.type)}`).join(', ');
@@ -524,9 +563,36 @@ class Renderer {
     this.shape('end:' + f.id, '', 'term', 'term', cx, y0 + R_.H + B.h, ew, R_.H, endText, rsl.length ? L('chart.returns', { text: o.owner ? L('run.theMethod') : L('run.theFunction'), list: rsl.map((x) => `${x.name}: ${ExprLib.typeName(x.type)}`).join(', ') }) : (f.ctor ? L('chart.endOfTheConstructorTheObject') : L('chart.end2', { text: o.owner ? L('chart.ofTheMethod') : L('chart.ofTheFunction') })));
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="chart" viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}" data-w="${W}" data-h="${Hh}">`
       + '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" class="ahead"/></marker></defs>'
-      + `<g class="frames">${this.bg.join('')}</g><g class="lines">${this.ln.join('')}</g><g class="hits">${this.hit.join('')}</g><g class="trail"></g><g class="shapes">${this.sh.join('')}</g><g class="hits hits-top">${this.hitTop.join('')}</g><g class="labels">${this.lbl.join('')}</g></svg>`;
+      + `<g class="frames">${this.bg.join('')}</g><g class="lines">${this.ln.join('')}</g><g class="hits">${this.hit.join('')}</g><g class="trail"></g><g class="shapes">${this.sh.join('')}</g><g class="hits hits-top">${this.hitTop.join('')}</g><g class="labels">${this.lbl.join('')}</g><g class="folds">${this.fd.join('')}</g></svg>`;
     return { svg, W, H: Hh, ins: this.ins, edges: this.edges };
   }
 }
 
-const RenderLib = { Renderer, caption, KIND_IT, textW, fitText: fit, R_ };
+/* the regions of a block that can be folded: [key, blocks] (the key: id of the block and the part) */
+function foldRegions(s) {
+  if (s.kind === 'if') return [[s.id + ':then', s.then], [s.id + ':else', s.else]];
+  if (s.kind === 'while' || s.kind === 'for' || s.kind === 'do') return [[s.id + ':body', s.body]];
+  if (s.kind === 'try') return [[s.id + ':try', s.body], ...(s.catches || []).map((c) => [s.id + ':catch:' + c.id, c.body]), ...(s.hasFinally ? [[s.id + ':finally', s.finally || []]] : [])];
+  return [];
+}
+/* how many blocks there are in a sequence, also inside the blocks it contains (the comments do not count) */
+function countBlocks(arr) {
+  let n = 0;
+  for (const s of arr || []) { if (s.kind !== 'comment') n++; for (const [, sub] of foldRegions(s)) n += countBlocks(sub); }
+  return n;
+}
+/* the keys of the folded regions that contain the block id (to open them when the block must be seen) */
+function foldPath(body, id) {
+  const out = [];
+  const visit = (arr) => {
+    for (const s of arr || []) {
+      if (s.id === id) return true;
+      for (const [k, sub] of foldRegions(s)) if (visit(sub)) { out.push(k); return true; }
+    }
+    return false;
+  };
+  visit(body);
+  return out;
+}
+
+const RenderLib = { Renderer, caption, KIND_IT, textW, fitText: fit, R_, foldRegions, foldPath, countBlocks };
