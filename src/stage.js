@@ -118,12 +118,26 @@ window.FlowLabStage = (host) => {
     return !g && v.dims === t.dims && baseOk(t.base, v.type);
   }
   const findVar = (id) => variables().find((v) => v.id.toLowerCase() === String(id || '').toLowerCase());
+  /* a slot of kind 'call': bound to a function or a method (also of a module), not to a variable */
+  const isCall = (s) => !!s && s.kind === 'call';
+  /* the functions and the methods that a slot of kind 'call' can follow: Name, or Class.name for a method */
+  function callables() {
+    const prog = host.prog(), oo = M.hasClasses(prog), out = [];
+    for (const f of prog.functions) {
+      const c = oo ? M.classOf(prog, f) : null, mod = M.moduleOfFunc(prog, f);
+      const id = c ? `${c.name}.${f.name}` : f.name;
+      if (out.some((x) => x.id.toLowerCase() === id.toLowerCase())) continue; // (the overloads: one choice)
+      out.push({ id, name: f.name, where: c ? c.name : mod ? mod.name : '' });
+    }
+    return out;
+  }
+  const findCall = (id) => callables().find((v) => v.id.toLowerCase() === String(id || '').toLowerCase());
   /* the slots without a valid variable (the optional ones can stay without) */
   function missing() {
     const out = [];
     for (const [k, s] of Object.entries(cur.info.slots)) {
-      const v = findVar(cur.bindings[k]);
-      if (!(v && compatible(s, v)) && !s.optional) out.push(k);
+      const ok = isCall(s) ? !!findCall(cur.bindings[k]) : (() => { const v = findVar(cur.bindings[k]); return !!(v && compatible(s, v)); })();
+      if (!ok && !s.optional) out.push(k);
     }
     return out;
   }
@@ -240,6 +254,34 @@ window.FlowLabStage = (host) => {
       if (hasLocal(k)) (cur.writesL[k] || (cur.writesL[k] = [])).push({ index });
     }
   }
+  /* a call of the program (interp.onCall): the entrance into a function or a method followed by a slot of kind 'call'
+     (with its arguments and its level: 1 for the outermost call, 2 for a recursive call in it…), or its end (with the
+     value returned; thrown: it was left by an exception). The events wait for the next step of the program */
+  function onCall(frame, kind, ret, thrown) {
+    if (!cur || !cur.ready || !cur.interp || !frame || !frame.func || frame.init) return;
+    const prog = cur.interp.prog, oo = M.hasClasses(prog);
+    for (const [k, s] of Object.entries(cur.info.slots)) {
+      if (!isCall(s) || !cur.bindings[k]) continue;
+      const parts = String(cur.bindings[k]).toLowerCase().split('.'), fn = parts.pop(), cls = parts.pop();
+      if (frame.func.name.toLowerCase() !== fn) continue;
+      const c = oo ? M.classOf(prog, frame.func) : null;
+      if (cls && !(c && c.name.toLowerCase() === cls)) continue;
+      const level = cur.interp.stack.filter((f) => f.func === frame.func && !f.init).length;
+      const e = { slot: k, kind, name: frame.func.name, depth: level };
+      if (c) e.cls = c.name;
+      if (frame.self) e.object = plain({ t: 'Object', v: frame.self });
+      if (kind === 'enter') {
+        e.args = {};
+        for (const p of frame.func.params) e.args[p.name] = cellValue(frame.vars.get(p.name.toLowerCase()));
+      } else {
+        if (ret && ret.t === 'ArrRef') e.result = cellValue(ret.cell);
+        else if (ret && ret.t === 'Tuple') e.result = ret.items.map((x) => (x && x.t === 'ArrRef' ? cellValue(x.cell) : plain(x)));
+        else e.result = ret === undefined ? null : plain(ret);
+        if (thrown) e.thrown = true;
+      }
+      cur.calls.push({ e, func: frame.func });
+    }
+  }
   /* the assignments of a slot noted since the last pass (deep or local): assigned: true on the events of the change and,
      when nothing changed and the event assign belongs to this pass, the event assign */
   function assigned(k, pass, raw, kept, now) {
@@ -257,7 +299,7 @@ window.FlowLabStage = (host) => {
   }
   function snapshot(interp) {
     const out = {};
-    for (const k of Object.keys(cur.info.slots)) { const b = cur.bindings[k]; out[k] = b ? cellValue(cellOf(interp, b)) : undefined; }
+    for (const k of Object.keys(cur.info.slots)) { if (isCall(cur.info.slots[k])) continue; const b = cur.bindings[k]; out[k] = b ? cellValue(cellOf(interp, b)) : undefined; }
     return out;
   }
   const forFrame = (vals) => { const o = {}; for (const k of Object.keys(vals)) o[k] = vals[k] === undefined ? null : vals[k]; return o; };
@@ -300,13 +342,18 @@ window.FlowLabStage = (host) => {
   /* ------------------------------ hook into the execution ------------------------------ */
   const hook = {
     /* a new execution: the stage starts again from the values (none yet) */
-    start(interp) { if (cur.interp && cur.interp !== interp) cur.interp.onWrite = null; cur.interp = interp; reset(); },
+    start(interp) { if (cur.interp && cur.interp !== interp) { cur.interp.onWrite = null; cur.interp.onCall = null; } cur.interp = interp; reset(); },
     /* after each step: the changes of the bound variables become events, and the program waits for the animation */
     step(frame) {
       if (!cur || !cur.ready || !cur.interp) return null;
       // inside the methods of a module (ArrayList.add…) the intermediate states are not seen: only the result
       if (frame && frame.func && M.isModuleFunc(cur.interp.prog, frame.func)) return null;
       const now = snapshot(cur.interp), events = [];
+      // the calls that started or ended since the previous step come first (enter before the parameters appear,
+      // exit before the variables of the call vanish); the block lit for an entrance is the start of the function
+      const calls = cur.calls.splice(0);
+      events.push(...calls.map((x) => x.e));
+      const lastCall = calls[calls.length - 1];
       const changes = (a, b, k) => (!same(b, a) && !(a === undefined && b === undefined) ? diff(k, a, b) : []);
       const depth = frame && frame.depth != null ? frame.depth : 0;
       for (const k of Object.keys(now)) {
@@ -327,16 +374,19 @@ window.FlowLabStage = (host) => {
       }
       cur.snap = now;
       if (!events.length) return null;
-      return send({ type: 'update', events, values: forFrame(now) }, true);
+      const p = send({ type: 'update', events, values: forFrame(now) }, true);
+      if (p && lastCall && lastCall.e.kind === 'enter' && !M.isModuleFunc(cur.interp.prog, lastCall.func)) p.hold = 'start:' + lastCall.func.id;
+      return p;
     },
     stop() { send({ type: 'stop' }); for (const f of cur.pending.values()) f(); cur.pending.clear(); },
   };
   function reset() {
     if (!cur || !cur.ready) return;
     cur.snap = cur.interp ? snapshot(cur.interp) : {};
-    cur.snapL = Object.assign({}, cur.snap); cur.writes = {}; cur.writesL = {};
-    // the writes are listened to only if a slot asks for the assignments
+    cur.snapL = Object.assign({}, cur.snap); cur.writes = {}; cur.writesL = {}; cur.calls = [];
+    // the writes are listened to only if a slot asks for the assignments, the calls only if a slot follows a function
     if (cur.interp) cur.interp.onWrite = Object.values(cur.info.slots).some((x) => x && x.assign) ? onWrite : null;
+    if (cur.interp) cur.interp.onCall = Object.entries(cur.info.slots).some(([k, x]) => isCall(x) && cur.bindings[k]) ? onCall : null;
     send({ type: 'reset', values: forFrame(cur.snap), bound: Object.keys(cur.info.slots).filter((k) => cur.bindings[k]) });
   }
 
@@ -459,7 +509,7 @@ window.FlowLabStage = (host) => {
     const frame = h('iframe', { class: 'stage-frame', sandbox: 'allow-scripts', title: L('stage.stage'), referrerpolicy: 'no-referrer' });
     win.body.prepend(frame);
     const v = SPEEDS[+win.speed.value];
-    cur = { text, entry: x, fileName: /^https?:/i.test(x.file) ? label(x) + '.flstage' : x.file, frame, info: { slots: {} }, bindings: x.bind || (x.bind = {}), ready: false, pending: new Map(), snap: {}, snapL: {}, writes: {}, writesL: {}, speed: v, interp: host.interp() };
+    cur = { text, entry: x, fileName: /^https?:/i.test(x.file) ? label(x) + '.flstage' : x.file, frame, info: { slots: {} }, bindings: x.bind || (x.bind = {}), ready: false, pending: new Map(), snap: {}, snapL: {}, writes: {}, writesL: {}, calls: [], speed: v, interp: host.interp() };
     window.addEventListener('message', onMessage);
     cur.loadTimer = setTimeout(() => { if (cur && !cur.ready) note(L('stage.cannotLoad'), 'err'); }, 20000);
     frame.srcdoc = srcdoc(text);
@@ -470,7 +520,7 @@ window.FlowLabStage = (host) => {
     if (win) win.body.querySelectorAll('.stage-missing').forEach((n) => n.remove());
     if (!cur) return;
     hook.stop();
-    if (cur.interp) cur.interp.onWrite = null;
+    if (cur.interp) { cur.interp.onWrite = null; cur.interp.onCall = null; }
     window.removeEventListener('message', onMessage);
     clearTimeout(cur.loadTimer);
     cur.frame.remove();
@@ -488,14 +538,15 @@ window.FlowLabStage = (host) => {
   /* ------------------------------ bindings ------------------------------ */
   function bindDialog() {
     if (!cur || !cur.ready) return;
-    const vars = variables(), rows = [], sels = {};
+    const vars = variables(), fns = callables(), rows = [], sels = {};
     const entries = Object.entries(cur.info.slots);
     if (!entries.length) { host.toast(L('stage.noSlots')); return; }
     for (const [k, s] of entries) {
-      const ok = vars.filter((v) => compatible(s, v));
+      // (a slot of kind 'call': the functions and the methods of the program, also of its modules)
+      const ok = isCall(s) ? fns : vars.filter((v) => compatible(s, v));
       const sel = h('select', { id: 'stage_b_' + k });
       if (s.optional || !ok.length) sel.append(h('option', { value: '' }, s.optional ? L('stage.none') : L('stage.noVariableOfThisType')));
-      for (const v of ok) sel.append(h('option', { value: v.id }, `${v.name} — ${v.where}`));
+      for (const v of ok) sel.append(h('option', { value: v.id }, v.where ? `${v.name} — ${v.where}` : v.name));
       const was = ok.find((v) => v.id.toLowerCase() === String(cur.bindings[k] || '').toLowerCase());
       // without a valid choice: the variable with the same name as before, or the only one possible
       const prevName = String(cur.bindings[k] || '').split('.').pop().toLowerCase();
@@ -503,7 +554,7 @@ window.FlowLabStage = (host) => {
       sel.value = guess ? guess.id : '';
       sels[k] = sel;
       rows.push(h('div', { class: 'field' },
-        h('label', { class: 'flabel', for: 'stage_b_' + k }, `${s.label || k} `, h('span', { class: 'muted small mono' }, `(${k}: ${s.type}${s.optional ? ', ' + L('stage.optional') : ''})`)),
+        h('label', { class: 'flabel', for: 'stage_b_' + k }, `${s.label || k} `, h('span', { class: 'muted small mono' }, `(${k}: ${isCall(s) ? L('stage.aFunction') : s.type}${s.optional ? ', ' + L('stage.optional') : ''})`)),
         sel));
     }
     host.openModal({

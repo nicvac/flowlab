@@ -1207,6 +1207,7 @@
   "stage.none": "(nessuna)",
   "stage.noVariableOfThisType": "(nessuna variabile di questo tipo nel programma)",
   "stage.optional": "facoltativa",
+  "stage.aFunction": "una funzione",
   "stage.bindTheVariablesOf": "Stage {name}: variabili",
   "stage.chooseTheVariables": "Scegli le variabili del programma che lo stage segue.",
   "stage.bind": "Aggancia",

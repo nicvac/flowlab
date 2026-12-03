@@ -2598,7 +2598,7 @@
       if (!run.mainFrame) run.mainFrame = ev.frame;
       // Stage (only if a stage is open): the changes of its variables become an animation, and the program waits for it
       // (back from a call: the block lit is the one of the call, not the end of the function called)
-      if (stageHook) { const p = stageHook.step(ev.frame); if (p) { const w = p.then(() => { if (run.stageWait === w) { run.stageWait = null; if (!run.stageNext) run.stageHold = null; } }); run.stageWait = w; run.stageHold = prevFrame && prevFrame !== ev.frame && lastHere && run.interp && !run.interp.stack.includes(prevFrame) ? lastHere : prevId; decorate(); } }
+      if (stageHook) { const p = stageHook.step(ev.frame); if (p) { const w = p.then(() => { if (run.stageWait === w) { run.stageWait = null; if (!run.stageNext) run.stageHold = null; } }); run.stageWait = w; run.stageHold = p.hold || (prevFrame && prevFrame !== ev.frame && lastHere && run.interp && !run.interp.stack.includes(prevFrame) ? lastHere : prevId); decorate(); } }
       if (run.state === 'running' && (runTo || bpMarks.size)) {
         const why = stopHere(ev);
         if (why) {

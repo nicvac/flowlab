@@ -648,6 +648,8 @@ class Interpreter {
       else frame.vars.set(p.name.toLowerCase(), { name: p.name, type: p.type, array: false, value: args[i], param: true, ctx: frame.tctx });
     });
     this.stack.push(frame);
+    // (the Stage listens to the calls: the entrance into a function or a method, with its arguments)
+    if (this.onCall) this.onCall(frame, 'enter');
     yield { type: 'stmt', stmt: { id: 'start:' + func.id, kind: 'start' }, frame };
     if (func.ctor && cls && this.parentOf(cls) && !this.startsWithSuper(func)) {
       // as in Java: without an explicit super(...) the parameterless constructor of the parent class is called
@@ -693,6 +695,7 @@ class Interpreter {
       }
       ret = rs.length === 1 ? vals[0] : { t: 'Tuple', items: vals };
     }
+    if (this.onCall) this.onCall(frame, 'exit', ret);
     this.stack.pop();
     return ret;
   }
@@ -974,7 +977,13 @@ class Interpreter {
         const depth = this.stack.length;
         let pending = null, pendInfo = null;
         // exception arrived here: the functions called inside the Try are exited (lost: their names, for the cursor)
-        const unwind = (e, obj) => { const lost = this.stack.slice(depth).filter((f) => !f.init).map((f) => f.func.name); this.stack.length = depth; return { type: obj.cls.name, lost }; };
+        const unwind = (e, obj) => {
+          const lost = this.stack.slice(depth).filter((f) => !f.init);
+          // (the calls left by the exception end, the deepest first, without a result)
+          if (this.onCall) for (const f of lost.slice().reverse()) this.onCall(f, 'exit', undefined, true);
+          this.stack.length = depth;
+          return { type: obj.cls.name, lost: lost.map((f) => f.func.name) };
+        };
         try {
           yield* this.block(s.body);
         } catch (e) {

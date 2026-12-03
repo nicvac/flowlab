@@ -114,6 +114,25 @@ export default {
 
 `optional: true`: the stage works also without that variable (the binding dialog offers *(none)*).
 
+### Slots of kind `call`: the calls of a function or a method
+
+A slot can follow a **function or a method** instead of a variable: `{ kind: 'call', label: '…' }` (no `type`). In the
+binding dialog it offers the functions and the methods of the program, also those of its modules (`Fattoriale`,
+`Conto.preleva`, `Ordinamenti.bubbleSort`…); the program keeps the choice like the other bindings (`"Fattoriale"`,
+`"Conto.preleva"`).
+
+```js
+slots: {
+  chiamata: { kind: 'call', label: { it: 'La funzione ricorsiva', en: 'The recursive function' } },
+}
+```
+
+Every call of it, also the recursive and nested ones, gives two events: `enter` when it starts and `exit` when it ends
+(below). For a method, every call counts, whatever the object (the event says which one). The events of the calls come
+before the changes of the variables of the same step: `enter` before the parameters appear, `exit` before the variables
+of the call vanish and before the variable that receives the result changes. During the animation of an `enter` the
+start block of the function stays lit.
+
 ### Slot options: `assign` and `watch`
 
 `assign: true`: the stage also wants the **assignments that do not change the value** (`x ← 5` when `x` is already 5,
@@ -167,6 +186,13 @@ depending on the kind:
 | `assign` | (only with `assign: true`) the variable was written but its value did not change | `index` (the element, when one), `indices` (when several), `value`, `count` (how many writes) |
 
 With `assign: true` the events of a change written by the program have `assigned: true`.
+
+The events of a slot of kind `call`:
+
+| `kind` | when | fields |
+|---|---|---|
+| `enter` | a call of the function starts | `name`, `args` (the values of the parameters: `{ k: 5 }`; an array as a list), `depth` (1 the outermost call, 2 a call made inside it — a recursion — …), `cls` and `object` (for a method: its class and the object, `"Conto#3"`) |
+| `exit` | the call ends | `name`, `result` (the value returned, `null` if none; several values: a list), `depth`, `cls`, `object`, `thrown: true` when an exception left it |
 
 Notes:
 - In the methods of the modules (`ArrayList.add`, `Stack.pop`…) only the result is seen: `l.add(0, 3)` is one

@@ -1200,6 +1200,7 @@
   "stage.none": "(none)",
   "stage.noVariableOfThisType": "(no variable of this type in the program)",
   "stage.optional": "optional",
+  "stage.aFunction": "a function",
   "stage.bindTheVariablesOf": "Stage {name}: variables",
   "stage.chooseTheVariables": "Choose the variables of the program that the stage follows.",
   "stage.bind": "Bind",
