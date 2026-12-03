@@ -1,0 +1,805 @@
+// FlowLab Stage — «Baia del Sole»: un videogioco a missioni con ArrayList e Collections, in una città sul mare, di giorno.
+// Il garage è l'ArrayList<Auto>: le auto entrano nei posti (add), escono (remove), si spostano (sort) e vanno in
+// officina (potenzia). Il percorso delle consegne è l'ArrayList<String>: il furgone va alla prima tappa a ogni remove(0).
+// Il telefono di Rico, il capo della crew, dà la missione e spunta gli obiettivi; all'uscita da ogni funzione missioneN
+// lo stage controlla il lavoro: MISSIONE COMPIUTA (+$500) o MISSIONE FALLITA con un suggerimento.
+export const bindings = {"garage":"BaiaDelSole.Main.garage","tappe":"BaiaDelSole.Main.tappe","vincitore":"BaiaDelSole.missione4.vincitore","m1":"BaiaDelSole.missione1","m2":"BaiaDelSole.missione2","m3":"BaiaDelSole.missione3","m4":"BaiaDelSole.missione4","m5":"BaiaDelSole.missione5"};
+
+import { gsap } from 'https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js';
+
+/* ------------------------------------ the texts ------------------------------------ */
+const TEXTS = {
+  it: {
+    city: 'BAIA DEL SOLE',
+    rico: 'Rico', ricoRole: 'capo crew', net: 'BAIA NET',
+    welcome: "Benvenuto a Baia del Sole! Sono Rico, il capo della crew. Premi Esegui e ti mando la prima missione.",
+    goals: 'OBIETTIVI',
+    mission: 'MISSIONE',
+    ok: 'MISSIONE COMPIUTA', ko: 'MISSIONE FALLITA',
+    okMsg: 'Grande lavoro, pilota! +$500',
+    garageSign: 'GARAGE DELLA CREW', scrap: 'SFASCIACARROZZE', grid: 'GRIGLIA DI PARTENZA', shop: 'OFFICINA',
+    route: 'PERCORSO', base: 'Base', waiting: 'in attesa', winner: 'VINCITORE', empty: 'garage vuoto',
+    over: 'GAME OVER', overSub: (n) => `Missione ${n} fallita: correggila e premi Esegui`,
+    overMsg: (n) => `Missioni compiute: ${n - 1} su 5. Le altre ti aspettano!`,
+    endTitle: (k) => (k === 5 ? 'BAIA DEL SOLE È TUA!' : 'FINE DEL FILM'),
+    endMsg: (k) => (k === 5 ? 'Cinque missioni su cinque: sei il pilota migliore della baia!' : `Missioni compiute: ${k} su 5. Correggi le altre e riprova!`),
+    missions: [
+      { title: 'Benvenuto in città', brief: 'Ehi pilota! Ti presto tre auto: Spider, Pickup e Taxi. Parcheggiale nel garage, in quest\'ordine.',
+        goals: ['Spider nel garage', 'Pickup nel garage', 'Taxi nel garage'], hint: 'Per ogni auto: garage.add(…)' },
+      { title: 'Il rottame', brief: 'Qualcuno ci ha mollato un rottame in garage! Portalo via, ma non toccare le altre auto.',
+        goals: ['Rottame fuori dal garage', 'Spider, Pickup e Taxi restano'], hint: 'garage.remove(rottame) toglie proprio quell\'auto' },
+      { title: 'Consegna express', brief: 'Il furgone fa il giro: Porto, Faro, Mercato, Stadio. Il cliente vuole anche la Spiaggia, subito dopo il Faro!',
+        goals: ['Spiaggia subito dopo il Faro', 'Tutte le consegne fatte'], hint: 'indexOf("Faro") + 1 è il posto giusto; poi remove(0) finché la lista non è vuota' },
+      { title: 'Gara sul lungomare', brief: 'Oggi si corre sul lungomare! In griglia davanti va la più veloce. E poi dimmi chi vince.',
+        goals: ['Griglia: dalla più veloce alla più lenta', 'Vincitore: l\'auto più veloce'], hint: 'Collections.sort con Collections.reverseOrder(), poi Collections.max' },
+      { title: 'Inseguimento finale', brief: 'Si gira il film! Nell\'inseguimento ogni auto deve fare almeno 160 km/h. Tutti in officina!',
+        goals: ['Tutte le auto a 160 km/h o più'], hint: 'Ciclo da 0 a garage.size() - 1: se getVelocita() < 160, potenzia()' },
+    ],
+  },
+  en: {
+    city: 'BAIA DEL SOLE',
+    rico: 'Rico', ricoRole: 'crew boss', net: 'BAY NET',
+    welcome: "Welcome to Baia del Sole! I'm Rico, the boss of the crew. Press Run and I'll send you the first mission.",
+    goals: 'GOALS',
+    mission: 'MISSION',
+    ok: 'MISSION PASSED', ko: 'MISSION FAILED',
+    okMsg: 'Great job, driver! +$500',
+    garageSign: 'CREW GARAGE', scrap: 'SCRAPYARD', grid: 'STARTING GRID', shop: 'WORKSHOP',
+    route: 'ROUTE', base: 'Base', waiting: 'waiting', winner: 'WINNER', empty: 'empty garage',
+    over: 'GAME OVER', overSub: (n) => `Mission ${n} failed: fix it and press Run`,
+    overMsg: (n) => `Missions passed: ${n - 1} of 5. The others are waiting for you!`,
+    endTitle: (k) => (k === 5 ? 'THE BAY IS YOURS!' : 'THAT\'S A WRAP'),
+    endMsg: (k) => (k === 5 ? 'Five missions out of five: you are the best driver of the bay!' : `Missions passed: ${k} of 5. Fix the others and try again!`),
+    missions: [
+      { title: 'Welcome to the city', brief: 'Hey driver! I lend you three cars: Spider, Pickup and Taxi. Park them in the garage, in this order.',
+        goals: ['Spider in the garage', 'Pickup in the garage', 'Taxi in the garage'], hint: 'For each car: garage.add(…)' },
+      { title: 'The wreck', brief: 'Someone left a wreck in our garage! Take it away, but do not touch the other cars.',
+        goals: ['Wreck out of the garage', 'Spider, Pickup and Taxi stay'], hint: 'garage.remove(rottame) removes exactly that car' },
+      { title: 'Express delivery', brief: 'The van does the round: Porto, Faro, Mercato, Stadio. The customer also wants the Spiaggia, right after the Faro!',
+        goals: ['Spiaggia right after the Faro', 'All deliveries done'], hint: 'indexOf("Faro") + 1 is the right place; then remove(0) until the list is empty' },
+      { title: 'Seafront race', brief: 'Race day on the seafront! The fastest car goes first on the grid. Then tell me who wins.',
+        goals: ['Grid: from the fastest to the slowest', 'Winner: the fastest car'], hint: 'Collections.sort with Collections.reverseOrder(), then Collections.max' },
+      { title: 'Final chase', brief: 'We shoot the film! In the chase every car must do at least 160 km/h. Everybody to the workshop!',
+        goals: ['All the cars at 160 km/h or more'], hint: 'Loop from 0 to garage.size() - 1: if getVelocita() < 160, potenzia()' },
+    ],
+  },
+};
+let T = TEXTS.en;
+let st; // the stage, kept by setup
+
+/* ------------------------------------ the look ------------------------------------ */
+const TITLE = '"Lilita One", "Arial Black", Impact, sans-serif';
+const FONT = 'Nunito, "Segoe UI", Arial, sans-serif';
+const INK = '#263238', MUTED = '#78909c', GREEN = '#2e7d32', RED = '#e53935', GOLD = '#ffca28';
+const MISSION_COLORS = ['#ef6c00', '#6d4c41', '#00897b', '#d81b60', '#5e35b1'];
+const CAR_COLORS = {
+  rosso: '#e53935', red: '#e53935', verde: '#43a047', green: '#43a047', giallo: '#fbc02d', yellow: '#fbc02d',
+  blu: '#1e88e5', blue: '#1e88e5', azzurro: '#29b6f6', grigio: '#9e9e9e', grey: '#9e9e9e', gray: '#9e9e9e',
+  nero: '#455a64', black: '#455a64', bianco: '#f5f5f5', white: '#f5f5f5', arancione: '#fb8c00', orange: '#fb8c00',
+  rosa: '#ec407a', pink: '#ec407a', viola: '#8e24aa', purple: '#8e24aa', marrone: '#8d6e63', brown: '#8d6e63',
+};
+const carColor = (c) => CAR_COLORS[String(c || '').toLowerCase()] || '#7e57c2';
+
+/* where things are */
+const SCENE_W = 598;              // the scene, on the left of the phone
+const ROAD_Y = 178;               // the middle of the seafront road
+const BASE_Y = 312;               // the wheels of the cars in the garage
+const PH = { x: 606, y: 50, w: 188, h: 396 };  // the phone
+const SC = { x: 614, y: 76, w: 172, h: 360 };  // its screen
+
+/* the places of the map (mission 3); the others go in the free spots */
+const PLACES = { base: [222, 408], porto: [520, 404], faro: [566, 300], spiaggia: [430, 398], mercato: [318, 300], stadio: [246, 236] };
+const FREE_SPOTS = [[400, 236], [480, 248], [372, 352], [530, 222], [268, 340], [450, 306]];
+
+/* ------------------------------------ the state ------------------------------------ */
+const S = { garage: null, tappe: null, vincitore: null };
+let mission = 0;                  // 1…5 while a mission runs (or the last one), 0 before
+let results = [null, null, null, null, null];   // 'ok' | 'ko'
+let money = 0;
+let visited = [];                 // the deliveries done, in order
+let rottameSeen = false;          // the wreck has been in the garage (mission 2)
+let winner = null;                // the record put in vincitore (mission 4)
+let over = false;                 // a mission failed: game over, the stage stops following the program
+let view = 'garage';              // 'garage' | 'map'
+let sprites = [];                 // the cars in the bays, one per position of the list
+let floating = [];                // cars out of the list but still held by the program (a sort in progress)
+let rows = [];                    // the rows of the route (mission 3)
+let pins = {};                    // the pins of the map, by name
+let van = null, vanAt = 'base';
+let goalMarks = [];               // the boxes of the goals on the phone
+let lastGoals = [];
+let L = {};                       // the layers
+
+const fmt = (v) => (v == null ? '' : String(v));
+const nameOf = (r) => (r && typeof r === 'object' ? fmt(r.nome != null ? r.nome : r.name) : fmt(r));
+const speedOf = (r) => (r && typeof r === 'object' ? Number(r.velocita != null ? r.velocita : r.speed) || 0 : 0);
+const idOf = (r) => (r && typeof r === 'object' ? r.$id : null);
+const list = (v) => (Array.isArray(v) ? v : []);
+const has = (n) => list(S.garage).some((r) => nameOf(r).toLowerCase() === n);
+
+/* the text cut in lines of about n characters */
+function wrap(text, n) {
+  const out = []; let line = '';
+  for (const w of String(text).split(/\s+/)) {
+    if (line && (line + ' ' + w).length > n) { out.push(line); line = w; } else line = line ? line + ' ' + w : w;
+  }
+  if (line) out.push(line);
+  return out;
+}
+function textLines(parent, x, y, lines, attrs, lh) {
+  const t = st.el('text', Object.assign({ x, y }, attrs), parent);
+  lines.forEach((l, i) => st.el('tspan', { x, dy: i ? lh : 0, text: l }, t));
+  return t;
+}
+
+/* ------------------------------------ the city (does not change) ------------------------------------ */
+function drawCity() {
+  st.clear();
+  const css = st.el('style');
+  css.textContent = '@import url("https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap"); text { font-family: ' + FONT + '; }';
+  const defs = st.el('defs');
+  const grad = (id, stops, vertical = true) => {
+    const g = st.el('linearGradient', Object.assign({ id }, vertical ? { x1: 0, y1: 0, x2: 0, y2: 1 } : { x1: 0, y1: 0, x2: 1, y2: 0 }), defs);
+    stops.forEach(([o, c]) => st.el('stop', { offset: o, 'stop-color': c }, g));
+  };
+  grad('sky', [[0, '#6cc8ff'], [1, '#dff5ff']]);
+  grad('sea', [[0, '#29b6f6'], [1, '#81d4fa']]);
+  grad('hud', [[0, '#ff7043'], [0.55, '#ffa726'], [1, '#ffca28']], false);
+  grad('lot', [[0, '#f1f3f4'], [1, '#e2e7ea']]);
+  const ck = st.el('pattern', { id: 'checker', width: 12, height: 12, patternUnits: 'userSpaceOnUse' }, defs);
+  st.el('rect', { width: 12, height: 12, fill: '#ffffff' }, ck);
+  st.el('rect', { width: 6, height: 6, fill: '#263238' }, ck); st.el('rect', { x: 6, y: 6, width: 6, height: 6, fill: '#263238' }, ck);
+
+  st.el('rect', { x: 0, y: 0, width: 800, height: 450, fill: '#fffaf0' });
+  // sky, sun, clouds
+  st.el('rect', { x: 0, y: 44, width: SCENE_W, height: 120, fill: 'url(#sky)' });
+  const sun = st.el('g', { transform: 'translate(540 84)' });
+  st.el('circle', { r: 34, fill: '#fff59d', opacity: 0.45 }, sun);
+  st.el('circle', { r: 22, fill: '#ffd54f' }, sun);
+  gsap.to(sun, { rotation: 8, scale: 1.06, transformOrigin: '50% 50%', duration: 2.4, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+  for (const [x, y, s] of [[120, 70, 1], [330, 62, 0.8], [440, 96, 0.6]]) {
+    const c = st.el('g', { transform: `translate(${x} ${y}) scale(${s})`, fill: '#ffffff', opacity: 0.9 });
+    st.el('ellipse', { cx: 0, cy: 0, rx: 26, ry: 10 }, c); st.el('ellipse', { cx: 14, cy: -7, rx: 16, ry: 11 }, c); st.el('ellipse', { cx: -12, cy: -5, rx: 12, ry: 8 }, c);
+    gsap.to(c, { x: '+=14', duration: 6 + s * 4, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+  }
+  // the sea on the right, the pastel skyline on the left
+  st.el('rect', { x: 300, y: 122, width: SCENE_W - 300, height: 30, fill: 'url(#sea)' });
+  for (let x = 310; x < SCENE_W; x += 34) st.el('path', { d: `M${x} ${134 + (x % 3)} q6 -4 12 0`, stroke: '#ffffff', 'stroke-width': 1.6, fill: 'none', opacity: 0.8 });
+  const bld = [[8, 92, 46, '#f8bbd0'], [56, 70, 40, '#b2dfdb'], [98, 100, 34, '#ffe0b2'], [134, 60, 48, '#d1c4e9'], [184, 84, 38, '#ffccbc'], [224, 104, 44, '#c5e1a5'], [270, 90, 34, '#b3e5fc']];
+  for (const [x, y, w, c] of bld) {
+    st.el('rect', { x, y, width: w, height: 152 - y, fill: c, stroke: '#ffffff', 'stroke-width': 1.5 });
+    for (let wy = y + 8; wy < 144; wy += 12) for (let wx = x + 6; wx < x + w - 6; wx += 10) st.el('rect', { x: wx, y: wy, width: 5, height: 6, fill: '#ffffff', opacity: 0.75 });
+  }
+  st.el('rect', { x: 0, y: 150, width: SCENE_W, height: 12, fill: '#ffe082' });  // the beach
+  for (const x of [40, 210, 360, 520]) palm(x, 158);
+  // the seafront road
+  st.el('rect', { x: 0, y: 162, width: SCENE_W, height: 32, fill: '#90a4ae' });
+  st.el('line', { x1: 0, y1: ROAD_Y, x2: SCENE_W, y2: ROAD_Y, stroke: '#ffffff', 'stroke-width': 2, 'stroke-dasharray': '14 10' });
+  st.el('rect', { x: 0, y: 192, width: SCENE_W, height: 4, fill: '#cfd8dc' });
+
+  // the HUD
+  st.el('rect', { x: 0, y: 0, width: 800, height: 44, fill: 'url(#hud)' });
+  st.el('text', { x: 16, y: 31, 'font-family': TITLE, 'font-size': 25, fill: '#ffffff', stroke: '#bf360c', 'stroke-width': 3, 'paint-order': 'stroke', text: T.city });
+
+  // the phone
+  st.el('rect', { x: PH.x, y: PH.y, width: PH.w, height: PH.h, rx: 24, fill: '#263238' });
+  st.el('rect', { x: SC.x, y: SC.y, width: SC.w, height: SC.h, rx: 12, fill: '#f6f8fa' });
+  st.el('rect', { x: PH.x + PH.w / 2 - 22, y: PH.y + 8, width: 44, height: 7, rx: 3.5, fill: '#37474f' });
+  st.el('text', { x: SC.x + 8, y: SC.y + 13, 'font-size': 9, 'font-weight': 800, fill: MUTED, text: T.net });
+  st.el('text', { x: SC.x + SC.w - 8, y: SC.y + 13, 'text-anchor': 'end', 'font-size': 9, 'font-weight': 800, fill: MUTED, text: '10:30' });
+  st.el('circle', { cx: SC.x + 20, cy: SC.y + 34, r: 13, fill: '#ff7043' });
+  st.el('text', { x: SC.x + 20, y: SC.y + 39, 'text-anchor': 'middle', 'font-family': TITLE, 'font-size': 15, fill: '#ffffff', text: 'R' });
+  st.el('text', { x: SC.x + 40, y: SC.y + 32, 'font-size': 14, 'font-weight': 800, fill: INK, text: T.rico });
+  st.el('text', { x: SC.x + 40, y: SC.y + 45, 'font-size': 10, 'font-weight': 600, fill: MUTED, text: T.ricoRole });
+  st.el('line', { x1: SC.x + 6, y1: SC.y + 54, x2: SC.x + SC.w - 6, y2: SC.y + 54, stroke: '#e0e6ea' });
+
+  L.dots = st.el('g'); L.money = st.el('g');
+  L.ground = st.el('g'); L.deco = st.el('g'); L.cars = st.el('g'); L.labels = st.el('g'); L.map = st.el('g');
+  L.phone = st.el('g'); L.fx = st.el('g'); L.banner = st.el('g');
+}
+
+function palm(x, y) {
+  const g = st.el('g', { transform: `translate(${x} ${y})` });
+  st.el('path', { d: 'M0 0 Q-4 -26 4 -52', stroke: '#8d6e63', 'stroke-width': 5, fill: 'none', 'stroke-linecap': 'round' }, g);
+  const top = st.el('g', { transform: 'translate(4 -52)' }, g);
+  for (const a of [-160, -120, -60, -20, 20]) {
+    st.el('path', { d: 'M0 0 Q14 -8 26 4', fill: 'none', stroke: '#43a047', 'stroke-width': 5, 'stroke-linecap': 'round', transform: `rotate(${a})` }, top);
+  }
+  gsap.to(top, { rotation: 4, svgOrigin: `${x + 4} ${y - 52}`, duration: 1.8 + (x % 5) / 5, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+}
+
+/* ------------------------------------ HUD: the missions and the money ------------------------------------ */
+function drawDots() {
+  L.dots.querySelectorAll('g').forEach((n) => gsap.killTweensOf(n));
+  st.clear(L.dots);
+  for (let n = 0; n < 5; n++) {
+    const x = 330 + n * 34, y = 22, r = results[n], cur = mission === n + 1 && !r;
+    const g = st.el('g', {}, L.dots);
+    st.el('circle', { cx: x, cy: y, r: 12, fill: r === 'ok' ? GREEN : r === 'ko' ? RED : cur ? GOLD : '#ffffff', stroke: '#ffffff', 'stroke-width': 2, opacity: r || cur ? 1 : 0.55 }, g);
+    if (r === 'ok') st.el('path', { d: `M${x - 5} ${y} l3.5 4 l7 -8`, stroke: '#ffffff', 'stroke-width': 2.6, fill: 'none', 'stroke-linecap': 'round' }, g);
+    else if (r === 'ko') st.el('path', { d: `M${x - 4} ${y - 4} l8 8 M${x + 4} ${y - 4} l-8 8`, stroke: '#ffffff', 'stroke-width': 2.6, 'stroke-linecap': 'round' }, g);
+    else st.el('text', { x, y: y + 5, 'text-anchor': 'middle', 'font-family': TITLE, 'font-size': 14, fill: cur ? '#5d4037' : '#ff7043', text: String(n + 1) }, g);
+    if (cur) gsap.fromTo(g, { scale: 1 }, { scale: 1.15, transformOrigin: '50% 50%', duration: 0.6, yoyo: true, repeat: -1 });
+  }
+}
+let shownMoney = { v: 0 };
+function drawMoney(animate) {
+  st.clear(L.money);
+  st.el('rect', { x: 680, y: 8, width: 108, height: 28, rx: 14, fill: '#1b5e20' }, L.money);
+  const t = st.el('text', { x: 734, y: 28, 'text-anchor': 'middle', 'font-family': TITLE, 'font-size': 19, fill: '#b9f6ca', text: '$ ' + shownMoney.v }, L.money);
+  if (animate) return gsap.to(shownMoney, { v: money, duration: 0.8, ease: 'power1.out', onUpdate: () => { t.textContent = '$ ' + Math.round(shownMoney.v); } });
+  shownMoney.v = money; t.textContent = '$ ' + money;
+  return null;
+}
+
+/* ------------------------------------ the phone ------------------------------------ */
+function drawPhone() {
+  st.clear(L.phone); goalMarks = [];
+  const x = SC.x + 8, w = SC.w - 16;
+  let y = SC.y + 64;
+  const bubble = (lines, opts = {}) => {
+    const h = 14 + lines.length * 14 + (opts.title ? 3 + 17 * opts.title.length : 0);
+    st.el('rect', { x, y, width: w, height: h, rx: 10, fill: opts.fill || '#ffffff', stroke: opts.stroke || '#dde3e8' }, L.phone);
+    let ty = y + 17;
+    if (opts.title) { textLines(L.phone, x + 9, ty + 2, opts.title, { 'font-family': TITLE, 'font-size': 14, fill: opts.titleColor || INK }, 17); ty += 3 + 17 * opts.title.length; }
+    textLines(L.phone, x + 9, ty, lines, { 'font-size': 11.5, 'font-weight': 600, fill: opts.ink || INK }, 14);
+    const b = { y, h }; y += h + 8; return b;
+  };
+  if (!mission) { bubble(wrap(T.welcome, 25)); return; }
+  const m = T.missions[mission - 1], color = MISSION_COLORS[mission - 1];
+  bubble(wrap(m.brief, 25), { title: wrap(`${mission} · ${m.title}`, 18), titleColor: color });
+  st.el('text', { x: x + 2, y: y + 8, 'font-size': 10, 'font-weight': 800, fill: MUTED, 'letter-spacing': 1, text: T.goals }, L.phone);
+  y += 16;
+  m.goals.forEach((g) => {
+    const lines = wrap(g, 21);
+    const box = st.el('g', {}, L.phone);
+    st.el('rect', { x: x + 2, y: y - 1, width: 14, height: 14, rx: 3, fill: '#ffffff', stroke: '#90a4ae', 'stroke-width': 1.5 }, box);
+    const tick = st.el('path', { d: `M${x + 5} ${y + 6} l3 3.5 l6 -7`, stroke: '#ffffff', 'stroke-width': 2.4, fill: 'none', 'stroke-linecap': 'round', opacity: 0 }, box);
+    textLines(L.phone, x + 22, y + 10, lines, { 'font-size': 11.5, 'font-weight': 700, fill: INK }, 13);
+    goalMarks.push({ rect: box.firstChild, tick, done: false });
+    y += lines.length * 13 + 8;
+  });
+  L.phoneEnd = y;
+  markGoals(false);
+  const r = results[mission - 1];
+  if (r) phoneResult(r, false);
+}
+function phoneResult(r, animate) {
+  const x = SC.x + 8, w = SC.w - 16, m = T.missions[mission - 1];
+  const lines = r === 'ok' ? wrap(T.okMsg, 24) : wrap(m.hint, 24);
+  const h = 14 + lines.length * 14;
+  const y = Math.min(SC.y + SC.h - h - 8, Math.max(L.phoneEnd + 4, SC.y + SC.h - h - 8));
+  L.resultY = y;
+  const g = st.el('g', {}, L.phone);
+  st.el('rect', { x, y, width: w, height: h, rx: 10, fill: r === 'ok' ? '#e8f5e9' : '#fff3e0', stroke: r === 'ok' ? '#81c784' : '#ffb74d' }, g);
+  textLines(g, x + 9, y + 18, lines, { 'font-size': 11.5, 'font-weight': 800, fill: r === 'ok' ? GREEN : '#e65100' }, 14);
+  if (animate) gsap.from(g, { y: 30, opacity: 0, duration: 0.35, ease: 'back.out(1.6)' });
+}
+
+/* the goals of the mission now: true when reached */
+function goals() {
+  const g = list(S.garage), names = ['spider', 'pickup', 'taxi'];
+  switch (mission) {
+    case 1: return names.map((n) => has(n));
+    case 2: return [rottameSeen && !has('rottame'), names.every((n) => has(n))];
+    case 3: {
+      const order = visited.concat(list(S.tappe)).map((x) => String(x).toLowerCase()), f = order.indexOf('faro');
+      const all = ['porto', 'faro', 'spiaggia', 'mercato', 'stadio'].every((n) => visited.map((x) => String(x).toLowerCase()).includes(n));
+      return [f >= 0 && order[f + 1] === 'spiaggia', all && S.tappe != null && !list(S.tappe).length];
+    }
+    case 4: {
+      const sorted = g.length >= 2 && g.every((r, i) => i === 0 || speedOf(g[i - 1]) >= speedOf(r));
+      const best = Math.max(...g.map(speedOf));
+      return [sorted, !!winner && g.length > 0 && speedOf(winner) === best];
+    }
+    case 5: return [g.length > 0 && g.every((r) => speedOf(r) >= 160)];
+    default: return [];
+  }
+}
+function markGoals(animate) {
+  const now = goals();
+  now.forEach((ok, i) => {
+    const m = goalMarks[i]; if (!m || m.done === ok) return;
+    m.done = ok;
+    m.rect.setAttribute('fill', ok ? GREEN : '#ffffff'); m.rect.setAttribute('stroke', ok ? GREEN : '#90a4ae');
+    m.tick.setAttribute('opacity', ok ? 1 : 0);
+    if (animate && ok) gsap.fromTo(m.rect.parentNode, { scale: 1.6, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.35, ease: 'back.out(2)' });
+  });
+  lastGoals = now;
+}
+
+/* ------------------------------------ the cars ------------------------------------ */
+/* a car seen from the side, the wheels on y = 0, facing right; the shape changes a little with the name */
+function drawCar(parent, rec) {
+  const name = nameOf(rec).toLowerCase(), col = carColor(rec && rec.colore != null ? rec.colore : rec && rec.colour);
+  const wreck = name === 'rottame' || speedOf(rec) < 60;
+  const g = st.el('g', {}, parent);
+  st.el('ellipse', { cx: 0, cy: 1, rx: 48, ry: 4, fill: '#000000', opacity: 0.14 }, g);
+  const body = st.el('g', wreck ? { transform: 'rotate(-3)' } : {}, g);
+  const glass = '#b3e5fc', stroke = { stroke: 'rgba(0,0,0,0.25)', 'stroke-width': 1.2 };
+  if (name === 'pickup') {
+    st.el('path', Object.assign({ d: 'M-48 -10 L-48 -24 L-4 -24 L2 -40 L26 -40 L36 -25 L46 -22 Q50 -20 50 -14 L50 -9 Q50 -6 46 -6 L-46 -6 Z', fill: col }, stroke), body);
+    st.el('path', { d: 'M6 -36 L24 -36 L31 -26 L4 -26 Z', fill: glass }, body);
+    st.el('line', { x1: -46, y1: -21, x2: -6, y2: -21, stroke: 'rgba(0,0,0,0.2)', 'stroke-width': 2 }, body);
+  } else if (name === 'spider') {
+    st.el('path', Object.assign({ d: 'M-49 -11 Q-48 -20 -34 -22 L8 -24 L30 -23 L45 -19 Q51 -17 51 -12 L51 -9 Q51 -6 47 -6 L-46 -6 Q-49 -6 -49 -9 Z', fill: col }, stroke), body);
+    st.el('path', { d: 'M8 -24 L17 -36', stroke: glass, 'stroke-width': 4, 'stroke-linecap': 'round' }, body);
+    st.el('rect', { x: -20, y: -30, width: 8, height: 7, rx: 2, fill: '#37474f' }, body);
+    st.el('line', { x1: -44, y1: -14, x2: 46, y2: -14, stroke: '#ffffff', 'stroke-width': 2.5, opacity: 0.8 }, body);
+  } else {
+    st.el('path', Object.assign({ d: 'M-48 -12 Q-48 -22 -38 -24 L-22 -26 L-12 -40 Q-10 -42 -6 -42 L18 -42 Q22 -42 25 -38 L34 -26 L44 -23 Q50 -21 50 -14 L50 -10 Q50 -6 46 -6 L-46 -6 Q-48 -6 -48 -10 Z', fill: col }, stroke), body);
+    st.el('path', { d: 'M-9 -38 L-2 -38 L-2 -28 L-17 -28 Z', fill: glass }, body);
+    st.el('path', { d: 'M2 -38 L17 -38 Q19 -38 21 -35 L27 -28 L2 -28 Z', fill: glass }, body);
+    if (name === 'taxi') {
+      st.el('rect', { x: -8, y: -50, width: 22, height: 8, rx: 2, fill: '#fff59d', stroke: '#5d4037', 'stroke-width': 0.8 }, body);
+      st.el('text', { x: 3, y: -43.5, 'text-anchor': 'middle', 'font-size': 6.5, 'font-weight': 800, fill: '#5d4037', text: 'TAXI' }, body);
+      for (let k = 0; k < 9; k++) st.el('rect', { x: -40 + k * 9, y: -18 + (k % 2) * 3, width: 4.5, height: 3, fill: '#263238' }, body);
+    }
+  }
+  if (wreck) {
+    for (const [cx, cy, r] of [[-30, -16, 4], [12, -12, 3], [30, -18, 3.5], [-6, -34, 2.5]]) st.el('circle', { cx, cy, r, fill: '#8d6e63', opacity: 0.85 }, body);
+    st.el('path', { d: 'M-20 -6 l4 -6 l3 5', stroke: '#616161', fill: 'none' }, body);
+    const smoke = st.el('g', { opacity: 0.7 }, g);
+    for (let k = 0; k < 3; k++) {
+      const p = st.el('circle', { cx: -44, cy: -20, r: 4, fill: '#bdbdbd' }, smoke);
+      gsap.fromTo(p, { attr: { cy: -20, r: 3 }, opacity: 0.8 }, { attr: { cy: -52, r: 9 }, opacity: 0, duration: 1.6, repeat: -1, delay: k * 0.5, ease: 'none' });
+    }
+  } else {
+    st.el('rect', { x: 46, y: -20, width: 4, height: 4, rx: 1, fill: '#fff59d' }, body);
+    st.el('rect', { x: -49, y: -19, width: 3, height: 4, fill: '#e53935' }, body);
+  }
+  for (const wx of [-28, 30]) {
+    st.el('circle', { cx: wx, cy: -8, r: 9, fill: '#263238' }, body);
+    st.el('circle', { cx: wx, cy: -8, r: 4, fill: wreck && wx > 0 ? '#616161' : '#cfd8dc' }, body);
+  }
+  return g;
+}
+function drawVan(parent) {
+  const g = st.el('g', {}, parent);
+  st.el('ellipse', { cx: 0, cy: 1, rx: 40, ry: 3.5, fill: '#000000', opacity: 0.15 }, g);
+  st.el('path', { d: 'M-40 -8 L-40 -40 Q-40 -44 -36 -44 L16 -44 Q22 -44 26 -38 L38 -24 Q42 -20 42 -14 L42 -9 Q42 -6 38 -6 L-38 -6 Z', fill: '#ffffff', stroke: '#90a4ae', 'stroke-width': 1.5 }, g);
+  st.el('path', { d: 'M18 -40 L24 -40 L35 -26 L18 -26 Z', fill: '#b3e5fc' }, g);
+  st.el('rect', { x: -38, y: -26, width: 52, height: 7, fill: '#ff7043' }, g);
+  st.el('text', { x: -12, y: -31, 'text-anchor': 'middle', 'font-family': TITLE, 'font-size': 9, fill: '#ff7043', text: 'CREW' }, g);
+  for (const wx of [-24, 26]) { st.el('circle', { cx: wx, cy: -8, r: 8, fill: '#263238' }, g); st.el('circle', { cx: wx, cy: -8, r: 3.5, fill: '#cfd8dc' }, g); }
+  return g;
+}
+
+/* ------------------------------------ the garage ------------------------------------ */
+function bayLayout(n) {
+  const slots = Math.max(n, 3), bw = Math.min(140, (SCENE_W - 20) / slots);
+  return { bw, scale: Math.min(1, (bw - 12) / 104), x: (k) => SCENE_W / 2 + (k - (n - 1) / 2) * bw };
+}
+function drawGround() {
+  st.clear(L.ground); st.clear(L.deco); st.clear(L.map);
+  if (view === 'map') return drawMap();
+  st.el('rect', { x: 0, y: 196, width: SCENE_W, height: 254, fill: 'url(#lot)' }, L.ground);
+  const n = list(S.garage).length, lay = bayLayout(n), slots = Math.max(n, 1);
+  // the sign of the place: garage, starting grid (mission 4), workshop (mission 5)
+  const sign = mission === 4 ? T.grid : mission === 5 ? T.shop : T.garageSign;
+  st.el('rect', { x: SCENE_W / 2 - 110, y: 204, width: 220, height: 24, rx: 12, fill: mission === 4 ? '#263238' : mission === 5 ? '#5e35b1' : '#ff7043' }, L.ground);
+  st.el('text', { x: SCENE_W / 2, y: 221, 'text-anchor': 'middle', 'font-family': TITLE, 'font-size': 15, fill: '#ffffff', 'letter-spacing': 1, text: sign }, L.ground);
+  if (mission === 4) st.el('rect', { x: 10, y: 236, width: SCENE_W - 20, height: 12, fill: 'url(#checker)', opacity: 0.85 }, L.ground);
+  for (let k = 0; k <= slots; k++) {
+    const x = lay.x(k) - lay.bw / 2;
+    if (n === 0 && k > 0) break;
+    st.el('line', { x1: x, y1: 252, x2: x, y2: BASE_Y + 10, stroke: '#ffffff', 'stroke-width': 4 }, L.ground);
+  }
+  if (!n) st.el('text', { x: SCENE_W / 2, y: 290, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: MUTED, text: S.garage ? T.empty : '' }, L.ground);
+  for (let k = 0; k < n; k++) {
+    const x = lay.x(k);
+    st.el('rect', { x: x - 17, y: 374, width: 34, height: 18, rx: 9, fill: '#455a64' }, L.ground);
+    st.el('text', { x, y: 387, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 800, fill: '#ffffff', text: `[${k}]` }, L.ground);
+  }
+  // mission 2: the scrapyard at the end of the road
+  if (mission === 2) {
+    const g = st.el('g', { transform: `translate(${SCENE_W - 96} 128)` }, L.deco);
+    st.el('rect', { x: 0, y: 0, width: 92, height: 20, rx: 4, fill: '#6d4c41' }, g);
+    st.el('text', { x: 46, y: 14, 'text-anchor': 'middle', 'font-size': 9, 'font-weight': 800, fill: '#ffffff', text: T.scrap + ' →' }, g);
+    st.el('line', { x1: 46, y1: 20, x2: 46, y2: 34, stroke: '#6d4c41', 'stroke-width': 3 }, g);
+  }
+}
+
+/* a sprite: a car with its name and speed under it */
+function makeSprite(rec, x, y, scale) {
+  const g = st.el('g', {}, L.cars), car = st.el('g', { transform: `scale(${scale})` }, g);
+  drawCar(car, rec);
+  const lab = st.el('g', {}, g);
+  const spr = { g, car, lab, rec, scale };
+  drawLabel(spr);
+  gsap.set(g, { x, y });
+  return spr;
+}
+function drawLabel(spr) {
+  st.clear(spr.lab);
+  const v = speedOf(spr.rec), slow = mission === 5 && v < 160;
+  st.el('text', { x: 0, y: 30, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 800, fill: INK, text: nameOf(spr.rec) }, spr.lab);
+  st.el('text', { x: 0, y: 45, 'text-anchor': 'middle', 'font-size': 11.5, 'font-weight': 700, fill: slow ? RED : mission === 5 ? GREEN : MUTED, text: `${v} km/h` }, spr.lab);
+}
+/* an element goes away with its endless animations (the smoke of the wreck) */
+function dropEl(el) { gsap.killTweensOf(el); el.querySelectorAll('*').forEach((n) => gsap.killTweensOf(n)); el.remove(); }
+const setScale = (s) => s.car.setAttribute('transform', `scale(${s.scale})`);
+function clearCars() {
+  sprites.concat(floating).forEach((s) => dropEl(s.g));
+  sprites = []; floating = [];
+  st.clear(L.cars);
+}
+function drawCars() {
+  clearCars();
+  if (view !== 'garage') return;
+  const g = list(S.garage), lay = bayLayout(g.length);
+  sprites = g.map((r, k) => makeSprite(r, lay.x(k), BASE_Y, lay.scale));
+  drawWinner();
+}
+/* the bays move when the list grows or shrinks */
+function relayout(dur = 0.4, skip = null) {
+  const lay = bayLayout(sprites.length);
+  drawGround();
+  return Promise.all(sprites.map((s, k) => {
+    if (!s || s === skip) return null;
+    return Promise.all([gsap.to(s.g, { x: lay.x(k), y: BASE_Y, opacity: 1, duration: dur, ease: 'power2.inOut' }),
+      gsap.to(s, { scale: lay.scale, duration: dur, onUpdate: () => setScale(s) })]);
+  }));
+}
+
+async function garageInsert(k, rec) {
+  sprites.splice(k, 0, null);
+  const lay = bayLayout(sprites.length);
+  // the others make room, the new car arrives along the road and parks
+  const s = makeSprite(rec, -70, ROAD_Y + 12, lay.scale);
+  gsap.set(s.lab, { opacity: 0 });
+  sprites[k] = s;
+  if (nameOf(rec).toLowerCase() === 'rottame') rottameSeen = true;
+  const others = relayout(0.4, s);
+  await gsap.to(s.g, { x: lay.x(k), duration: 0.7, ease: 'power2.out' });
+  await others;
+  await gsap.to(s.g, { y: BASE_Y, duration: 0.35, ease: 'power2.inOut' });
+  gsap.to(s.lab, { opacity: 1, duration: 0.25 });
+  drawWinner();
+}
+async function garageRemove(k) {
+  const s = sprites[k]; if (!s) return;
+  sprites.splice(k, 1);
+  gsap.to(s.lab, { opacity: 0, duration: 0.2 });
+  await gsap.to(s.g, { y: ROAD_Y + 12, duration: 0.35, ease: 'power2.inOut' });
+  await gsap.to(s.g, { x: SCENE_W + 80, duration: 0.6, ease: 'power2.in' });
+  dropEl(s.g);
+  await relayout(0.4);
+  drawWinner();
+}
+/* an element of the list changed: the same car with new attributes (the workshop), or another car that takes the bay
+   (a sort: the car that leaves its bay without being anywhere else waits above, held by the program) */
+async function garageSet(k, rec) {
+  const lay = bayLayout(sprites.length), old = sprites[k];
+  if (old && idOf(old.rec) === idOf(rec)) {
+    const before = speedOf(old.rec);
+    old.rec = rec; drawLabel(old);
+    const d = speedOf(rec) - before;
+    if (d) {
+      const t = st.el('text', { x: lay.x(k), y: BASE_Y - 56, 'text-anchor': 'middle', 'font-family': TITLE, 'font-size': 18, fill: d > 0 ? GREEN : RED, stroke: '#ffffff', 'stroke-width': 3, 'paint-order': 'stroke', text: `${d > 0 ? '+' : ''}${d} km/h` }, L.fx);
+      gsap.fromTo(old.car, { x: -2 }, { x: 2, duration: 0.05, repeat: 7, yoyo: true });
+      await gsap.fromTo(t, { y: 0, opacity: 1 }, { y: -26, opacity: 0, duration: 0.9, ease: 'power1.out', onComplete: () => t.remove() });
+    } else await gsap.fromTo(old.lab, { opacity: 0.2 }, { opacity: 1, duration: 0.3 });
+    drawWinner();
+    return;
+  }
+  // the car that leaves the bay
+  if (old) {
+    const elsewhere = list(S.garage).some((r, j) => j !== k && idOf(r) === idOf(old.rec));
+    if (elsewhere) gsap.to(old.g, { opacity: 0, duration: 0.3, onComplete: () => dropEl(old.g) });
+    else {
+      floating.push(old);
+      const tag = st.el('text', { x: 0, y: -50, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 800, fill: MUTED, text: T.waiting }, old.lab);
+      old.tag = tag;
+      await gsap.to(old.g, { y: BASE_Y - 62, opacity: 0.55, duration: 0.35, ease: 'power2.out' });
+    }
+  }
+  // the car that comes: from above (it was waiting), from another bay (a copy), or from the road
+  let s = null;
+  const fi = floating.findIndex((f) => idOf(f.rec) === idOf(rec));
+  if (fi >= 0) { s = floating.splice(fi, 1)[0]; if (s.tag) { s.tag.remove(); s.tag = null; } s.rec = rec; drawLabel(s); }
+  else {
+    const src = sprites.find((x, j) => x && j !== k && idOf(x.rec) === idOf(rec));
+    s = makeSprite(rec, src ? gsap.getProperty(src.g, 'x') : -70, src ? BASE_Y : ROAD_Y + 12, lay.scale);
+  }
+  sprites[k] = s;
+  const x0 = gsap.getProperty(s.g, 'x'), y0 = gsap.getProperty(s.g, 'y');
+  const o = { t: 0 }, x1 = lay.x(k), top = Math.min(y0, BASE_Y) - 40;
+  gsap.to(s.g, { opacity: 1, duration: 0.2 });
+  await gsap.to(o, { t: 1, duration: 0.55, ease: 'power1.inOut', onUpdate: () => {
+    const t = o.t, u = 1 - t;
+    gsap.set(s.g, { x: u * x0 + t * x1, y: u * u * y0 + 2 * u * t * top + t * t * BASE_Y });
+  } });
+  drawWinner();
+}
+
+/* mission 4: the trophy on the winner */
+function drawWinner() {
+  st.clear(L.deco.querySelector('.trophy') || st.el('g', { class: 'trophy' }, L.deco));
+  if (mission !== 4 || !winner || view !== 'garage') return;
+  const s = sprites.find((x) => x && idOf(x.rec) === idOf(winner)); if (!s) return;
+  const g = L.deco.querySelector('.trophy'), x = gsap.getProperty(s.g, 'x');
+  const t = st.el('g', { transform: `translate(${x} ${BASE_Y - 62})` }, g);
+  st.el('path', { d: 'M-11 -14 L11 -14 L9 0 Q0 8 -9 0 Z', fill: GOLD, stroke: '#f57f17', 'stroke-width': 1.5 }, t);
+  st.el('rect', { x: -3, y: 4, width: 6, height: 6, fill: '#f9a825' }, t);
+  st.el('rect', { x: -9, y: 10, width: 18, height: 4, rx: 1, fill: '#f57f17' }, t);
+  st.el('text', { x: 15, y: 2, 'font-family': TITLE, 'font-size': 12, fill: '#f57f17', stroke: '#ffffff', 'stroke-width': 3, 'paint-order': 'stroke', text: T.winner }, t);
+  gsap.from(t, { scale: 0, transformOrigin: '50% 100%', duration: 0.4, ease: 'back.out(2.5)' });
+}
+
+/* ------------------------------------ the map (mission 3) ------------------------------------ */
+function placeOf(name) {
+  const k = String(name).toLowerCase();
+  if (PLACES[k]) return PLACES[k];
+  const others = Object.keys(pins).filter((n) => !PLACES[n]);
+  const i = others.indexOf(k);
+  return FREE_SPOTS[(i >= 0 ? i : others.length) % FREE_SPOTS.length];
+}
+function drawMap() {
+  st.el('rect', { x: 0, y: 196, width: SCENE_W, height: 254, fill: '#fffaf0' }, L.map);
+  st.el('rect', { x: 8, y: 202, width: SCENE_W - 16, height: 242, rx: 14, fill: '#dcedc8', stroke: '#ffffff', 'stroke-width': 3 }, L.map);
+  // the sea and the beach along the coast, the cape of the lighthouse
+  st.el('path', { d: `M330 444 Q380 380 470 382 Q540 384 560 330 Q590 300 590 270 L590 444 Z`, fill: '#ffe082' }, L.map);
+  st.el('path', { d: `M360 444 Q400 396 476 396 Q552 398 574 344 Q590 318 590 300 L590 444 Z`, fill: '#81d4fa' }, L.map);
+  for (const [x, y] of [[480, 420], [540, 410], [430, 432]]) st.el('path', { d: `M${x} ${y} q6 -4 12 0`, stroke: '#ffffff', 'stroke-width': 1.5, fill: 'none' }, L.map);
+  // the roads
+  const road = 'M222 408 L318 300 L246 236 M318 300 L566 300 M318 300 L430 398 L520 404 M222 408 L430 398';
+  st.el('path', { d: road, stroke: '#ffffff', 'stroke-width': 9, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, L.map);
+  st.el('path', { d: road, stroke: '#ffe0b2', 'stroke-width': 1.5, fill: 'none', 'stroke-dasharray': '6 6' }, L.map);
+  // the lighthouse, the stadium, the market, the port
+  const [fx, fy] = PLACES.faro; st.el('rect', { x: fx + 10, y: fy - 30, width: 8, height: 26, fill: '#ffffff', stroke: '#e53935', 'stroke-width': 2 }, L.map);
+  const [sx, sy] = PLACES.stadio; st.el('ellipse', { cx: sx - 34, cy: sy + 4, rx: 22, ry: 13, fill: '#a5d6a7', stroke: '#ffffff', 'stroke-width': 3 }, L.map);
+  const [mx, my] = PLACES.mercato; st.el('rect', { x: mx - 46, y: my + 8, width: 26, height: 16, fill: '#ffccbc', stroke: '#ffffff', 'stroke-width': 2 }, L.map);
+  const [bx, by] = PLACES.base; st.el('rect', { x: bx - 18, y: by - 28, width: 36, height: 18, rx: 3, fill: '#ff7043' }, L.map);
+  st.el('text', { x: bx, y: by - 15, 'text-anchor': 'middle', 'font-family': TITLE, 'font-size': 10, fill: '#ffffff', text: 'CREW' }, L.map);
+  // the card of the route
+  st.el('rect', { x: 18, y: 212, width: 150, height: 222, rx: 10, fill: '#ffffff', stroke: '#cfd8dc' }, L.map);
+  st.el('text', { x: 30, y: 234, 'font-family': TITLE, 'font-size': 15, fill: MISSION_COLORS[2], text: T.route }, L.map);
+  L.rows = st.el('g', {}, L.map); L.pins = st.el('g', {}, L.map); L.van = st.el('g', {}, L.map);
+  drawRoute();
+}
+const rowY = (k) => 258 + k * 26;
+function drawRow(k, name) {
+  const g = st.el('g', {}, L.rows);
+  st.el('rect', { x: 26, y: -13, width: 134, height: 22, rx: 6, fill: '#f1f8e9' }, g);
+  st.el('text', { x: 32, y: 3, 'font-size': 11, 'font-weight': 800, fill: MUTED, text: `[${k}]` }, g);
+  st.el('text', { x: 58, y: 3, 'font-size': 13, 'font-weight': 800, fill: INK, text: fmt(name) }, g);
+  gsap.set(g, { y: rowY(k) });
+  return { g, name, idx: g.childNodes[1] };
+}
+function drawPin(name, done) {
+  const k = String(name).toLowerCase(), [x, y] = placeOf(name);
+  const g = st.el('g', { transform: `translate(${x} ${y})` }, L.pins);
+  const p = st.el('g', {}, g);
+  if (done) {
+    st.el('circle', { cx: 0, cy: -8, r: 9, fill: GREEN, stroke: '#ffffff', 'stroke-width': 2 }, p);
+    st.el('path', { d: 'M-4 -8 l3 3.5 l5.5 -6.5', stroke: '#ffffff', 'stroke-width': 2.2, fill: 'none', 'stroke-linecap': 'round' }, p);
+  } else {
+    st.el('path', { d: 'M0 0 C-4 -8 -10 -12 -10 -19 A10 10 0 1 1 10 -19 C10 -12 4 -8 0 0 Z', fill: RED, stroke: '#ffffff', 'stroke-width': 1.5 }, p);
+    st.el('circle', { cx: 0, cy: -19, r: 4, fill: '#ffffff' }, p);
+  }
+  st.el('text', { x: 0, y: 14, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 800, fill: INK, stroke: '#ffffff', 'stroke-width': 3, 'paint-order': 'stroke', text: fmt(name) }, g);
+  pins[k] = { g, p, done };
+  return pins[k];
+}
+function drawRoute() {
+  st.clear(L.rows); st.clear(L.pins); st.clear(L.van);
+  rows = list(S.tappe).map((n, k) => drawRow(k, n));
+  pins = {};
+  for (const n of visited) drawPin(n, true);
+  for (const n of list(S.tappe)) if (!pins[String(n).toLowerCase()]) drawPin(n, false);
+  van = st.el('g', {}, L.van);
+  van.inner = st.el('g', { transform: 'scale(0.55)' }, van);
+  drawVan(van.inner);
+  const [x, y] = vanAt === 'base' ? PLACES.base : placeOf(vanAt);
+  gsap.set(van, { x, y: y + 2 });
+}
+function renumber() {
+  rows.forEach((r, k) => { r.idx.textContent = `[${k}]`; gsap.to(r.g, { y: rowY(k), duration: 0.3 }); });
+}
+async function routeInsert(k, name) {
+  const r = drawRow(k, name);
+  rows.splice(k, 0, r);
+  renumber();
+  r.g.firstChild.setAttribute('fill', '#fff59d');
+  await gsap.from(r.g, { x: 160, opacity: 0, duration: 0.45, ease: 'back.out(1.4)' });
+  const pin = pins[String(name).toLowerCase()] || drawPin(name, false);
+  await gsap.from(pin.p, { y: -40, scale: 0.3, opacity: 0, duration: 0.45, ease: 'bounce.out' });
+  gsap.to(r.g.firstChild, { attr: { fill: '#f1f8e9' }, duration: 0.6 });
+}
+async function routeRemove(k, name) {
+  const r = rows[k]; if (!r) return;
+  if (k === 0) {
+    // the van goes to the first stop: a delivery
+    r.g.firstChild.setAttribute('fill', '#fff59d');
+    const [x, y] = placeOf(name), x0 = gsap.getProperty(van, 'x');
+    van.inner.setAttribute('transform', x < x0 ? 'scale(-0.55 0.55)' : 'scale(0.55)');
+    await gsap.to(van, { x, y: y + 2, duration: 0.8, ease: 'power1.inOut' });
+    vanAt = name;
+    visited.push(name);
+    const old = pins[String(name).toLowerCase()]; if (old) old.g.remove();
+    const pin = drawPin(name, true);
+    gsap.from(pin.p, { scale: 2, opacity: 0, transformOrigin: '50% 50%', duration: 0.4, ease: 'back.out(2)' });
+    await gsap.to(r.g, { x: -40, opacity: 0, duration: 0.3 });
+  } else {
+    // a stop cancelled
+    r.g.firstChild.setAttribute('fill', '#ffcdd2');
+    const pin = pins[String(name).toLowerCase()];
+    if (pin && !list(S.tappe).some((n) => String(n).toLowerCase() === String(name).toLowerCase())) gsap.to(pin.g, { opacity: 0, duration: 0.3, onComplete: () => { pin.g.remove(); delete pins[String(name).toLowerCase()]; } });
+    await gsap.to(r.g, { x: 60, opacity: 0, duration: 0.35 });
+  }
+  r.g.remove(); rows.splice(k, 1);
+  renumber();
+}
+
+/* ------------------------------------ the missions ------------------------------------ */
+function showView(v) {
+  view = v;
+  drawGround();
+  if (v === 'garage') drawCars(); else clearCars();
+}
+async function missionStart(n) {
+  mission = n;
+  if (n === 3) { visited = []; vanAt = 'base'; }
+  if (n === 2) rottameSeen = false;
+  if (n === 4) winner = null;
+  showView(n === 3 ? 'map' : 'garage');
+  drawDots(); drawPhone();
+  // the title of the mission crosses the screen
+  st.clear(L.banner);
+  const outer = st.el('g', { transform: `translate(${SCENE_W / 2} 300)` }, L.banner), g = st.el('g', {}, outer);
+  st.el('rect', { x: -230, y: -44, width: 460, height: 74, rx: 10, fill: '#263238', opacity: 0.88 }, g);
+  st.el('text', { x: 0, y: -12, 'text-anchor': 'middle', 'font-family': TITLE, 'font-size': 17, fill: GOLD, 'letter-spacing': 3, text: `${T.mission} ${n}` }, g);
+  st.el('text', { x: 0, y: 18, 'text-anchor': 'middle', 'font-family': TITLE, 'font-size': 28, fill: '#ffffff', text: T.missions[n - 1].title.toUpperCase() }, g);
+  await gsap.fromTo(g, { x: -400, opacity: 0 }, { x: 0, opacity: 1, duration: 0.45, ease: 'power3.out' });
+  await gsap.to(g, { x: 400, opacity: 0, duration: 0.4, delay: 0.6, ease: 'power3.in' });
+  outer.remove();
+  gsap.from(L.phone, { x: 24, opacity: 0, duration: 0.4 });
+}
+async function missionEnd(n, thrown) {
+  if (n !== mission) return;
+  const ok = !thrown && goals().every(Boolean);
+  results[n - 1] = ok ? 'ok' : 'ko';
+  if (ok) money += 500;
+  drawDots(); markGoals(true);
+  phoneResult(results[n - 1], true);
+  if (!ok) return gameOver(n);
+  // the big banner
+  st.clear(L.banner);
+  const g = st.el('g', { transform: `translate(${SCENE_W / 2} 290) rotate(-4)` }, L.banner);
+  st.el('text', { x: 0, y: 0, 'text-anchor': 'middle', 'font-family': TITLE, 'font-size': 46, fill: ok ? GOLD : '#ef5350', stroke: '#3e2723', 'stroke-width': 7, 'paint-order': 'stroke', 'stroke-linejoin': 'round', text: ok ? T.ok : T.ko }, g);
+  if (ok) st.el('text', { x: 0, y: 40, 'text-anchor': 'middle', 'font-family': TITLE, 'font-size': 30, fill: '#69f0ae', stroke: '#1b5e20', 'stroke-width': 6, 'paint-order': 'stroke', text: '+$500' }, g);
+  const inner = g.childNodes;
+  gsap.fromTo(inner, { scale: 0.3, opacity: 0, transformOrigin: '50% 50%' }, { scale: 1, opacity: 1, duration: 0.45, ease: 'back.out(2)', stagger: 0.12 });
+  const m = ok ? drawMoney(true) : null;
+  await st.wait(1.3);
+  if (m) await m;
+  await gsap.to(g, { opacity: 0, duration: 0.3 });
+  g.remove();
+  if (n === 5) await theEnd();
+}
+/* a mission failed: the scene stays under a dark veil with GAME OVER; the next missions are not shown */
+async function gameOver(n) {
+  over = true;
+  st.clear(L.banner);
+  const veil = st.el('rect', { x: 0, y: 44, width: SCENE_W, height: 406, fill: '#263238', opacity: 0 }, L.banner);
+  gsap.to(veil, { opacity: 0.6, duration: 0.5 });
+  const g = st.el('g', { transform: `translate(${SCENE_W / 2} 270)` }, L.banner);
+  st.el('text', { x: 0, y: -34, 'text-anchor': 'middle', 'font-family': TITLE, 'font-size': 24, fill: '#ef5350', stroke: '#3e2723', 'stroke-width': 5, 'paint-order': 'stroke', text: T.ko }, g);
+  st.el('text', { x: 0, y: 30, 'text-anchor': 'middle', 'font-family': TITLE, 'font-size': 64, fill: '#ffffff', stroke: '#b71c1c', 'stroke-width': 8, 'paint-order': 'stroke', 'stroke-linejoin': 'round', text: T.over }, g);
+  st.el('text', { x: 0, y: 66, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 800, fill: '#ffffff', text: T.overSub(n) }, g);
+  st.el('text', { x: 0, y: 90, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, fill: GOLD, text: T.overMsg(n) }, g);
+  gsap.fromTo(g.childNodes, { scale: 0.3, opacity: 0, transformOrigin: '50% 50%' }, { scale: 1, opacity: 1, duration: 0.45, ease: 'back.out(2)', stagger: 0.15 });
+  // the missions not played: grey on the HUD
+  for (let k = n; k < 5; k++) { const d = L.dots.childNodes[k]; if (d) d.setAttribute('opacity', 0.35); }
+  await st.wait(1.4);
+}
+async function theEnd() {
+  const k = results.filter((r) => r === 'ok').length;
+  st.clear(L.phone);
+  const x = SC.x + 8, w = SC.w - 16, lines = wrap(T.endMsg(k), 24), h = 16 + lines.length * 14;
+  const pg = st.el('g', {}, L.phone);
+  st.el('rect', { x, y: SC.y + 64, width: w, height: h, rx: 10, fill: '#fff8e1', stroke: GOLD }, pg);
+  textLines(pg, x + 9, SC.y + 82, lines, { 'font-size': 11.5, 'font-weight': 800, fill: '#5d4037' }, 14);
+  let y = SC.y + 64 + h + 18;
+  T.missions.forEach((m, i) => {
+    const ok = results[i] === 'ok';
+    st.el('circle', { cx: x + 10, cy: y - 4, r: 8, fill: ok ? GREEN : results[i] ? RED : '#cfd8dc' }, pg);
+    st.el('path', { d: ok ? `M${x + 6} ${y - 4} l3 3 l5 -6` : `M${x + 7} ${y - 7} l6 6 M${x + 13} ${y - 7} l-6 6`, stroke: '#ffffff', 'stroke-width': 2, fill: 'none', 'stroke-linecap': 'round' }, pg);
+    textLines(pg, x + 24, y, wrap(m.title, 20), { 'font-size': 11.5, 'font-weight': 800, fill: INK }, 13);
+    y += 13 * wrap(m.title, 20).length + 12;
+  });
+  gsap.from(pg, { y: -20, opacity: 0, duration: 0.4 });
+  const g = st.el('g', { transform: `translate(${SCENE_W / 2} 300)` }, L.banner);
+  st.el('text', { x: 0, y: 0, 'text-anchor': 'middle', 'font-family': TITLE, 'font-size': 40, fill: k === 5 ? GOLD : '#ffffff', stroke: '#3e2723', 'stroke-width': 7, 'paint-order': 'stroke', text: T.endTitle(k) }, g);
+  const stars = st.el('g', { transform: 'translate(0 36)' }, g);
+  for (let i = 0; i < 5; i++) {
+    st.el('path', { d: 'M0 -12 L3.5 -4 L12 -4 L5 1.5 L7.5 10 L0 5 L-7.5 10 L-5 1.5 L-12 -4 L-3.5 -4 Z', transform: `translate(${(i - 2) * 30} 0)`, fill: i < k ? GOLD : '#cfd8dc', stroke: '#3e2723', 'stroke-width': 1.5 }, stars);
+  }
+  await gsap.from(g, { scale: 0.3, opacity: 0, transformOrigin: '50% 50%', duration: 0.6, ease: 'back.out(1.8)' });
+}
+
+/* ------------------------------------ the scene ------------------------------------ */
+function drawAll() {
+  drawDots(); drawMoney(false);
+  showView(view);
+  drawPhone();
+}
+
+export default {
+  name: { it: 'Baia del Sole — Missioni in città', en: 'Baia del Sole — City missions' },
+  description: {
+    it: "Un videogioco a missioni in una città sul mare: il garage è un ArrayList<Auto>, il percorso delle consegne un ArrayList<String>. Il telefono di Rico dà le missioni e, all'uscita da ogni missioneN, lo stage dice se è compiuta.",
+    en: 'A mission game in a city by the sea: the garage is an ArrayList<Auto>, the delivery route an ArrayList<String>. Rico\'s phone gives the missions and, when each missioneN ends, the stage says whether it is passed.',
+  },
+  slots: {
+    garage: { type: 'ArrayList<Auto>', label: { it: 'Il garage (Main.garage)', en: 'The garage (Main.garage)' } },
+    tappe: { type: 'ArrayList<String>', label: { it: 'Le tappe delle consegne (Main.tappe)', en: 'The delivery stops (Main.tappe)' } },
+    vincitore: { type: 'Auto', label: { it: 'Il vincitore della gara (missione4.vincitore)', en: 'The winner of the race (missione4.vincitore)' }, optional: true },
+    m1: { kind: 'call', label: { it: 'Missione 1', en: 'Mission 1' } },
+    m2: { kind: 'call', label: { it: 'Missione 2', en: 'Mission 2' } },
+    m3: { kind: 'call', label: { it: 'Missione 3', en: 'Mission 3' } },
+    m4: { kind: 'call', label: { it: 'Missione 4', en: 'Mission 4' } },
+    m5: { kind: 'call', label: { it: 'Missione 5', en: 'Mission 5' } },
+  },
+  setup(stage) {
+    st = stage; T = TEXTS[stage.lang] || TEXTS.en;
+    stage.onSpeed((s) => gsap.globalTimeline.timeScale(s));
+    drawCity();
+  },
+  reset(stage, values) {
+    gsap.globalTimeline.clear();
+    drawCity();
+    S.garage = values.garage ? values.garage.slice() : null;
+    S.tappe = values.tappe ? values.tappe.slice() : null;
+    S.vincitore = values.vincitore || null;
+    mission = 0; results = [null, null, null, null, null]; money = 0; shownMoney.v = 0;
+    visited = []; rottameSeen = false; winner = null; vanAt = 'base'; over = false;
+    view = 'garage';
+    drawAll();
+  },
+  async update(stage, events) {
+    if (over) return;                     // game over: the rest of the program runs, the stage stays still
+    for (const e of events) {
+      if (over) return;
+      const s = e.slot;
+      if (/^m[1-5]$/.test(s)) {
+        const n = Number(s[1]);
+        if (e.kind === 'enter' && e.depth === 1) await missionStart(n);
+        else if (e.kind === 'exit' && e.depth === 1) await missionEnd(n, e.thrown);
+        continue;
+      }
+      if (s === 'vincitore') {
+        if ((e.kind === 'value' || e.kind === 'appear' || e.kind === 'change') && e.after) { S.vincitore = e.after; if (mission === 4) { winner = e.after; drawWinner(); await stage.wait(0.6); } }
+        continue;   // (vanish: the winner stays on the trophy)
+      }
+      if (s === 'garage') {
+        const after = Array.isArray(e.after) ? e.after : null;
+        if (e.kind === 'vanish') continue;      // the end of the program: the garage stays drawn
+        if (view !== 'garage' || !after || !Array.isArray(S.garage)) { S.garage = after ? after.slice() : null; if (view === 'garage') { drawGround(); drawCars(); } continue; }
+        if (e.kind === 'insert') { S.garage = after.slice(); await garageInsert(e.index, e.value); }
+        else if (e.kind === 'remove') { S.garage = after.slice(); await garageRemove(e.index); }
+        else if (e.kind === 'set') { S.garage = after.slice(); await garageSet(e.index, e.value); }
+        else { S.garage = after.slice(); drawGround(); drawCars(); await stage.wait(0.3); }
+        if (sprites.length !== S.garage.length) { drawGround(); drawCars(); }
+      }
+      if (s === 'tappe') {
+        const after = Array.isArray(e.after) ? e.after : null;
+        if (e.kind === 'vanish') continue;
+        const was = S.tappe;
+        S.tappe = after ? after.slice() : null;
+        if (view !== 'map' || !Array.isArray(was) || !after) { if (view === 'map') drawRoute(); continue; }
+        if (e.kind === 'insert') await routeInsert(e.index, e.value);
+        else if (e.kind === 'remove') await routeRemove(e.index, e.value);
+        else {
+          // many stops at once (Collections.addAll): the rows and the pins arrive one after the other
+          drawRoute();
+          await Promise.all(rows.map((r, k) => gsap.from(r.g, { x: 160, opacity: 0, duration: 0.35, delay: k * 0.12 })));
+          await Promise.all(Object.values(pins).map((p, k) => gsap.from(p.p, { y: -40, opacity: 0, duration: 0.4, delay: k * 0.1, ease: 'bounce.out' })));
+        }
+      }
+      markGoals(true);
+    }
+  },
+  stop() { gsap.globalTimeline.getChildren(true, true, false).forEach((t) => { if (t.repeat && t.repeat() === -1) return; t.progress(1); }); },
+};

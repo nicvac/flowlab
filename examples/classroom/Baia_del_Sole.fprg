@@ -1,0 +1,867 @@
+<?xml version="1.0"?>
+<flowgorithm fileversion="4.2">
+    <attributes>
+        <attribute name="name" value="Baia del Sole — Missioni in città"/>
+        <attribute name="authors" value="Nicola Vacca"/>
+        <attribute name="about" value="Un videogioco a missioni con ArrayList e Collections: completa le funzioni missione1 … missione5 e guarda lo stage per sapere se la missione è compiuta. La classe Auto è già pronta."/>
+        <attribute name="saved" value="2026-12-03 10:13:39 PM"/>
+        <attribute name="created" value="Zmxvd2xhYjticm93c2VyOzIwMjYtMTItMDMgMDk6NDE6NDcgUE07MQ=="/>
+        <attribute name="edited" value="Zmxvd2xhYjticm93c2VyOzIwMjYtMTItMDMgMTA6MTM6MzkgUE07MQ=="/>
+    </attributes>
+    <flowlab-classes>
+        <class name="BaiaDelSole" parent="" x="220" y="80"/>
+        <class name="Collections" parent="" module="Collections" module-src="lib:data_structures/Collections" x="10" y="190"/>
+        <class name="Comparator" parent="" module="Collections" module-src="lib:data_structures/Collections" x="390" y="190">
+            <attribute name="descending" type="Boolean" array="False" size="" visibility="private" static="False" init="false"/>
+        </class>
+        <class name="ArrayList" parent="" tparams="T" module="ArrayList" module-src="lib:data_structures/ArrayList" x="10" y="100">
+            <attribute name="items" type="T" array="True" size="10" visibility="private" static="False" init=""/>
+            <attribute name="count" type="Integer" array="False" size="" visibility="private" static="False" init="0"/>
+        </class>
+        <class name="Auto" parent="" x="560" y="80">
+            <attribute name="nome" type="String" array="False" size="" visibility="private" static="False" init=""/>
+            <attribute name="colore" type="String" array="False" size="" visibility="private" static="False" init=""/>
+            <attribute name="velocita" type="Integer" array="False" size="" visibility="private" static="False" init=""/>
+        </class>
+    </flowlab-classes>
+    <flowlab-stages active="0" collapsed="False">
+        <stage file="Baia_del_Sole.flstage">
+            <bind slot="garage" variable="BaiaDelSole.Main.garage"/>
+            <bind slot="tappe" variable="BaiaDelSole.Main.tappe"/>
+            <bind slot="vincitore" variable="BaiaDelSole.missione4.vincitore"/>
+            <bind slot="m1" variable="BaiaDelSole.missione1"/>
+            <bind slot="m2" variable="BaiaDelSole.missione2"/>
+            <bind slot="m3" variable="BaiaDelSole.missione3"/>
+            <bind slot="m4" variable="BaiaDelSole.missione4"/>
+            <bind slot="m5" variable="BaiaDelSole.missione5"/>
+        </stage>
+    </flowlab-stages>
+    <function name="Main" type="None" variable="" flowlab-class="BaiaDelSole" flowlab-visibility="public" flowlab-static="True">
+        <parameters/>
+        <body>
+            <comment text="BAIA DEL SOLE — Missioni in città. Sei il nuovo pilota della crew di Rico: completa le funzioni missione1 … missione5 (cerca i blocchi ▶ SCRIVI QUI) e guarda lo stage: ti dice se la missione è compiuta."/>
+            <declare name="garage" type="ArrayList&lt;Auto&gt;" array="False" size=""/>
+            <declare name="tappe" type="ArrayList&lt;String&gt;" array="False" size=""/>
+            <assign variable="garage" expression="new ArrayList&lt;Auto&gt;()"/>
+            <assign variable="tappe" expression="new ArrayList&lt;String&gt;()"/>
+            <output expression="&quot;Benvenuto a Baia del Sole!&quot;" newline="True"/>
+            <call expression="missione1(garage)"/>
+            <call expression="missione2(garage)"/>
+            <call expression="missione3(tappe)"/>
+            <call expression="missione4(garage)"/>
+            <call expression="missione5(garage)"/>
+            <output expression="&quot;Fine del film! Il tuo garage: &quot; &amp; garage" newline="True"/>
+        </body>
+    </function>
+    <function name="Comparator" type="None" variable="" flowlab-class="Comparator" flowlab-visibility="public" flowlab-static="False" flowlab-ctor="True">
+        <parameters>
+            <parameter name="descending" type="Boolean" array="False"/>
+        </parameters>
+        <body>
+            <comment text="The order of a sort: decreasing if descending is true"/>
+            <assign variable="this.descending" expression="descending"/>
+        </body>
+    </function>
+    <function name="isDescending" type="Boolean" variable="result" flowlab-class="Comparator" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="result" type="Boolean" array="False" size=""/>
+            <assign variable="result" expression="descending"/>
+        </body>
+    </function>
+    <function name="reverseOrder" type="Comparator" variable="order" flowlab-class="Collections" flowlab-visibility="public" flowlab-static="True">
+        <parameters/>
+        <body>
+            <comment text="The decreasing order, for sort(list, Collections.reverseOrder())"/>
+            <declare name="order" type="Comparator" array="False" size=""/>
+            <assign variable="order" expression="new Comparator(true)"/>
+        </body>
+    </function>
+    <function name="sort" type="None" variable="" flowlab-tparams="T" flowlab-class="Collections" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="list" type="ArrayList&lt;T&gt;" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Sorts the list in increasing order (insertion sort)"/>
+            <declare name="i, j" type="Integer" array="False" size=""/>
+            <declare name="x" type="T" array="False" size=""/>
+            <for variable="i" start="1" end="list.size() - 1" direction="inc" step="1">
+                <assign variable="x" expression="list.get(i)"/>
+                <assign variable="j" expression="i - 1"/>
+                <while expression="j &gt;= 0 and list.get(j) &gt; x">
+                    <call expression="list.set(j + 1, list.get(j))"/>
+                    <assign variable="j" expression="j - 1"/>
+                </while>
+                <call expression="list.set(j + 1, x)"/>
+            </for>
+        </body>
+    </function>
+    <function name="sort" type="None" variable="" flowlab-tparams="T" flowlab-class="Collections" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="list" type="ArrayList&lt;T&gt;" array="False"/>
+            <parameter name="order" type="Comparator" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Sorts the list in the order given: increasing, or decreasing with Collections.reverseOrder() (insertion sort)"/>
+            <declare name="i, j" type="Integer" array="False" size=""/>
+            <declare name="x" type="T" array="False" size=""/>
+            <declare name="desc" type="Boolean" array="False" size=""/>
+            <assign variable="desc" expression="order.isDescending()"/>
+            <for variable="i" start="1" end="list.size() - 1" direction="inc" step="1">
+                <assign variable="x" expression="list.get(i)"/>
+                <assign variable="j" expression="i - 1"/>
+                <while expression="j &gt;= 0 and ((desc and list.get(j) &lt; x) or (not desc and list.get(j) &gt; x))">
+                    <call expression="list.set(j + 1, list.get(j))"/>
+                    <assign variable="j" expression="j - 1"/>
+                </while>
+                <call expression="list.set(j + 1, x)"/>
+            </for>
+        </body>
+    </function>
+    <function name="reverse" type="None" variable="" flowlab-tparams="T" flowlab-class="Collections" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="list" type="ArrayList&lt;T&gt;" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Inverts the order of the items"/>
+            <declare name="i, j" type="Integer" array="False" size=""/>
+            <declare name="x" type="T" array="False" size=""/>
+            <assign variable="i" expression="0"/>
+            <assign variable="j" expression="list.size() - 1"/>
+            <while expression="i &lt; j">
+                <assign variable="x" expression="list.get(i)"/>
+                <call expression="list.set(i, list.get(j))"/>
+                <call expression="list.set(j, x)"/>
+                <assign variable="i" expression="i + 1"/>
+                <assign variable="j" expression="j - 1"/>
+            </while>
+        </body>
+    </function>
+    <function name="max" type="T" variable="best" flowlab-tparams="T" flowlab-class="Collections" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="list" type="ArrayList&lt;T&gt;" array="False"/>
+        </parameters>
+        <body>
+            <comment text="The largest item; an empty list throws NoSuchElement"/>
+            <if expression="list.isEmpty()">
+                <then>
+                    <throw expression="new NoSuchElement(&quot;The list is empty&quot;)"/>
+                </then>
+                <else/>
+            </if>
+            <declare name="best" type="T" array="False" size=""/>
+            <declare name="i" type="Integer" array="False" size=""/>
+            <assign variable="best" expression="list.get(0)"/>
+            <for variable="i" start="1" end="list.size() - 1" direction="inc" step="1">
+                <if expression="list.get(i) &gt; best">
+                    <then>
+                        <assign variable="best" expression="list.get(i)"/>
+                    </then>
+                    <else/>
+                </if>
+            </for>
+        </body>
+    </function>
+    <function name="min" type="T" variable="best" flowlab-tparams="T" flowlab-class="Collections" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="list" type="ArrayList&lt;T&gt;" array="False"/>
+        </parameters>
+        <body>
+            <comment text="The smallest item; an empty list throws NoSuchElement"/>
+            <if expression="list.isEmpty()">
+                <then>
+                    <throw expression="new NoSuchElement(&quot;The list is empty&quot;)"/>
+                </then>
+                <else/>
+            </if>
+            <declare name="best" type="T" array="False" size=""/>
+            <declare name="i" type="Integer" array="False" size=""/>
+            <assign variable="best" expression="list.get(0)"/>
+            <for variable="i" start="1" end="list.size() - 1" direction="inc" step="1">
+                <if expression="list.get(i) &lt; best">
+                    <then>
+                        <assign variable="best" expression="list.get(i)"/>
+                    </then>
+                    <else/>
+                </if>
+            </for>
+        </body>
+    </function>
+    <function name="frequency" type="Integer" variable="n" flowlab-tparams="T" flowlab-class="Collections" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="list" type="ArrayList&lt;T&gt;" array="False"/>
+            <parameter name="x" type="T" array="False"/>
+        </parameters>
+        <body>
+            <comment text="How many times x is in the list"/>
+            <declare name="n, i" type="Integer" array="False" size=""/>
+            <assign variable="n" expression="0"/>
+            <for variable="i" start="0" end="list.size() - 1" direction="inc" step="1">
+                <if expression="list.get(i) = x">
+                    <then>
+                        <assign variable="n" expression="n + 1"/>
+                    </then>
+                    <else/>
+                </if>
+            </for>
+        </body>
+    </function>
+    <function name="binarySearch" type="Integer" variable="position" flowlab-tparams="T" flowlab-class="Collections" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="list" type="ArrayList&lt;T&gt;" array="False"/>
+            <parameter name="key" type="T" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Searches key in a list sorted in increasing order: its position, or -(insertion point) - 1 if it is not there (as in Java)"/>
+            <declare name="position, low, high, mid" type="Integer" array="False" size=""/>
+            <declare name="found" type="Boolean" array="False" size=""/>
+            <assign variable="low" expression="0"/>
+            <assign variable="high" expression="list.size() - 1"/>
+            <assign variable="found" expression="false"/>
+            <while expression="low &lt;= high and not found">
+                <assign variable="mid" expression="Int((low + high) / 2)"/>
+                <if expression="list.get(mid) &lt; key">
+                    <then>
+                        <assign variable="low" expression="mid + 1"/>
+                    </then>
+                    <else>
+                        <if expression="list.get(mid) &gt; key">
+                            <then>
+                                <assign variable="high" expression="mid - 1"/>
+                            </then>
+                            <else>
+                                <assign variable="found" expression="true"/>
+                            </else>
+                        </if>
+                    </else>
+                </if>
+            </while>
+            <if expression="found">
+                <then>
+                    <assign variable="position" expression="mid"/>
+                </then>
+                <else>
+                    <assign variable="position" expression="-(low + 1)"/>
+                </else>
+            </if>
+        </body>
+    </function>
+    <function name="fill" type="None" variable="" flowlab-tparams="T" flowlab-class="Collections" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="list" type="ArrayList&lt;T&gt;" array="False"/>
+            <parameter name="x" type="T" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Replaces all the items with x"/>
+            <declare name="i" type="Integer" array="False" size=""/>
+            <for variable="i" start="0" end="list.size() - 1" direction="inc" step="1">
+                <call expression="list.set(i, x)"/>
+            </for>
+        </body>
+    </function>
+    <function name="addAll" type="Boolean" variable="changed" flowlab-tparams="T" flowlab-class="Collections" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="list" type="ArrayList&lt;T&gt;" array="False"/>
+            <parameter name="e1" type="T" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Adds one item at the end of the list, in this order (Collections.addAll in Java takes any number of them)"/>
+            <call expression="list.add(e1)"/>
+            <declare name="changed" type="Boolean" array="False" size=""/>
+            <assign variable="changed" expression="true"/>
+        </body>
+    </function>
+    <function name="addAll" type="Boolean" variable="changed" flowlab-tparams="T" flowlab-class="Collections" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="list" type="ArrayList&lt;T&gt;" array="False"/>
+            <parameter name="e1" type="T" array="False"/>
+            <parameter name="e2" type="T" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Adds 2 items at the end of the list, in this order (Collections.addAll in Java takes any number of them)"/>
+            <call expression="list.add(e1)"/>
+            <call expression="list.add(e2)"/>
+            <declare name="changed" type="Boolean" array="False" size=""/>
+            <assign variable="changed" expression="true"/>
+        </body>
+    </function>
+    <function name="addAll" type="Boolean" variable="changed" flowlab-tparams="T" flowlab-class="Collections" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="list" type="ArrayList&lt;T&gt;" array="False"/>
+            <parameter name="e1" type="T" array="False"/>
+            <parameter name="e2" type="T" array="False"/>
+            <parameter name="e3" type="T" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Adds 3 items at the end of the list, in this order (Collections.addAll in Java takes any number of them)"/>
+            <call expression="list.add(e1)"/>
+            <call expression="list.add(e2)"/>
+            <call expression="list.add(e3)"/>
+            <declare name="changed" type="Boolean" array="False" size=""/>
+            <assign variable="changed" expression="true"/>
+        </body>
+    </function>
+    <function name="addAll" type="Boolean" variable="changed" flowlab-tparams="T" flowlab-class="Collections" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="list" type="ArrayList&lt;T&gt;" array="False"/>
+            <parameter name="e1" type="T" array="False"/>
+            <parameter name="e2" type="T" array="False"/>
+            <parameter name="e3" type="T" array="False"/>
+            <parameter name="e4" type="T" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Adds 4 items at the end of the list, in this order (Collections.addAll in Java takes any number of them)"/>
+            <call expression="list.add(e1)"/>
+            <call expression="list.add(e2)"/>
+            <call expression="list.add(e3)"/>
+            <call expression="list.add(e4)"/>
+            <declare name="changed" type="Boolean" array="False" size=""/>
+            <assign variable="changed" expression="true"/>
+        </body>
+    </function>
+    <function name="addAll" type="Boolean" variable="changed" flowlab-tparams="T" flowlab-class="Collections" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="list" type="ArrayList&lt;T&gt;" array="False"/>
+            <parameter name="e1" type="T" array="False"/>
+            <parameter name="e2" type="T" array="False"/>
+            <parameter name="e3" type="T" array="False"/>
+            <parameter name="e4" type="T" array="False"/>
+            <parameter name="e5" type="T" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Adds 5 items at the end of the list, in this order (Collections.addAll in Java takes any number of them)"/>
+            <call expression="list.add(e1)"/>
+            <call expression="list.add(e2)"/>
+            <call expression="list.add(e3)"/>
+            <call expression="list.add(e4)"/>
+            <call expression="list.add(e5)"/>
+            <declare name="changed" type="Boolean" array="False" size=""/>
+            <assign variable="changed" expression="true"/>
+        </body>
+    </function>
+    <function name="addAll" type="Boolean" variable="changed" flowlab-tparams="T" flowlab-class="Collections" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="list" type="ArrayList&lt;T&gt;" array="False"/>
+            <parameter name="e1" type="T" array="False"/>
+            <parameter name="e2" type="T" array="False"/>
+            <parameter name="e3" type="T" array="False"/>
+            <parameter name="e4" type="T" array="False"/>
+            <parameter name="e5" type="T" array="False"/>
+            <parameter name="e6" type="T" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Adds 6 items at the end of the list, in this order (Collections.addAll in Java takes any number of them)"/>
+            <call expression="list.add(e1)"/>
+            <call expression="list.add(e2)"/>
+            <call expression="list.add(e3)"/>
+            <call expression="list.add(e4)"/>
+            <call expression="list.add(e5)"/>
+            <call expression="list.add(e6)"/>
+            <declare name="changed" type="Boolean" array="False" size=""/>
+            <assign variable="changed" expression="true"/>
+        </body>
+    </function>
+    <function name="addAll" type="Boolean" variable="changed" flowlab-tparams="T" flowlab-class="Collections" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="list" type="ArrayList&lt;T&gt;" array="False"/>
+            <parameter name="e1" type="T" array="False"/>
+            <parameter name="e2" type="T" array="False"/>
+            <parameter name="e3" type="T" array="False"/>
+            <parameter name="e4" type="T" array="False"/>
+            <parameter name="e5" type="T" array="False"/>
+            <parameter name="e6" type="T" array="False"/>
+            <parameter name="e7" type="T" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Adds 7 items at the end of the list, in this order (Collections.addAll in Java takes any number of them)"/>
+            <call expression="list.add(e1)"/>
+            <call expression="list.add(e2)"/>
+            <call expression="list.add(e3)"/>
+            <call expression="list.add(e4)"/>
+            <call expression="list.add(e5)"/>
+            <call expression="list.add(e6)"/>
+            <call expression="list.add(e7)"/>
+            <declare name="changed" type="Boolean" array="False" size=""/>
+            <assign variable="changed" expression="true"/>
+        </body>
+    </function>
+    <function name="addAll" type="Boolean" variable="changed" flowlab-tparams="T" flowlab-class="Collections" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="list" type="ArrayList&lt;T&gt;" array="False"/>
+            <parameter name="e1" type="T" array="False"/>
+            <parameter name="e2" type="T" array="False"/>
+            <parameter name="e3" type="T" array="False"/>
+            <parameter name="e4" type="T" array="False"/>
+            <parameter name="e5" type="T" array="False"/>
+            <parameter name="e6" type="T" array="False"/>
+            <parameter name="e7" type="T" array="False"/>
+            <parameter name="e8" type="T" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Adds 8 items at the end of the list, in this order (Collections.addAll in Java takes any number of them)"/>
+            <call expression="list.add(e1)"/>
+            <call expression="list.add(e2)"/>
+            <call expression="list.add(e3)"/>
+            <call expression="list.add(e4)"/>
+            <call expression="list.add(e5)"/>
+            <call expression="list.add(e6)"/>
+            <call expression="list.add(e7)"/>
+            <call expression="list.add(e8)"/>
+            <declare name="changed" type="Boolean" array="False" size=""/>
+            <assign variable="changed" expression="true"/>
+        </body>
+    </function>
+    <function name="addAll" type="Boolean" variable="changed" flowlab-tparams="T" flowlab-class="Collections" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="list" type="ArrayList&lt;T&gt;" array="False"/>
+            <parameter name="e1" type="T" array="False"/>
+            <parameter name="e2" type="T" array="False"/>
+            <parameter name="e3" type="T" array="False"/>
+            <parameter name="e4" type="T" array="False"/>
+            <parameter name="e5" type="T" array="False"/>
+            <parameter name="e6" type="T" array="False"/>
+            <parameter name="e7" type="T" array="False"/>
+            <parameter name="e8" type="T" array="False"/>
+            <parameter name="e9" type="T" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Adds 9 items at the end of the list, in this order (Collections.addAll in Java takes any number of them)"/>
+            <call expression="list.add(e1)"/>
+            <call expression="list.add(e2)"/>
+            <call expression="list.add(e3)"/>
+            <call expression="list.add(e4)"/>
+            <call expression="list.add(e5)"/>
+            <call expression="list.add(e6)"/>
+            <call expression="list.add(e7)"/>
+            <call expression="list.add(e8)"/>
+            <call expression="list.add(e9)"/>
+            <declare name="changed" type="Boolean" array="False" size=""/>
+            <assign variable="changed" expression="true"/>
+        </body>
+    </function>
+    <function name="addAll" type="Boolean" variable="changed" flowlab-tparams="T" flowlab-class="Collections" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="list" type="ArrayList&lt;T&gt;" array="False"/>
+            <parameter name="e1" type="T" array="False"/>
+            <parameter name="e2" type="T" array="False"/>
+            <parameter name="e3" type="T" array="False"/>
+            <parameter name="e4" type="T" array="False"/>
+            <parameter name="e5" type="T" array="False"/>
+            <parameter name="e6" type="T" array="False"/>
+            <parameter name="e7" type="T" array="False"/>
+            <parameter name="e8" type="T" array="False"/>
+            <parameter name="e9" type="T" array="False"/>
+            <parameter name="e10" type="T" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Adds 10 items at the end of the list, in this order (Collections.addAll in Java takes any number of them)"/>
+            <call expression="list.add(e1)"/>
+            <call expression="list.add(e2)"/>
+            <call expression="list.add(e3)"/>
+            <call expression="list.add(e4)"/>
+            <call expression="list.add(e5)"/>
+            <call expression="list.add(e6)"/>
+            <call expression="list.add(e7)"/>
+            <call expression="list.add(e8)"/>
+            <call expression="list.add(e9)"/>
+            <call expression="list.add(e10)"/>
+            <declare name="changed" type="Boolean" array="False" size=""/>
+            <assign variable="changed" expression="true"/>
+        </body>
+    </function>
+    <function name="ArrayList" type="None" variable="" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False" flowlab-ctor="True">
+        <parameters/>
+        <body>
+            <comment text="Empty list with initial capacity 10, like new ArrayList&lt;&gt;() in Java"/>
+        </body>
+    </function>
+    <function name="ArrayList" type="None" variable="" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False" flowlab-ctor="True">
+        <parameters>
+            <parameter name="initialCapacity" type="Integer" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Empty list with an internal array of initialCapacity places, like new ArrayList&lt;&gt;(n) in Java"/>
+            <if expression="initialCapacity &lt; 0">
+                <then>
+                    <throw expression="new InvalidArgument(&quot;Illegal Capacity: &quot; &amp; initialCapacity)"/>
+                </then>
+                <else/>
+            </if>
+            <declare name="bigger" type="T" array="True" size="initialCapacity"/>
+            <assign variable="items" expression="bigger"/>
+        </body>
+    </function>
+    <function name="ArrayList" type="None" variable="" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False" flowlab-ctor="True">
+        <parameters>
+            <parameter name="other" type="ArrayList&lt;T&gt;" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Copy of the items of another list, like new ArrayList&lt;&gt;(other) in Java"/>
+            <declare name="k" type="Integer" array="False" size=""/>
+            <declare name="bigger" type="T" array="True" size="other.count"/>
+            <for variable="k" start="0" end="other.count - 1" direction="inc" step="1">
+                <assign variable="bigger[k]" expression="other.items[k]"/>
+            </for>
+            <assign variable="items" expression="bigger"/>
+            <assign variable="count" expression="other.count"/>
+        </body>
+    </function>
+    <function name="add" type="Boolean" variable="added" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="x" type="T" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Adds x at the end; it returns true, like add(e) in Java"/>
+            <if expression="count = Size(items)">
+                <then>
+                    <call expression="grow()"/>
+                </then>
+                <else/>
+            </if>
+            <assign variable="items[count]" expression="x"/>
+            <assign variable="count" expression="count + 1"/>
+            <declare name="added" type="Boolean" array="False" size=""/>
+            <assign variable="added" expression="true"/>
+        </body>
+    </function>
+    <function name="add" type="None" variable="" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="i" type="Integer" array="False"/>
+            <parameter name="x" type="T" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Inserts x at position i: the items from i on move one place forward"/>
+            <if expression="i &lt; 0 or i &gt; count">
+                <then>
+                    <throw expression="new IndexOutOfRange(&quot;Index: &quot; &amp; i &amp; &quot;, Size: &quot; &amp; count)"/>
+                </then>
+                <else/>
+            </if>
+            <declare name="k" type="Integer" array="False" size=""/>
+            <if expression="count = Size(items)">
+                <then>
+                    <call expression="grow()"/>
+                </then>
+                <else/>
+            </if>
+            <for variable="k" start="count - 1" end="i" direction="dec" step="1">
+                <assign variable="items[k + 1]" expression="items[k]"/>
+            </for>
+            <assign variable="items[i]" expression="x"/>
+            <assign variable="count" expression="count + 1"/>
+        </body>
+    </function>
+    <function name="get" type="T" variable="item" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="i" type="Integer" array="False"/>
+        </parameters>
+        <body>
+            <if expression="i &lt; 0 or i &gt;= count">
+                <then>
+                    <throw expression="new IndexOutOfRange(&quot;Index &quot; &amp; i &amp; &quot; out of bounds for length &quot; &amp; count)"/>
+                </then>
+                <else/>
+            </if>
+            <declare name="item" type="T" array="False" size=""/>
+            <assign variable="item" expression="items[i]"/>
+        </body>
+    </function>
+    <function name="set" type="None" variable="" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="i" type="Integer" array="False"/>
+            <parameter name="x" type="T" array="False"/>
+        </parameters>
+        <body>
+            <if expression="i &lt; 0 or i &gt;= count">
+                <then>
+                    <throw expression="new IndexOutOfRange(&quot;Index &quot; &amp; i &amp; &quot; out of bounds for length &quot; &amp; count)"/>
+                </then>
+                <else/>
+            </if>
+            <assign variable="items[i]" expression="x"/>
+        </body>
+    </function>
+    <function name="addAll" type="Boolean" variable="changed" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="other" type="ArrayList&lt;T&gt;" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Adds at the end all the items of another list, in their order; true if the list changed"/>
+            <declare name="k, n" type="Integer" array="False" size=""/>
+            <declare name="changed" type="Boolean" array="False" size=""/>
+            <assign variable="n" expression="other.size()"/>
+            <assign variable="changed" expression="n &gt; 0"/>
+            <for variable="k" start="0" end="n - 1" direction="inc" step="1">
+                <call expression="add(other.get(k))"/>
+            </for>
+        </body>
+    </function>
+    <function name="remove" type="T" variable="removed" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="i" type="Integer" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Removes the item at position i: the following ones move one place back. With a list of Integer remove(x) removes the position x, as in Java: to remove a value, find its position with indexOf"/>
+            <if expression="i &lt; 0 or i &gt;= count">
+                <then>
+                    <throw expression="new IndexOutOfRange(&quot;Index &quot; &amp; i &amp; &quot; out of bounds for length &quot; &amp; count)"/>
+                </then>
+                <else/>
+            </if>
+            <declare name="removed" type="T" array="False" size=""/>
+            <declare name="k" type="Integer" array="False" size=""/>
+            <assign variable="removed" expression="items[i]"/>
+            <for variable="k" start="i" end="count - 2" direction="inc" step="1">
+                <assign variable="items[k]" expression="items[k + 1]"/>
+            </for>
+            <assign variable="count" expression="count - 1"/>
+        </body>
+    </function>
+    <function name="remove" type="Boolean" variable="found" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="x" type="T" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Removes the first occurrence of x (for a list that is not of Integer, like remove(e) in Java); true if it was there"/>
+            <declare name="position" type="Integer" array="False" size=""/>
+            <declare name="found" type="Boolean" array="False" size=""/>
+            <assign variable="position" expression="indexOf(x)"/>
+            <assign variable="found" expression="position &gt;= 0"/>
+            <if expression="found">
+                <then>
+                    <call expression="remove(position)"/>
+                </then>
+                <else/>
+            </if>
+        </body>
+    </function>
+    <function name="size" type="Integer" variable="n" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="n" type="Integer" array="False" size=""/>
+            <assign variable="n" expression="count"/>
+        </body>
+    </function>
+    <function name="isEmpty" type="Boolean" variable="empty" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="empty" type="Boolean" array="False" size=""/>
+            <assign variable="empty" expression="count = 0"/>
+        </body>
+    </function>
+    <function name="indexOf" type="Integer" variable="position" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="x" type="T" array="False"/>
+        </parameters>
+        <body>
+            <declare name="position, k" type="Integer" array="False" size=""/>
+            <assign variable="position" expression="-1"/>
+            <assign variable="k" expression="0"/>
+            <while expression="position = -1 and k &lt; count">
+                <if expression="items[k] = x">
+                    <then>
+                        <assign variable="position" expression="k"/>
+                    </then>
+                    <else/>
+                </if>
+                <assign variable="k" expression="k + 1"/>
+            </while>
+        </body>
+    </function>
+    <function name="lastIndexOf" type="Integer" variable="position" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="x" type="T" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Position of the last occurrence of x, or -1"/>
+            <declare name="position, k" type="Integer" array="False" size=""/>
+            <assign variable="position" expression="-1"/>
+            <assign variable="k" expression="count - 1"/>
+            <while expression="position = -1 and k &gt;= 0">
+                <if expression="items[k] = x">
+                    <then>
+                        <assign variable="position" expression="k"/>
+                    </then>
+                    <else/>
+                </if>
+                <assign variable="k" expression="k - 1"/>
+            </while>
+        </body>
+    </function>
+    <function name="contains" type="Boolean" variable="found" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="x" type="T" array="False"/>
+        </parameters>
+        <body>
+            <declare name="found" type="Boolean" array="False" size=""/>
+            <assign variable="found" expression="indexOf(x) &gt;= 0"/>
+        </body>
+    </function>
+    <function name="clear" type="None" variable="" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <assign variable="count" expression="0"/>
+        </body>
+    </function>
+    <function name="toString" type="String" variable="text" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <comment text="The items between square brackets: [7, 5, 9]. An Output of the list writes this, as println in Java"/>
+            <declare name="text" type="String" array="False" size=""/>
+            <declare name="k" type="Integer" array="False" size=""/>
+            <assign variable="text" expression="&quot;[&quot;"/>
+            <for variable="k" start="0" end="count - 1" direction="inc" step="1">
+                <if expression="k &gt; 0">
+                    <then>
+                        <assign variable="text" expression="text &amp; &quot;, &quot;"/>
+                    </then>
+                    <else/>
+                </if>
+                <assign variable="text" expression="text &amp; items[k]"/>
+            </for>
+            <assign variable="text" expression="text &amp; &quot;]&quot;"/>
+        </body>
+    </function>
+    <function name="grow" type="None" variable="" flowlab-class="ArrayList" flowlab-visibility="private" flowlab-static="False">
+        <parameters/>
+        <body>
+            <comment text="Full array: a bigger one is created (one and a half times, like the Java ArrayList) and the items are copied"/>
+            <declare name="newCapacity, k" type="Integer" array="False" size=""/>
+            <assign variable="newCapacity" expression="Size(items) + Int(Size(items) / 2)"/>
+            <if expression="newCapacity &lt; Size(items) + 1">
+                <then>
+                    <assign variable="newCapacity" expression="Size(items) + 1"/>
+                </then>
+                <else/>
+            </if>
+            <declare name="bigger" type="T" array="True" size="newCapacity"/>
+            <for variable="k" start="0" end="count - 1" direction="inc" step="1">
+                <assign variable="bigger[k]" expression="items[k]"/>
+            </for>
+            <assign variable="items" expression="bigger"/>
+        </body>
+    </function>
+    <function name="Auto" type="None" variable="" flowlab-class="Auto" flowlab-visibility="public" flowlab-static="False" flowlab-ctor="True">
+        <parameters>
+            <parameter name="n" type="String" array="False"/>
+            <parameter name="c" type="String" array="False"/>
+            <parameter name="v" type="Integer" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Una nuova auto: nome, colore e velocità massima in km/h"/>
+            <assign variable="nome" expression="n"/>
+            <assign variable="colore" expression="c"/>
+            <assign variable="velocita" expression="v"/>
+        </body>
+    </function>
+    <function name="getNome" type="String" variable="n" flowlab-class="Auto" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="n" type="String" array="False" size=""/>
+            <assign variable="n" expression="nome"/>
+        </body>
+    </function>
+    <function name="getColore" type="String" variable="c" flowlab-class="Auto" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="c" type="String" array="False" size=""/>
+            <assign variable="c" expression="colore"/>
+        </body>
+    </function>
+    <function name="getVelocita" type="Integer" variable="v" flowlab-class="Auto" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="v" type="Integer" array="False" size=""/>
+            <assign variable="v" expression="velocita"/>
+        </body>
+    </function>
+    <function name="potenzia" type="None" variable="" flowlab-class="Auto" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <comment text="In officina: il motore guadagna 30 km/h"/>
+            <assign variable="velocita" expression="velocita + 30"/>
+        </body>
+    </function>
+    <function name="compareTo" type="Integer" variable="r" flowlab-class="Auto" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="altra" type="Auto" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Due auto si confrontano per velocità: negativo se questa è più lenta, positivo se è più veloce. Lo usano Collections.sort, max e min"/>
+            <declare name="r" type="Integer" array="False" size=""/>
+            <assign variable="r" expression="velocita - altra.velocita"/>
+        </body>
+    </function>
+    <function name="toString" type="String" variable="t" flowlab-class="Auto" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="t" type="String" array="False" size=""/>
+            <assign variable="t" expression="nome &amp; &quot; (&quot; &amp; velocita &amp; &quot; km/h)&quot;"/>
+        </body>
+    </function>
+    <function name="missione1" type="None" variable="" flowlab-class="BaiaDelSole" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="garage" type="ArrayList&lt;Auto&gt;" array="False"/>
+        </parameters>
+        <body>
+            <comment text="MISSIONE 1 — Benvenuto in città. Rico, il capo della crew, ti presta tre auto: parcheggiale nel garage."/>
+            <declare name="spider, pickup, taxi" type="Auto" array="False" size=""/>
+            <assign variable="spider" expression="new Auto(&quot;Spider&quot;, &quot;rosso&quot;, 190)"/>
+            <assign variable="pickup" expression="new Auto(&quot;Pickup&quot;, &quot;verde&quot;, 140)"/>
+            <assign variable="taxi" expression="new Auto(&quot;Taxi&quot;, &quot;giallo&quot;, 150)"/>
+            <comment text="▶ SCRIVI QUI — aggiungi al garage le tre auto, nell'ordine: spider, pickup, taxi. Ti serve il metodo add di ArrayList."/>
+            <output expression="&quot;Auto nel garage: &quot; &amp; garage.size()" newline="True"/>
+        </body>
+    </function>
+    <function name="missione2" type="None" variable="" flowlab-class="BaiaDelSole" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="garage" type="ArrayList&lt;Auto&gt;" array="False"/>
+        </parameters>
+        <body>
+            <comment text="MISSIONE 2 — Il rottame. Qualcuno ha lasciato un rottame nel tuo garage: va portato allo sfasciacarrozze!"/>
+            <declare name="rottame" type="Auto" array="False" size=""/>
+            <assign variable="rottame" expression="new Auto(&quot;Rottame&quot;, &quot;grigio&quot;, 40)"/>
+            <call expression="garage.add(garage.size() / 2, rottame)"/>
+            <output expression="&quot;C'è un intruso nel garage: &quot; &amp; garage" newline="True"/>
+            <comment text="▶ SCRIVI QUI — togli il rottame dal garage, senza toccare le altre auto. Puoi usare remove con l'oggetto, oppure trovare la sua posizione con indexOf e usare remove con la posizione."/>
+            <output expression="&quot;Garage: &quot; &amp; garage" newline="True"/>
+        </body>
+    </function>
+    <function name="missione3" type="None" variable="" flowlab-class="BaiaDelSole" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="tappe" type="ArrayList&lt;String&gt;" array="False"/>
+        </parameters>
+        <body>
+            <comment text="MISSIONE 3 — Consegna express. Il furgone della crew deve fare il giro delle consegne, una tappa dopo l'altra."/>
+            <declare name="tappa" type="String" array="False" size=""/>
+            <call expression="Collections.addAll(tappe, &quot;Porto&quot;, &quot;Faro&quot;, &quot;Mercato&quot;, &quot;Stadio&quot;)"/>
+            <output expression="&quot;Percorso: &quot; &amp; tappe" newline="True"/>
+            <comment text="▶ SCRIVI QUI (a) — il cliente vuole passare anche dalla &quot;Spiaggia&quot;, subito dopo il &quot;Faro&quot;. Trova la posizione del Faro con indexOf e inserisci la Spiaggia nella posizione dopo, con add(posizione, valore)."/>
+            <comment text="▶ SCRIVI QUI (b) — si parte! Finché la lista non è vuota (isEmpty), togli la prima tappa con remove(0), mettila in tappa e scrivila in Output."/>
+            <output expression="&quot;Consegne finite!&quot;" newline="True"/>
+        </body>
+    </function>
+    <function name="missione4" type="None" variable="" flowlab-class="BaiaDelSole" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="garage" type="ArrayList&lt;Auto&gt;" array="False"/>
+        </parameters>
+        <body>
+            <comment text="MISSIONE 4 — Gara sul lungomare. Le auto si schierano sulla griglia di partenza: davanti la più veloce."/>
+            <declare name="vincitore" type="Auto" array="False" size=""/>
+            <comment text="▶ SCRIVI QUI (a) — metti le auto in griglia dalla più veloce alla più lenta: usa Collections.sort con Collections.reverseOrder(). Le auto si confrontano con il loro metodo compareTo, cioè per velocità."/>
+            <comment text="▶ SCRIVI QUI (b) — il vincitore è l'auto più veloce: mettila in vincitore usando Collections.max."/>
+            <output expression="&quot;Griglia di partenza: &quot; &amp; garage" newline="True"/>
+        </body>
+    </function>
+    <function name="missione5" type="None" variable="" flowlab-class="BaiaDelSole" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="garage" type="ArrayList&lt;Auto&gt;" array="False"/>
+        </parameters>
+        <body>
+            <comment text="MISSIONE 5 — Inseguimento finale. Si gira la scena del film: tutte le auto devono andare almeno a 160 km/h."/>
+            <declare name="i" type="Integer" array="False" size=""/>
+            <comment text="▶ SCRIVI QUI — per ogni auto del garage (posizioni da 0 a size() - 1, la prendi con get) controlla la velocità con getVelocita(): se è sotto 160 km/h, chiama il suo metodo potenzia()."/>
+            <output expression="&quot;La più lenta adesso è: &quot; &amp; Collections.min(garage)" newline="True"/>
+        </body>
+    </function>
+</flowgorithm>
