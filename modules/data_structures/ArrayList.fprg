@@ -56,6 +56,40 @@
                     <output expression="&quot;Error: &quot; &amp; e.message" newline="True"/>
                 </catch>
             </try>
+            <comment text="The examples of a list of marks: the Output of a list writes its items"/>
+            <declare name="marks, others" type="ArrayList&lt;Integer&gt;" array="False" size=""/>
+            <declare name="pos" type="Integer" array="False" size=""/>
+            <assign variable="marks" expression="new ArrayList&lt;Integer&gt;()"/>
+            <call expression="marks.add(7)"/>
+            <call expression="marks.add(5)"/>
+            <call expression="marks.add(9)"/>
+            <call expression="marks.add(6)"/>
+            <call expression="marks.add(5)"/>
+            <output expression="marks" newline="True"/>
+            <output expression="marks.size() &amp; &quot; &quot; &amp; marks.get(2) &amp; &quot; &quot; &amp; marks.isEmpty()" newline="True"/>
+            <call expression="marks.add(1, 10)"/>
+            <call expression="marks.set(0, 8)"/>
+            <output expression="marks" newline="True"/>
+            <output expression="marks.contains(9) &amp; &quot; &quot; &amp; marks.indexOf(5) &amp; &quot; &quot; &amp; marks.lastIndexOf(5) &amp; &quot; &quot; &amp; marks.indexOf(3)" newline="True"/>
+            <call expression="marks.remove(0)"/>
+            <output expression="marks" newline="True"/>
+            <assign variable="pos" expression="marks.indexOf(9)"/>
+            <if expression="pos != -1">
+                <then>
+                    <call expression="marks.remove(pos)"/>
+                </then>
+                <else/>
+            </if>
+            <output expression="marks" newline="True"/>
+            <assign variable="others" expression="new ArrayList&lt;Integer&gt;()"/>
+            <call expression="others.add(4)"/>
+            <call expression="others.add(8)"/>
+            <call expression="marks.addAll(others)"/>
+            <output expression="marks" newline="True"/>
+            <call expression="names.remove(&quot;Ada&quot;)"/>
+            <output expression="names" newline="True"/>
+            <call expression="marks.clear()"/>
+            <output expression="marks &amp; &quot; &quot; &amp; marks.isEmpty()" newline="True"/>
         </body>
     </function>
     <function name="ArrayList" type="None" variable="" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False" flowlab-ctor="True">
@@ -95,11 +129,12 @@
             <assign variable="count" expression="other.count"/>
         </body>
     </function>
-    <function name="add" type="None" variable="" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False">
+    <function name="add" type="Boolean" variable="added" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False">
         <parameters>
             <parameter name="x" type="T" array="False"/>
         </parameters>
         <body>
+            <comment text="Adds x at the end; it returns true, like add(e) in Java"/>
             <if expression="count = Size(items)">
                 <then>
                     <call expression="grow()"/>
@@ -108,6 +143,8 @@
             </if>
             <assign variable="items[count]" expression="x"/>
             <assign variable="count" expression="count + 1"/>
+            <declare name="added" type="Boolean" array="False" size=""/>
+            <assign variable="added" expression="true"/>
         </body>
     </function>
     <function name="add" type="None" variable="" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False">
@@ -167,12 +204,27 @@
             <assign variable="items[i]" expression="x"/>
         </body>
     </function>
+    <function name="addAll" type="Boolean" variable="changed" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="other" type="ArrayList&lt;T&gt;" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Adds at the end all the items of another list, in their order; true if the list changed"/>
+            <declare name="k, n" type="Integer" array="False" size=""/>
+            <declare name="changed" type="Boolean" array="False" size=""/>
+            <assign variable="n" expression="other.size()"/>
+            <assign variable="changed" expression="n &gt; 0"/>
+            <for variable="k" start="0" end="n - 1" direction="inc" step="1">
+                <call expression="add(other.get(k))"/>
+            </for>
+        </body>
+    </function>
     <function name="remove" type="T" variable="removed" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False">
         <parameters>
             <parameter name="i" type="Integer" array="False"/>
         </parameters>
         <body>
-            <comment text="Removes the item at position i: the following ones move one place back"/>
+            <comment text="Removes the item at position i: the following ones move one place back. With a list of Integer remove(x) removes the position x, as in Java: to remove a value, find its position with indexOf"/>
             <if expression="i &lt; 0 or i &gt;= count">
                 <then>
                     <throw expression="new IndexOutOfRange(&quot;Index &quot; &amp; i &amp; &quot; out of bounds for length &quot; &amp; count)"/>
@@ -186,6 +238,24 @@
                 <assign variable="items[k]" expression="items[k + 1]"/>
             </for>
             <assign variable="count" expression="count - 1"/>
+        </body>
+    </function>
+    <function name="remove" type="Boolean" variable="found" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="x" type="T" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Removes the first occurrence of x (for a list that is not of Integer, like remove(e) in Java); true if it was there"/>
+            <declare name="position" type="Integer" array="False" size=""/>
+            <declare name="found" type="Boolean" array="False" size=""/>
+            <assign variable="position" expression="indexOf(x)"/>
+            <assign variable="found" expression="position &gt;= 0"/>
+            <if expression="found">
+                <then>
+                    <call expression="remove(position)"/>
+                </then>
+                <else/>
+            </if>
         </body>
     </function>
     <function name="size" type="Integer" variable="n" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False">
@@ -221,6 +291,26 @@
             </while>
         </body>
     </function>
+    <function name="lastIndexOf" type="Integer" variable="position" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="x" type="T" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Position of the last occurrence of x, or -1"/>
+            <declare name="position, k" type="Integer" array="False" size=""/>
+            <assign variable="position" expression="-1"/>
+            <assign variable="k" expression="count - 1"/>
+            <while expression="position = -1 and k &gt;= 0">
+                <if expression="items[k] = x">
+                    <then>
+                        <assign variable="position" expression="k"/>
+                    </then>
+                    <else/>
+                </if>
+                <assign variable="k" expression="k - 1"/>
+            </while>
+        </body>
+    </function>
     <function name="contains" type="Boolean" variable="found" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False">
         <parameters>
             <parameter name="x" type="T" array="False"/>
@@ -234,6 +324,25 @@
         <parameters/>
         <body>
             <assign variable="count" expression="0"/>
+        </body>
+    </function>
+    <function name="toString" type="String" variable="text" flowlab-class="ArrayList" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <comment text="The items between square brackets: [7, 5, 9]. An Output of the list writes this, as println in Java"/>
+            <declare name="text" type="String" array="False" size=""/>
+            <declare name="k" type="Integer" array="False" size=""/>
+            <assign variable="text" expression="&quot;[&quot;"/>
+            <for variable="k" start="0" end="count - 1" direction="inc" step="1">
+                <if expression="k &gt; 0">
+                    <then>
+                        <assign variable="text" expression="text &amp; &quot;, &quot;"/>
+                    </then>
+                    <else/>
+                </if>
+                <assign variable="text" expression="text &amp; items[k]"/>
+            </for>
+            <assign variable="text" expression="text &amp; &quot;]&quot;"/>
         </body>
     </function>
     <function name="grow" type="None" variable="" flowlab-class="ArrayList" flowlab-visibility="private" flowlab-static="False">

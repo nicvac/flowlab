@@ -46,7 +46,7 @@ const { MODULES } = require('../tools/modules.js');
 for (const m of MODULES) {
   progs['mod_' + m.id] = m.make();
   const p = m.make();
-  if (M.hasClasses(p)) { const mc = M.mainClass(p); for (const c of p.classes) if (c !== mc) c.module = { name: m.id, src: `lib:${m.topic}/${m.id}` }; }
+  if (M.hasClasses(p)) { const mc = M.mainClass(p); for (const c of p.classes) if (c !== mc && !c.module) c.module = { name: m.id, src: `lib:${m.topic}/${m.id}` }; }
   else for (const f of p.functions.slice(1)) f.module = { name: m.id, src: `lib:${m.topic}/${m.id}` };
   progs['nat_' + m.id] = p;
   // module with only functions imported into a program with classes: functions outside the classes, called from the Main

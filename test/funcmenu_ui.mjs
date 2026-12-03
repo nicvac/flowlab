@@ -16,7 +16,7 @@ for (const name of ['Strings', 'Search']) {
   await page.keyboard.press('Control+i'); await wait(200);
   await page.waitForFunction(() => ![...document.querySelectorAll('.modsrc')].some((d) => /Caricamento/.test(d.innerText)), null, { timeout: 30000 });
   await page.evaluate(() => document.querySelectorAll('.modal details').forEach((d) => { d.open = true; })); await wait(100);
-  await page.locator('.modsrc .modrow', { hasText: name }).locator('button').click(); await wait(250);
+  await page.locator('.modsrc .modrow').filter({ has: page.locator('strong', { hasText: new RegExp('^' + name + '$') }) }).locator('button').click(); await wait(250);
 }
 await page.evaluate(() => { const M = ModelLib, p = FlowLab.state.prog; p.functions.push(M.makeFunction('doppio', { params: [{ name: 'x', type: 'Integer' }] })); FlowLab.render(); });
 const opts = await page.$$eval('#funcSel > *', (es) => es.map((e) => (e.tagName === 'OPTGROUP' ? 'G:' + e.label : e.textContent)));
@@ -53,7 +53,7 @@ await page.evaluate(() => FlowLab.loadExample('times_table')); await wait(200);
 for (const name of ['ArrayList', 'Strings']) {
   await page.keyboard.press('Control+i'); await wait(250);
   await page.evaluate(() => document.querySelectorAll('.modal details').forEach((d) => { d.open = true; })); await wait(100);
-  await page.locator('.modsrc .modrow', { hasText: name }).locator('button').click(); await wait(250);
+  await page.locator('.modsrc .modrow').filter({ has: page.locator('strong', { hasText: new RegExp('^' + name + '$') }) }).locator('button').click(); await wait(250);
 }
 await page.evaluate(() => FlowLab.showFunc(0)); await wait(150);
 await page.click('#funcSel'); await wait(150);

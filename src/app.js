@@ -3843,10 +3843,14 @@
       return { kind: 'functions', mp, name, about, classes: [], funcs };
     }
     const mc = M.mainClass(mp);
-    const classes = mp.classes.filter((c) => c !== mc || c.attributes.length || M.membersOf(mp, c).length > 1);
+    const all = mp.classes.filter((c) => c !== mc || c.attributes.length || M.membersOf(mp, c).length > 1);
+    // the classes of another module that this one needs (Collections needs ArrayList): imported with their module, if missing
+    const deps = all.filter((c) => c.module && c.module.name.toLowerCase() !== name.toLowerCase());
+    const classes = all.filter((c) => !deps.includes(c));
     if (!classes.length) throw new Error(L('ui.theModuleContainsNoClassesTo'));
     const funcs = mp.functions.filter((f) => f !== mp.functions[0] && classes.some((c) => c.id === f.cls));
-    return { kind: 'classes', mp, name, about, classes, funcs };
+    const depFuncs = mp.functions.filter((f) => f !== mp.functions[0] && deps.some((c) => c.id === f.cls));
+    return { kind: 'classes', mp, name, about, classes, funcs, deps, depFuncs };
   }
   const cloneFunc = (f) => { const nf = JSON.parse(JSON.stringify(f)); nf.id = M.newId(); nf.body.forEach((s) => M.reId(s)); return nf; };
   /* copies the module into the program (replaces a version already imported) */
@@ -3883,6 +3887,7 @@
       return true;
     }
     if (!M.hasClasses(st.prog)) M.wrapInClass(st.prog);
+    const added = [];
     for (const c of classes) {
       const clash = st.prog.classes.find((k) => !oldC.includes(k) && k.name.toLowerCase() === c.name.toLowerCase());
       if (clash) return fail(L('ui.theModuleContainsTheClassBut', { name, name2: c.name, text: clash.module ? L('ui.fromTheModule', { name: clash.module.name }) : '' }));
@@ -3896,6 +3901,7 @@
       const right = boxes.length ? Math.max(...boxes.map((b) => b.x + b.w)) + 90 : 40;
       const minX = Math.min(...classes.map((c) => c.x || 0)), minY = Math.min(...classes.map((c) => c.y || 0));
       const idMap = new Map();
+      added.length = 0;
       for (const c of classes) {
         const p = prevPos.get(c.name.toLowerCase());
         const nc = M.makeClass(c.name, { parent: c.parent, abstract: c.abstract, tparams: (c.tparams || []).slice(), attributes: c.attributes.map((a) => ({ ...a })), module: { name, src },
@@ -3904,10 +3910,19 @@
         st.prog.classes.push(nc);
       }
       for (const f of funcs) { const nf = cloneFunc(f); nf.cls = idMap.get(f.cls); st.prog.functions.push(nf); }
+      // the classes of other modules that it needs, when the program does not have them yet (with the name of their module)
+      for (const c of parts.deps || []) {
+        if (st.prog.classes.some((k) => k.name.toLowerCase() === c.name.toLowerCase())) continue;
+        const nc = M.makeClass(c.name, { parent: c.parent, abstract: c.abstract, tparams: (c.tparams || []).slice(), attributes: c.attributes.map((a) => ({ ...a })), module: { name: c.module.name, src: c.module.src },
+          x: right + (c.x || 0) - minX, y: 60 + (c.y || 0) - minY });
+        added.push(nc.name);
+        st.prog.classes.push(nc);
+        for (const f of (parts.depFuncs || []).filter((g) => g.cls === c.id)) { const nf = cloneFunc(f); nf.cls = nc.id; st.prog.functions.push(nf); }
+      }
       st.view = 'objects'; store.set('view', 'objects');
       st.uml = true; st.usel = null;
     });
-    toast(oldC.length ? L('ui.moduleUpdated', { name }) : L('ui.moduleImported', { name, list: classes.map((c) => M.classTitle(c)).join(', ') }), 'ok');
+    toast((oldC.length ? L('ui.moduleUpdated', { name }) : L('ui.moduleImported', { name, list: classes.map((c) => M.classTitle(c)).join(', ') })) + (added.length ? ' ' + L('ui.alsoImportedItNeedsIt', { list: added.join(', ') }) : ''), 'ok');
     return true;
   }
   /* ---- module collections on GitHub ---- */

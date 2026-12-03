@@ -18,9 +18,9 @@ await page.evaluate(() => document.querySelectorAll('.modal details').forEach((d
 await page.waitForFunction(() => ![...document.querySelectorAll('.modsrc')].some((d) => /Caricamento/.test(d.innerText)), null, { timeout: 30000 });
 await page.evaluate(() => document.querySelectorAll('.modal details').forEach((d) => { d.open = true; })); await page.waitForTimeout(100);
 
-ok('dialogo dei moduli: ' + (await page.locator('.modtname').allTextContents()).join(', '), (await page.locator('.modsrc .modrow').count()) === 6);
+ok('dialogo dei moduli: ' + (await page.locator('.modtname').allTextContents()).join(', '), (await page.locator('.modsrc .modrow').count()) === 7);
 await page.screenshot({ path: 'test/mod1_dialog.png' });
-await page.locator('.modsrc .modrow', { hasText: 'ArrayList' }).locator('button').click(); await wait(250);
+await page.locator('.modsrc .modrow').filter({ has: page.locator('strong', { hasText: new RegExp('^' + 'ArrayList' + '$') }) }).locator('button').click(); await wait(250);
 ok('importato: vista ' + await page.evaluate(() => FlowLab.state.view) + ', classi ' + (await page.locator('.uname').allTextContents()).join(', '), (await page.locator('.uname').allTextContents()).includes('ArrayList<T>'));
 ok('riquadro del modulo', (await page.locator('.umod .umodlab').textContent()) === 'modulo ArrayList');
 await page.screenshot({ path: 'test/mod2_uml.png' });
@@ -84,7 +84,7 @@ await page.evaluate(() => document.querySelectorAll('.modal details').forEach((d
 await page.waitForFunction(() => ![...document.querySelectorAll('.modsrc')].some((d) => /Caricamento/.test(d.innerText)), null, { timeout: 30000 });
 await page.evaluate(() => document.querySelectorAll('.modal details').forEach((d) => { d.open = true; })); await page.waitForTimeout(100);
 
-await page.locator('.modsrc .modrow', { hasText: 'Queue' }).locator('button').click(); await wait(250);
+await page.locator('.modsrc .modrow').filter({ has: page.locator('strong', { hasText: new RegExp('^' + 'Queue' + '$') }) }).locator('button').click(); await wait(250);
 ok('Queue: ' + (await page.locator('.umod .umodlab').allTextContents()).join(', '), (await page.locator('.umod').count()) === 2);
 await page.screenshot({ path: 'test/mod4_two.png' });
 // moduli di sole funzioni (Sorting, Search) in un programma a funzioni: la vista non cambia
@@ -94,7 +94,7 @@ for (const id of ['Sorting', 'Search']) {
   await page.evaluate(() => document.querySelectorAll('.modal details').forEach((d) => { d.open = true; })); await page.waitForTimeout(100);
   await page.waitForFunction(() => ![...document.querySelectorAll('.modsrc')].some((d) => /Caricamento/.test(d.innerText)), null, { timeout: 30000 });
   await page.evaluate(() => document.querySelectorAll('.modal details').forEach((d) => { d.open = true; })); await page.waitForTimeout(100);
-  await page.locator('.modsrc .modrow', { hasText: id }).first().locator('button').click(); await wait(250);
+  await page.locator('.modsrc .modrow').filter({ has: page.locator('strong', { hasText: new RegExp('^' + id + '$') }) }).first().locator('button').click(); await wait(250);
 }
 ok('vista dopo l\'importazione: ' + await page.evaluate(() => FlowLab.state.view), (await page.evaluate(() => FlowLab.state.view)) === 'functions' && !(await page.evaluate(() => !!FlowLab.state.prog.classes)));
 ok('funzioni: ' + (await page.locator('#funcSel option').allTextContents()).slice(1).join(' | '), (await page.locator('#funcSel option').count()) === 6);

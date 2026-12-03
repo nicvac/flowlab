@@ -593,7 +593,8 @@ function* evalBin(node, ctx) {
     return V.bool(op === '==' ? l.v === r.v : l.v !== r.v);
   }
   switch (op) {
-    case '&': return V.str(fmtValue(l) + fmtValue(r));
+    // (an object with toString() writes what it returns, as in Java)
+    case '&': return V.str((l.t === 'Object' && ctx.textOf ? yield* ctx.textOf(l) : fmtValue(l)) + (r.t === 'Object' && ctx.textOf ? yield* ctx.textOf(r) : fmtValue(r)));
     case '+': case '-': case '*': case '%': case '/': case '^': {
       if (!isNum(l) || !isNum(r)) {
         const hint = op === '+' && (l.t === 'String' || r.t === 'String') ? L('expr.toJoinTextsUse') : '';

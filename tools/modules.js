@@ -22,8 +22,10 @@ const X = {
 /* checks with exceptions, as in Java: a position outside the list, an empty stack or queue */
 const badIndex = () => X.if('i < 0 or i >= count', [X.throw('new IndexOutOfRange("Index " & i & " out of bounds for length " & count)')]);
 
-/* module: name, about, classes { Name: { tparams, attrs: [[name, type, vis, opts]], x, y } }, methods, test Main */
-function module_({ name, about, mainClass, main, classes, methods }) {
+/* module: name, about, classes { Name: { tparams, attrs: [[name, type, vis, opts]], x, y } }, methods, test Main;
+   uses: classes of other library modules that it needs (copied with the name of their module: importing it, they are
+   imported too, unless the program already has them) */
+function module_({ name, about, mainClass, main, classes, methods, uses }) {
   const p = M.newProgram();
   p.attrs.name = name; p.attrs.about = about; p.attrs.authors = 'FlowLab';
   p.functions[0].body = main;
@@ -35,8 +37,18 @@ function module_({ name, about, mainClass, main, classes, methods }) {
   for (const m of methods) {
     const c = p.classes.find((k) => k.name === m.cls);
     const f = M.makeFunction(m.ctor ? c.name : m.name, { params: (m.params || []).map(([n, t, a]) => ({ name: n, type: t, array: !!a })), body: m.body || [], cls: c.id, visibility: m.vis || 'public', static: !!m.static, ctor: !!m.ctor });
+    if (m.tparams) f.tparams = m.tparams.slice();
     if (m.ret) M.setRets(f, [{ name: m.ret[0], type: m.ret[1] }]);
     p.functions.push(f);
+  }
+  for (const u of uses || []) {
+    const src = MODULES.find((x) => x.id === u.module).make();
+    for (const cn of u.classes) {
+      const c0 = src.classes.find((k) => k.name === cn);
+      const c = M.makeClass(c0.name, { tparams: (c0.tparams || []).slice(), attributes: c0.attributes.map((a) => ({ ...a })), module: { name: u.module, src: 'lib:' + MODULES.find((x) => x.id === u.module).topic + '/' + u.module }, x: u.x || 40, y: u.y || 600 });
+      p.classes.push(c);
+      for (const f of src.functions.filter((g) => g.cls === c0.id)) { const nf = JSON.parse(JSON.stringify(f)); nf.id = M.newId(); nf.cls = c.id; nf.body.forEach((x) => M.reId(x)); p.functions.push(nf); }
+    }
   }
   return p;
 }
@@ -84,9 +96,10 @@ const MODULES = [
           X.decl('k', 'Integer'), X.decl('bigger', 'T', 'other.count'),
           X.for('k', '0', 'other.count - 1', [X.set('bigger[k]', 'other.items[k]')]),
           X.set('items', 'bigger'), X.set('count', 'other.count')] },
-        { cls: 'ArrayList', name: 'add', params: [['x', 'T']], body: [
+        { cls: 'ArrayList', name: 'add', params: [['x', 'T']], ret: ['added', 'Boolean'], body: [
+          X.note('Adds x at the end; it returns true, like add(e) in Java'),
           X.if('count = Size(items)', [X.call('grow()')]),
-          X.set('items[count]', 'x'), X.set('count', 'count + 1')] },
+          X.set('items[count]', 'x'), X.set('count', 'count + 1'), X.decl('added', 'Boolean'), X.set('added', 'true')] },
         { cls: 'ArrayList', name: 'add', params: [['i', 'Integer'], ['x', 'T']], body: [
           X.note('Inserts x at position i: the items from i on move one place forward'),
           X.if('i < 0 or i > count', [X.throw('new IndexOutOfRange("Index: " & i & ", Size: " & count)')]),
@@ -96,20 +109,39 @@ const MODULES = [
           X.set('items[i]', 'x'), X.set('count', 'count + 1')] },
         { cls: 'ArrayList', name: 'get', params: [['i', 'Integer']], ret: ['item', 'T'], body: [badIndex(), X.decl('item', 'T'), X.set('item', 'items[i]')] },
         { cls: 'ArrayList', name: 'set', params: [['i', 'Integer'], ['x', 'T']], body: [badIndex(), X.set('items[i]', 'x')] },
+        { cls: 'ArrayList', name: 'addAll', params: [['other', 'ArrayList<T>']], ret: ['changed', 'Boolean'], body: [
+          X.note('Adds at the end all the items of another list, in their order; true if the list changed'),
+          X.decl('k, n', 'Integer'), X.decl('changed', 'Boolean'),
+          X.set('n', 'other.size()'), X.set('changed', 'n > 0'),
+          X.for('k', '0', 'n - 1', [X.call('add(other.get(k))')])] },
         { cls: 'ArrayList', name: 'remove', params: [['i', 'Integer']], ret: ['removed', 'T'], body: [
-          X.note('Removes the item at position i: the following ones move one place back'),
+          X.note('Removes the item at position i: the following ones move one place back. With a list of Integer remove(x) removes the position x, as in Java: to remove a value, find its position with indexOf'),
           badIndex(),
           X.decl('removed', 'T'), X.decl('k', 'Integer'),
           X.set('removed', 'items[i]'),
           X.for('k', 'i', 'count - 2', [X.set('items[k]', 'items[k + 1]')]),
           X.set('count', 'count - 1')] },
+        { cls: 'ArrayList', name: 'remove', params: [['x', 'T']], ret: ['found', 'Boolean'], body: [
+          X.note('Removes the first occurrence of x (for a list that is not of Integer, like remove(e) in Java); true if it was there'),
+          X.decl('position', 'Integer'), X.decl('found', 'Boolean'),
+          X.set('position', 'indexOf(x)'), X.set('found', 'position >= 0'),
+          X.if('found', [X.call('remove(position)')])] },
         { cls: 'ArrayList', name: 'size', ret: ['n', 'Integer'], body: [X.decl('n', 'Integer'), X.set('n', 'count')] },
         { cls: 'ArrayList', name: 'isEmpty', ret: ['empty', 'Boolean'], body: [X.decl('empty', 'Boolean'), X.set('empty', 'count = 0')] },
         { cls: 'ArrayList', name: 'indexOf', params: [['x', 'T']], ret: ['position', 'Integer'], body: [
           X.decl('position, k', 'Integer'), X.set('position', '-1'), X.set('k', '0'),
           X.while('position = -1 and k < count', [X.if('items[k] = x', [X.set('position', 'k')]), X.set('k', 'k + 1')])] },
+        { cls: 'ArrayList', name: 'lastIndexOf', params: [['x', 'T']], ret: ['position', 'Integer'], body: [
+          X.note('Position of the last occurrence of x, or -1'),
+          X.decl('position, k', 'Integer'), X.set('position', '-1'), X.set('k', 'count - 1'),
+          X.while('position = -1 and k >= 0', [X.if('items[k] = x', [X.set('position', 'k')]), X.set('k', 'k - 1')])] },
         { cls: 'ArrayList', name: 'contains', params: [['x', 'T']], ret: ['found', 'Boolean'], body: [X.decl('found', 'Boolean'), X.set('found', 'indexOf(x) >= 0')] },
         { cls: 'ArrayList', name: 'clear', body: [X.set('count', '0')] },
+        { cls: 'ArrayList', name: 'toString', ret: ['text', 'String'], body: [
+          X.note('The items between square brackets: [7, 5, 9]. An Output of the list writes this, as println in Java'),
+          X.decl('text', 'String'), X.decl('k', 'Integer'), X.set('text', '"["'),
+          X.for('k', '0', 'count - 1', [X.if('k > 0', [X.set('text', 'text & ", "')]), X.set('text', 'text & items[k]')]),
+          X.set('text', 'text & "]"')] },
         grow('ArrayList'),
       ],
       main: [
@@ -130,6 +162,115 @@ const MODULES = [
         X.note('A position outside the list and a negative capacity: exceptions, as in Java'),
         X.try([X.out('squares.get(20)')], [['IndexOutOfRange', 'e', [X.out('"Error: " & e.message')]]]),
         X.try([X.set('names', 'new ArrayList<String>(-1)')], [['InvalidArgument', 'e', [X.out('"Error: " & e.message')]]]),
+        X.note('The examples of a list of marks: the Output of a list writes its items'),
+        X.decl('marks, others', 'ArrayList<Integer>'), X.decl('pos', 'Integer'),
+        X.set('marks', 'new ArrayList<Integer>()'),
+        X.call('marks.add(7)'), X.call('marks.add(5)'), X.call('marks.add(9)'), X.call('marks.add(6)'), X.call('marks.add(5)'),
+        X.out('marks'), X.out('marks.size() & " " & marks.get(2) & " " & marks.isEmpty()'),
+        X.call('marks.add(1, 10)'), X.call('marks.set(0, 8)'), X.out('marks'),
+        X.out('marks.contains(9) & " " & marks.indexOf(5) & " " & marks.lastIndexOf(5) & " " & marks.indexOf(3)'),
+        X.call('marks.remove(0)'), X.out('marks'),
+        X.set('pos', 'marks.indexOf(9)'), X.if('pos != -1', [X.call('marks.remove(pos)')]), X.out('marks'),
+        X.set('others', 'new ArrayList<Integer>()'), X.call('others.add(4)'), X.call('others.add(8)'),
+        X.call('marks.addAll(others)'), X.out('marks'),
+        X.call('names.remove("Ada")'), X.out('names'),
+        X.call('marks.clear()'), X.out('marks & " " & marks.isEmpty()'),
+      ],
+    }),
+  },
+  {
+    topic: 'data_structures', id: 'Collections',
+    make: () => module_({
+      name: 'Collections',
+      about: 'Utility class with static methods for the lists (ArrayList), like java.util.Collections: sort (also in decreasing order with Collections.reverseOrder()), reverse, max, min, frequency, binarySearch, fill and addAll (from 1 to 10 items). It needs the ArrayList module: importing it, ArrayList is imported too if the program does not have it. max and min of an empty list throw NoSuchElement, as in Java.',
+      mainClass: 'CollectionsTest',
+      uses: [{ module: 'ArrayList', classes: ['ArrayList'], x: 40, y: 420 }],
+      classes: {
+        Collections: { x: 40, y: 40 },
+        Comparator: { x: 420, y: 40, attrs: [['descending', 'Boolean', 'private', { init: 'false' }]] },
+      },
+      methods: [
+        { cls: 'Comparator', ctor: true, params: [['descending', 'Boolean']], body: [X.note('The order of a sort: decreasing if descending is true'), X.set('this.descending', 'descending')] },
+        { cls: 'Comparator', name: 'isDescending', ret: ['result', 'Boolean'], body: [X.decl('result', 'Boolean'), X.set('result', 'descending')] },
+        { cls: 'Collections', name: 'reverseOrder', static: true, ret: ['order', 'Comparator'], body: [
+          X.note('The decreasing order, for sort(list, Collections.reverseOrder())'),
+          X.decl('order', 'Comparator'), X.set('order', 'new Comparator(true)')] },
+        { cls: 'Collections', name: 'sort', static: true, tparams: ['T'], params: [['list', 'ArrayList<T>']], body: [
+          X.note('Sorts the list in increasing order (insertion sort)'),
+          X.decl('i, j', 'Integer'), X.decl('x', 'T'),
+          X.for('i', '1', 'list.size() - 1', [
+            X.set('x', 'list.get(i)'), X.set('j', 'i - 1'),
+            X.while('j >= 0 and list.get(j) > x', [X.call('list.set(j + 1, list.get(j))'), X.set('j', 'j - 1')]),
+            X.call('list.set(j + 1, x)'),
+          ])] },
+        { cls: 'Collections', name: 'sort', static: true, tparams: ['T'], params: [['list', 'ArrayList<T>'], ['order', 'Comparator']], body: [
+          X.note('Sorts the list in the order given: increasing, or decreasing with Collections.reverseOrder() (insertion sort)'),
+          X.decl('i, j', 'Integer'), X.decl('x', 'T'), X.decl('desc', 'Boolean'),
+          X.set('desc', 'order.isDescending()'),
+          X.for('i', '1', 'list.size() - 1', [
+            X.set('x', 'list.get(i)'), X.set('j', 'i - 1'),
+            X.while('j >= 0 and ((desc and list.get(j) < x) or (not desc and list.get(j) > x))', [X.call('list.set(j + 1, list.get(j))'), X.set('j', 'j - 1')]),
+            X.call('list.set(j + 1, x)'),
+          ])] },
+        { cls: 'Collections', name: 'reverse', static: true, tparams: ['T'], params: [['list', 'ArrayList<T>']], body: [
+          X.note('Inverts the order of the items'),
+          X.decl('i, j', 'Integer'), X.decl('x', 'T'),
+          X.set('i', '0'), X.set('j', 'list.size() - 1'),
+          X.while('i < j', [X.set('x', 'list.get(i)'), X.call('list.set(i, list.get(j))'), X.call('list.set(j, x)'), X.set('i', 'i + 1'), X.set('j', 'j - 1')])] },
+        { cls: 'Collections', name: 'max', static: true, tparams: ['T'], params: [['list', 'ArrayList<T>']], ret: ['best', 'T'], body: [
+          X.note('The largest item; an empty list throws NoSuchElement'),
+          X.if('list.isEmpty()', [X.throw('new NoSuchElement("The list is empty")')]),
+          X.decl('best', 'T'), X.decl('i', 'Integer'), X.set('best', 'list.get(0)'),
+          X.for('i', '1', 'list.size() - 1', [X.if('list.get(i) > best', [X.set('best', 'list.get(i)')])])] },
+        { cls: 'Collections', name: 'min', static: true, tparams: ['T'], params: [['list', 'ArrayList<T>']], ret: ['best', 'T'], body: [
+          X.note('The smallest item; an empty list throws NoSuchElement'),
+          X.if('list.isEmpty()', [X.throw('new NoSuchElement("The list is empty")')]),
+          X.decl('best', 'T'), X.decl('i', 'Integer'), X.set('best', 'list.get(0)'),
+          X.for('i', '1', 'list.size() - 1', [X.if('list.get(i) < best', [X.set('best', 'list.get(i)')])])] },
+        { cls: 'Collections', name: 'frequency', static: true, tparams: ['T'], params: [['list', 'ArrayList<T>'], ['x', 'T']], ret: ['n', 'Integer'], body: [
+          X.note('How many times x is in the list'),
+          X.decl('n, i', 'Integer'), X.set('n', '0'),
+          X.for('i', '0', 'list.size() - 1', [X.if('list.get(i) = x', [X.set('n', 'n + 1')])])] },
+        { cls: 'Collections', name: 'binarySearch', static: true, tparams: ['T'], params: [['list', 'ArrayList<T>'], ['key', 'T']], ret: ['position', 'Integer'], body: [
+          X.note('Searches key in a list sorted in increasing order: its position, or -(insertion point) - 1 if it is not there (as in Java)'),
+          X.decl('position, low, high, mid', 'Integer'), X.decl('found', 'Boolean'),
+          X.set('low', '0'), X.set('high', 'list.size() - 1'), X.set('found', 'false'),
+          X.while('low <= high and not found', [
+            X.set('mid', 'Int((low + high) / 2)'),
+            X.if('list.get(mid) < key', [X.set('low', 'mid + 1')], [X.if('list.get(mid) > key', [X.set('high', 'mid - 1')], [X.set('found', 'true')])]),
+          ]),
+          X.if('found', [X.set('position', 'mid')], [X.set('position', '-(low + 1)')])] },
+        { cls: 'Collections', name: 'fill', static: true, tparams: ['T'], params: [['list', 'ArrayList<T>'], ['x', 'T']], body: [
+          X.note('Replaces all the items with x'),
+          X.decl('i', 'Integer'), X.for('i', '0', 'list.size() - 1', [X.call('list.set(i, x)')])] },
+        ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => {
+          const ps = Array.from({ length: n }, (_, k) => 'e' + (k + 1));
+          return { cls: 'Collections', name: 'addAll', static: true, tparams: ['T'], params: [['list', 'ArrayList<T>'], ...ps.map((x) => [x, 'T'])], ret: ['changed', 'Boolean'], body: [
+            X.note(`Adds ${n === 1 ? 'one item' : n + ' items'} at the end of the list, in this order (Collections.addAll in Java takes any number of them)`),
+            ...ps.map((x) => X.call(`list.add(${x})`)), X.decl('changed', 'Boolean'), X.set('changed', 'true')] };
+        }),
+      ],
+      main: [
+        X.note('Test of the module: this Main is not imported'),
+        X.decl('marks, others', 'ArrayList<Integer>'), X.decl('top, bottom', 'Integer'),
+        X.set('marks', 'new ArrayList<Integer>()'),
+        X.call('Collections.addAll(marks, 7, 5, 9, 6, 5)'),
+        X.out('"Marks: " & marks'),
+        X.set('top', 'Collections.max(marks)'), X.set('bottom', 'Collections.min(marks)'),
+        X.out('"Maximum: " & top & " (occurrences: " & Collections.frequency(marks, top) & ")"'),
+        X.out('"Minimum: " & bottom & " (occurrences: " & Collections.frequency(marks, bottom) & ")"'),
+        X.out('Collections.frequency(marks, 3)'),
+        X.call('Collections.sort(marks)'), X.out('"Increasing: " & marks'),
+        X.out('Collections.binarySearch(marks, 7) & " " & Collections.binarySearch(marks, 8)'),
+        X.call('Collections.reverse(marks)'), X.out('"Reversed: " & marks'),
+        X.call('Collections.sort(marks, Collections.reverseOrder())'), X.out('"Decreasing: " & marks'),
+        X.set('others', 'new ArrayList<Integer>()'), X.call('Collections.addAll(others, 6, 8, 10)'), X.out('others'),
+        X.call('Collections.fill(others, 0)'), X.out('others'),
+        X.decl('names', 'ArrayList<String>'), X.set('names', 'new ArrayList<String>()'),
+        X.call('Collections.addAll(names, "Luca", "anna", "Sara")'), X.call('Collections.sort(names)'), X.out('names'),
+        X.note('The maximum of an empty list: NoSuchElement, as in Java'),
+        X.call('marks.clear()'),
+        X.try([X.out('Collections.max(marks)')], [['NoSuchElement', 'e', [X.out('"Error: " & e.message')]]]),
       ],
     }),
   },
@@ -364,7 +505,7 @@ if (require.main === module) {
       .replace(/<attribute name="edited" value="[^"]*"\/>/, `<attribute name="edited" value="${stamp}"/>`);
     fs.mkdirSync(path.join(root, m.topic), { recursive: true });
     fs.writeFileSync(path.join(root, m.topic, m.id + '.fprg'), xml);
-    const cls = M.hasClasses(p) ? p.classes.filter((c) => c !== M.mainClass(p)).map((c) => '`' + M.classTitle(c) + '`').join(', ') : p.functions.slice(1).map((f) => '`' + f.name + '()`').join(', ');
+    const cls = M.hasClasses(p) ? p.classes.filter((c) => c !== M.mainClass(p) && !c.module).map((c) => '`' + M.classTitle(c) + '`').join(', ') : p.functions.slice(1).map((f) => '`' + f.name + '()`').join(', ');
     rows.push(`| ${topicTitle(m.topic)} | [${m.id}](${m.topic}/${m.id}.fprg) | ${cls} | ${p.attrs.about} |`);
   }
   fs.writeFileSync(path.join(root, 'README.md'), `# Modules

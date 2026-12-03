@@ -1015,6 +1015,7 @@
   "ui.theModuleContainsTheFunctionBut": "Il modulo {name} contiene la funzione {name2}, ma nel programma c'è già una funzione con questo nome{text}. Rinomina la tua funzione e riprova.",
   "ui.fromTheModule": " (dal modulo {name})",
   "ui.moduleUpdated": "Modulo {name} aggiornato",
+  "ui.alsoImportedItNeedsIt": "Importata anche {list}, che serve al modulo.",
   "ui.moduleImported": "Modulo {name} importato: {list}",
   "ui.theModuleContainsTheClassBut": "Il modulo {name} contiene la classe {name2}, ma nel programma c'è già una classe con questo nome{text}. Rinomina la tua classe e riprova.",
   "ui.itIsNotTheLinkOf": "non è il link di una cartella GitHub",

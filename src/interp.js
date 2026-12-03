@@ -48,12 +48,22 @@ class Interpreter {
       callUser: (name, args, node) => self.callUser(name, args, node, false),
       cellOf: (node) => self.cellOf(node),
       oo: (node) => self.ooEval(node),
+      textOf: (v) => self.textOf(v),
       env: {
         eof: (node) => env.eof(node),
       },
     };
   }
 
+  /* the text of a value for an Output or a join with &: an object whose class has a method toString() (as in Java,
+     an ArrayList writes [7, 5, 9]) writes what it returns; the other values as always */
+  *textOf(v) {
+    if (this.oo && v && v.t === 'Object' && v.v && v.v.cls) {
+      const f = this.methodCands(v.v.cls, 'tostring').find((g) => !g.static && !g.params.length && g.type === 'String');
+      if (f) { const r = yield* this.invoke(f, [], null, { self: v.v }); if (r && r.t === 'String') return r.v; }
+    }
+    return _E.fmtValue(v);
+  }
   /* ----------------------------- classes --------------------------------- */
   classById(id) { return this.oo ? this.prog.classes.find((c) => c.id === id) || null : null; }
   parentOf(c) { return c && c.parent ? this.byName.get(c.parent.toLowerCase()) || null : null; }
@@ -853,7 +863,7 @@ class Interpreter {
       case 'output': {
         yield { type: 'stmt', stmt: s, frame };
         const v = yield* ev(s.expression);
-        env.output(_E.fmtValue(v), s.newline);
+        env.output(yield* this.textOf(v), s.newline);
         return;
       }
       case 'if': {
@@ -962,7 +972,7 @@ class Interpreter {
       case 'write': {
         yield { type: 'stmt', stmt: s, frame };
         const v = yield* ev(s.expression);
-        env.fileWrite(_E.fmtValue(v));
+        env.fileWrite(yield* this.textOf(v));
         return;
       }
       case 'throw': {

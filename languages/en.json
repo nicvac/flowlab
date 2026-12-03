@@ -1008,6 +1008,7 @@
   "ui.theModuleContainsTheFunctionBut": "The module {name} contains the function {name2}, but the program already has a function with this name{text}. Rename your function and try again.",
   "ui.fromTheModule": " (from the module {name})",
   "ui.moduleUpdated": "Module {name} updated",
+  "ui.alsoImportedItNeedsIt": "Also imported {list}, which the module needs.",
   "ui.moduleImported": "Module {name} imported: {list}",
   "ui.theModuleContainsTheClassBut": "The module {name} contains the class {name2}, but the program already has a class with this name{text}. Rename your class and try again.",
   "ui.itIsNotTheLinkOf": "it is not the link of a GitHub folder",

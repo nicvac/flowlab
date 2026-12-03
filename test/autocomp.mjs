@@ -39,7 +39,7 @@ await page.keyboard.press('Control+i'); await wait(150);
 await page.evaluate(() => document.querySelectorAll('.modal details').forEach((d) => { d.open = true; })); await wait(100);
 await page.waitForFunction(() => ![...document.querySelectorAll('.modsrc')].some((d) => /Caricamento/.test(d.innerText)), null, { timeout: 30000 });
 await page.evaluate(() => document.querySelectorAll('.modal details').forEach((d) => { d.open = true; })); await wait(100);
-await page.locator('.modsrc .modrow', { hasText: 'ArrayList' }).first().locator('button').click(); await wait(250);
+await page.locator('.modsrc .modrow').filter({ has: page.locator('strong', { hasText: new RegExp('^' + 'ArrayList' + '$') }) }).first().locator('button').click(); await wait(250);
 await page.evaluate(() => { const M = ModelLib, p = FlowLab.state.prog; p.functions[0].body.unshift(M.makeStmt('declare', { name: 'lista', type: 'ArrayList<Integer>' })); FlowLab.showFunc(0); });
 await wait(150);
 await page.locator('#chart .ins').last().click(); await wait(80); await page.click('#pop .insbtn[title="Chiama"]'); await wait(150);

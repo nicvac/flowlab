@@ -36,6 +36,11 @@ const MSG_IDX = (i, n) => `"Index " + ${i} + " out of bounds for length " + ${n}
 const MSG_SUB = (a, b, n) => `"Range [" + ${a} + ", " + ${b} + ") out of bounds for length " + ${n}`;
 const CHK = {
   python: {
+    // (functions of the Collections module and of ArrayList that Python does not have)
+    binary_search: ['def binary_search(v, x):', '    low, high = 0, len(v) - 1', '    while low <= high:', '        mid = (low + high) // 2', '        if v[mid] < x:', '            low = mid + 1', '        elif v[mid] > x:', '            high = mid - 1', '        else:', '            return mid', '    return -(low + 1)'],
+    list_max: ['def list_max(v):', '    if not v:', '        raise NoSuchElement("The list is empty")', '    return max(v)'],
+    list_min: ['def list_min(v):', '    if not v:', '        raise NoSuchElement("The list is empty")', '    return min(v)'],
+    list_text: ['def list_text(v):', '    return "[" + ", ".join(str(x) for x in v) + "]"'],
     list_get: ['def list_get(v, i):', '    if i < 0 or i >= len(v):', `        raise IndexError(${MSG_IDX('str(i)', 'str(len(v))')})`, '    return v[i]'],
     list_set: ['def list_set(v, i, x):', '    if i < 0 or i >= len(v):', `        raise IndexError(${MSG_IDX('str(i)', 'str(len(v))')})`, '    v[i] = x'],
     list_remove: ['def list_remove(v, i):', '    if i < 0 or i >= len(v):', `        raise IndexError(${MSG_IDX('str(i)', 'str(len(v))')})`, '    return v.pop(i)'],
@@ -55,10 +60,15 @@ const CHK = {
     stackPop: ['template <typename T> T stackPop(stack<T>& s) { if (s.empty()) throw EmptyStack("The stack is empty"); T x = s.top(); s.pop(); return x; }'],
     stackPeek: ['template <typename T> T stackPeek(stack<T>& s) { if (s.empty()) throw EmptyStack("The stack is empty"); return s.top(); }'],
     queueRemove: ['template <typename T> T queueRemove(queue<T>& q) { if (q.empty()) throw NoSuchElement("The queue is empty"); T x = q.front(); q.pop(); return x; }'],
+    listMax: ['template <typename T> T listMax(const vector<T>& v) { if (v.empty()) throw NoSuchElement("The list is empty"); return *max_element(v.begin(), v.end()); }'],
+    listMin: ['template <typename T> T listMin(const vector<T>& v) { if (v.empty()) throw NoSuchElement("The list is empty"); return *min_element(v.begin(), v.end()); }'],
     queuePeek: ['template <typename T> T queuePeek(queue<T>& q) { if (q.empty()) throw NoSuchElement("The queue is empty"); return q.front(); }'],
     substring: [`string substring(const string& s, int a, int b) { if (a < 0 || b > (int) s.size() || a > b) throw out_of_range(${MSG_SUB('to_string(a)', 'to_string(b)', 'to_string(s.size())')}); return s.substr(a, b - a); }`],
   },
   csharp: {
+    Fill: ['public static void Fill<T>(List<T> v, T x) { for (int i = 0; i < v.Count; i++) v[i] = x; }'],
+    ListMax: ['public static T ListMax<T>(List<T> v) { if (v.Count == 0) throw new NoSuchElement("The list is empty"); return v.Max(); }'],
+    ListMin: ['public static T ListMin<T>(List<T> v) { if (v.Count == 0) throw new NoSuchElement("The list is empty"); return v.Min(); }'],
     Substring: [`public static string Substring(string s, int a, int b) { if (a < 0 || b > s.Length || a > b) throw new IndexOutOfRangeException(${MSG_SUB('a', 'b', 's.Length')}); return s.Substring(a, b - a); }`],
     ListGet: [`public static T ListGet<T>(List<T> v, int i) { if (i < 0 || i >= v.Count) throw new IndexOutOfRangeException(${MSG_IDX('i', 'v.Count')}); return v[i]; }`],
     ListSet: [`public static void ListSet<T>(List<T> v, int i, T x) { if (i < 0 || i >= v.Count) throw new IndexOutOfRangeException(${MSG_IDX('i', 'v.Count')}); v[i] = x; }`],
@@ -71,6 +81,9 @@ const CHK = {
     QueuePeek: ['public static T QueuePeek<T>(Queue<T> q) { if (q.Count == 0) throw new NoSuchElement("The queue is empty"); return q.Peek(); }'],
   },
   javascript: {
+    listMax: ['function listMax(v) { if (!v.length) throw new NoSuchElement("The list is empty"); return v.reduce((m, x) => (x > m ? x : m)); }'],
+    listMin: ['function listMin(v) { if (!v.length) throw new NoSuchElement("The list is empty"); return v.reduce((m, x) => (x < m ? x : m)); }'],
+    binarySearch: ['function binarySearch(v, x) { let low = 0, high = v.length - 1; while (low <= high) { const mid = (low + high) >> 1; if (v[mid] < x) low = mid + 1; else if (v[mid] > x) high = mid - 1; else return mid; } return -(low + 1); }'],
     listGet: [`function listGet(v, i) { if (i < 0 || i >= v.length) throw new IndexOutOfRange(${MSG_IDX('i', 'v.length')}); return v[i]; }`],
     listSet: [`function listSet(v, i, x) { if (i < 0 || i >= v.length) throw new IndexOutOfRange(${MSG_IDX('i', 'v.length')}); v[i] = x; }`],
     listRemove: [`function listRemove(v, i) { if (i < 0 || i >= v.length) throw new IndexOutOfRange(${MSG_IDX('i', 'v.length')}); return v.splice(i, 1)[0]; }`],
@@ -157,6 +170,14 @@ const NATIVE_FN = {
     },
   },
 };
+/* ArrayList.remove(x) of a value (the list is not of Integer): true if it was there */
+const REMOVE_VALUE = {
+  java: (o, a) => `${o}.remove(${a[0].s})`,
+  python: (o, a) => ({ s: `(${Wp(a[0])} in ${o} and (${o}.remove(${a[0].s}) or True))`, p: P.atom }),
+  cpp: (o, a) => { need('removeItem'); return `removeItem(${o}, ${a[0].s})`; },
+  csharp: (o, a) => `${o}.Remove(${a[0].s})`,
+  javascript: (o, a) => `((i) => i >= 0 && (${o}.splice(i, 1), true))(${o}.indexOf(${a[0].s}))`,
+};
 /* for each module: type, constructor and methods in the various languages (o = object, a = arguments {s, p}) */
 const NATIVE = {
   'data_structures/ArrayList': {
@@ -168,14 +189,20 @@ const NATIVE = {
       set: (o, a) => (GEN.exc.idx ? chk('python', 'list_set', 'list', `list_set(${o}, ${a[0].s}, ${a[1].s})`) : `${o}[${a[0].s}] = ${a[1].s}`),
       remove: (o, a) => (GEN.exc.idx ? chk('python', 'list_remove', 'list', `list_remove(${o}, ${a[0].s})`) : `${o}.pop(${a[0].s})`),
       size: (o) => `len(${o})`, isEmpty: (o) => rel(`len(${o}) == 0`), clear: (o) => `${o}.clear()`,
-      indexOf: (o, a) => `(${o}.index(${Wp(a[0])}) if ${Wp(a[0])} in ${o} else -1)`, contains: (o, a) => rel(`${Wp(a[0])} in ${o}`) } },
+      indexOf: (o, a) => `(${o}.index(${Wp(a[0])}) if ${Wp(a[0])} in ${o} else -1)`, contains: (o, a) => rel(`${Wp(a[0])} in ${o}`),
+      addAll: (o, a) => `${o}.extend(${a[0].s})`,
+      lastIndexOf: (o, a) => `(len(${o}) - 1 - ${o}[::-1].index(${Wp(a[0])}) if ${Wp(a[0])} in ${o} else -1)`,
+      toString: (o) => chk('python', 'list_text', null, `list_text(${o})`) } },
     cpp: { type: (t) => `vector<${t[0]}>`, ctor: (t, a, ty) => (a && isCap(ty) && GEN.exc.arg ? chk('cpp', 'newList', 'cap', `newList<${t ? t[0] : 'int'}>(${a})`) : `vector<${t ? t[0] : 'int'}>(${!a || isCap(ty) ? '' : a})`), m: {
       add: (o, a) => (a.length === 2 ? (GEN.exc.idx ? chk('cpp', 'listInsert', 'list', `listInsert(${o}, ${a[0].s}, ${a[1].s})`) : `${o}.insert(${o}.begin() + ${Wp(a[0])}, ${a[1].s})`) : `${o}.push_back(${a[0].s})`),
       get: (o, a) => (GEN.exc.idx ? chk('cpp', 'listGet', 'list', `listGet(${o}, ${a[0].s})`) : `${o}[${a[0].s}]`),
       set: (o, a) => (GEN.exc.idx ? chk('cpp', 'listGet', 'list', `listGet(${o}, ${a[0].s}) = ${a[1].s}`) : `${o}[${a[0].s}] = ${a[1].s}`),
       remove: (o, a) => { if (GEN.exc.idx) return chk('cpp', 'listRemove', 'list', `listRemove(${o}, ${a[0].s})`); need('removeAt'); return `removeAt(${o}, ${a[0].s})`; },
       size: (o) => ({ s: `(int) ${o}.size()`, p: P.un }), isEmpty: (o) => `${o}.empty()`, clear: (o) => `${o}.clear()`,
-      indexOf: (o, a) => { need('indexOfItem'); return `indexOfItem(${o}, ${a[0].s})`; }, contains: (o, a) => { need('indexOfItem'); return rel(`indexOfItem(${o}, ${a[0].s}) >= 0`); } } },
+      indexOf: (o, a) => { need('indexOfItem'); return `indexOfItem(${o}, ${a[0].s})`; }, contains: (o, a) => { need('indexOfItem'); return rel(`indexOfItem(${o}, ${a[0].s}) >= 0`); },
+      addAll: (o, a) => `${o}.insert(${o}.end(), ${a[0].s}.begin(), ${a[0].s}.end())`,
+      lastIndexOf: (o, a) => { need('lastIndexOfItem'); return `lastIndexOfItem(${o}, ${a[0].s})`; },
+      toString: (o) => { need('listText'); need('sstream'); return `listText(${o})`; } } },
     csharp: { type: (t) => `List<${t[0]}>`, ctor: (t, a, ty) => (a && isCap(ty) && GEN.exc.arg ? (need('Helpers'), chk('csharp', 'NewList', 'cap', `Helpers.NewList<${t ? t[0] : 'int'}>(${a})`)) : `new List<${t ? t[0] : 'int'}>(${a})`), m: {
       // in C# a wrong index of a List is an ArgumentOutOfRangeException (an ArgumentException): checked also when InvalidArgument is caught
       add: (o, a) => (a.length === 2 ? (chkList() ? (need('Helpers'), chk('csharp', 'ListInsert', 'list', `Helpers.ListInsert(${o}, ${a[0].s}, ${a[1].s})`)) : `${o}.Insert(${a[0].s}, ${a[1].s})`) : `${o}.Add(${a[0].s})`),
@@ -183,14 +210,60 @@ const NATIVE = {
       set: (o, a) => (chkList() ? (need('Helpers'), chk('csharp', 'ListSet', 'list', `Helpers.ListSet(${o}, ${a[0].s}, ${a[1].s})`)) : `${o}[${a[0].s}] = ${a[1].s}`),
       remove: (o, a) => { need('Helpers'); return chkList() ? chk('csharp', 'ListRemove', 'list', `Helpers.ListRemove(${o}, ${a[0].s})`) : `Helpers.RemoveAt(${o}, ${a[0].s})`; },
       size: (o) => `${o}.Count`, isEmpty: (o) => rel(`${o}.Count == 0`), clear: (o) => `${o}.Clear()`,
-      indexOf: (o, a) => `${o}.IndexOf(${a[0].s})`, contains: (o, a) => `${o}.Contains(${a[0].s})` } },
+      indexOf: (o, a) => `${o}.IndexOf(${a[0].s})`, contains: (o, a) => `${o}.Contains(${a[0].s})`,
+      addAll: (o, a) => `${o}.AddRange(${a[0].s})`, lastIndexOf: (o, a) => `${o}.LastIndexOf(${a[0].s})`,
+      toString: (o) => ({ s: `"[" + string.Join(", ", ${o}) + "]"`, p: P.add }) } },
     javascript: { ctor: (t, a, ty) => (a && isCap(ty) && GEN.exc.arg ? chk('javascript', 'newList', 'cap', `newList(${a})`) : !a || isCap(ty) ? '[]' : `[...${a}]`), m: {
       add: (o, a) => (a.length === 2 ? (GEN.exc.idx ? chk('javascript', 'listInsert', 'list', `listInsert(${o}, ${a[0].s}, ${a[1].s})`) : `${o}.splice(${a[0].s}, 0, ${a[1].s})`) : `${o}.push(${a[0].s})`),
       get: (o, a) => (GEN.exc.idx ? chk('javascript', 'listGet', 'list', `listGet(${o}, ${a[0].s})`) : `${o}[${a[0].s}]`),
       set: (o, a) => (GEN.exc.idx ? chk('javascript', 'listSet', 'list', `listSet(${o}, ${a[0].s}, ${a[1].s})`) : `${o}[${a[0].s}] = ${a[1].s}`),
       remove: (o, a) => (GEN.exc.idx ? chk('javascript', 'listRemove', 'list', `listRemove(${o}, ${a[0].s})`) : `${o}.splice(${a[0].s}, 1)[0]`),
       size: (o) => `${o}.length`, isEmpty: (o) => rel(`${o}.length === 0`), clear: (o) => `${o}.length = 0`,
-      indexOf: (o, a) => `${o}.indexOf(${a[0].s})`, contains: (o, a) => `${o}.includes(${a[0].s})` } },
+      indexOf: (o, a) => `${o}.indexOf(${a[0].s})`, contains: (o, a) => `${o}.includes(${a[0].s})`,
+      addAll: (o, a) => `${o}.push(...${a[0].s})`, lastIndexOf: (o, a) => `${o}.lastIndexOf(${a[0].s})`,
+      toString: (o) => ({ s: `"[" + ${o}.join(", ") + "]"`, p: P.add }) } },
+  },
+  /* Collections: static methods (s), as java.util.Collections; reverseOrder() is a Comparator in Java, true (decreasing)
+     in the other languages */
+  'data_structures/Collections': {
+    cls: 'Collections',
+    // (max and min of an empty list: NoSuchElement with the message of the module, when the program catches it)
+    java: { s: {
+      max: (a) => (GEN.exc.queue ? `${Wp(a[0])}.stream().max(Comparator.naturalOrder()).orElseThrow(() -> new NoSuchElementException("The list is empty"))` : `Collections.max(${a[0].s})`),
+      min: (a) => (GEN.exc.queue ? `${Wp(a[0])}.stream().min(Comparator.naturalOrder()).orElseThrow(() -> new NoSuchElementException("The list is empty"))` : `Collections.min(${a[0].s})`) } },
+    python: { s: {
+      sort: (a) => (a.length > 1 ? `${a[0].s}.sort(reverse=${a[1].s})` : `${a[0].s}.sort()`), reverseOrder: () => 'True',
+      reverse: (a) => `${a[0].s}.reverse()`,
+      max: (a) => (GEN.exc.queue ? chk('python', 'list_max', 'queue', `list_max(${a[0].s})`) : `max(${a[0].s})`), min: (a) => (GEN.exc.queue ? chk('python', 'list_min', 'queue', `list_min(${a[0].s})`) : `min(${a[0].s})`),
+      frequency: (a) => `${Wp(a[0])}.count(${a[1].s})`, binarySearch: (a) => chk('python', 'binary_search', null, `binary_search(${a[0].s}, ${a[1].s})`),
+      fill: (a) => `${a[0].s}[:] = [${a[1].s}] * len(${a[0].s})`, addAll: (a) => `${Wp(a[0])}.extend([${a.slice(1).map((x) => x.s).join(', ')}])` } },
+    cpp: { s: {
+      sort: (a) => { need('algorithm'); if (a.length > 1) { need('sortList'); return `sortList(${a[0].s}, ${a[1].s})`; } return `sort(${a[0].s}.begin(), ${a[0].s}.end())`; }, reverseOrder: () => 'true',
+      reverse: (a) => { need('algorithm'); return `reverse(${a[0].s}.begin(), ${a[0].s}.end())`; },
+      max: (a) => { need('algorithm'); return GEN.exc.queue ? chk('cpp', 'listMax', 'queue', `listMax(${a[0].s})`) : { s: `*max_element(${a[0].s}.begin(), ${a[0].s}.end())`, p: P.un }; },
+      min: (a) => { need('algorithm'); return GEN.exc.queue ? chk('cpp', 'listMin', 'queue', `listMin(${a[0].s})`) : { s: `*min_element(${a[0].s}.begin(), ${a[0].s}.end())`, p: P.un }; },
+      frequency: (a) => { need('algorithm'); return { s: `(int) count(${a[0].s}.begin(), ${a[0].s}.end(), ${a[1].s})`, p: P.un }; },
+      binarySearch: (a) => { need('binarySearchList'); return `binarySearchList(${a[0].s}, ${a[1].s})`; },
+      fill: (a) => { need('algorithm'); return `fill(${a[0].s}.begin(), ${a[0].s}.end(), ${a[1].s})`; },
+      addAll: (a) => `${a[0].s}.insert(${a[0].s}.end(), { ${a.slice(1).map((x) => x.s).join(', ')} })` } },
+    csharp: { s: {
+      sort: (a) => (a.length > 1 ? `${a[0].s}.Sort((cmpA, cmpB) => ${a[1].s} ? Comparer<object>.Default.Compare(cmpB, cmpA) : Comparer<object>.Default.Compare(cmpA, cmpB))` : `${a[0].s}.Sort()`), reverseOrder: () => 'true',
+      reverse: (a) => `${a[0].s}.Reverse()`,
+      max: (a) => { need('linq'); if (GEN.exc.queue) { need('Helpers'); return chk('csharp', 'ListMax', 'queue', `Helpers.ListMax(${a[0].s})`); } return `${a[0].s}.Max()`; },
+      min: (a) => { need('linq'); if (GEN.exc.queue) { need('Helpers'); return chk('csharp', 'ListMin', 'queue', `Helpers.ListMin(${a[0].s})`); } return `${a[0].s}.Min()`; },
+      frequency: (a) => { need('linq'); return `${a[0].s}.Count(item => Equals(item, ${a[1].s}))`; }, binarySearch: (a) => `${a[0].s}.BinarySearch(${a[1].s})`,
+      fill: (a) => { need('Helpers'); return chk('csharp', 'Fill', null, `Helpers.Fill(${a[0].s}, ${a[1].s})`); },
+      addAll: (a) => `${a[0].s}.AddRange(new[] { ${a.slice(1).map((x) => x.s).join(', ')} })` } },
+    javascript: { s: {
+      sort: (a) => `${a[0].s}.sort((x, y) => (x < y ? -1 : x > y ? 1 : 0)${a.length > 1 ? ` * (${a[1].s} ? -1 : 1)` : ''})`, reverseOrder: () => 'true',
+      reverse: (a) => `${a[0].s}.reverse()`,
+      max: (a) => (GEN.exc.queue ? chk('javascript', 'listMax', 'queue', `listMax(${a[0].s})`) : `${a[0].s}.reduce((m, x) => (x > m ? x : m))`),
+      min: (a) => (GEN.exc.queue ? chk('javascript', 'listMin', 'queue', `listMin(${a[0].s})`) : `${a[0].s}.reduce((m, x) => (x < m ? x : m))`),
+      frequency: (a) => `${a[0].s}.filter((x) => x === ${a[1].s}).length`, binarySearch: (a) => chk('javascript', 'binarySearch', null, `binarySearch(${a[0].s}, ${a[1].s})`),
+      fill: (a) => `${a[0].s}.fill(${a[1].s})`, addAll: (a) => `${a[0].s}.push(${a.slice(1).map((x) => x.s).join(', ')})` } },
+    // the class Comparator of the module: java.util.Comparator in Java, a boolean (decreasing) elsewhere
+    extra: { Comparator: { java: { type: () => 'Comparator', ctor: (t, a) => `(${a} ? Collections.reverseOrder() : Comparator.naturalOrder())` },
+      python: { ctor: (t, a) => a }, cpp: { type: () => 'bool', ctor: (t, a) => a }, csharp: { type: () => 'bool', ctor: (t, a) => a }, javascript: { ctor: (t, a) => a } } },
   },
   'data_structures/Stack': {
     cls: 'Stack',
@@ -252,6 +325,7 @@ function setupGen(prog, lang) {
     if (!spec || !spec[lang]) continue;
     skip.add(c.id);
     if (c.name === spec.cls) native.set(c.name.toLowerCase(), spec);
+    else if (spec.extra && spec.extra[c.name]) native.set(c.name.toLowerCase(), spec.extra[c.name]);
   }
   const tps = [...cs.flatMap((c) => c.tparams || []), ...prog.functions.flatMap((f) => f.tparams || [])].map((t) => t.toLowerCase());
   // functions of the library modules that the language already has (Strings): not written, their calls become the language's
@@ -689,9 +763,23 @@ function arrLitCode(s, E, sc, open, close) {
   return { code: rec(0), dims: lit.dims };
 }
 
+/* an expression whose value is an object with a method toString() (an ArrayList…) becomes the call of toString():
+   what an Output or a join with & writes, as in the interpreter */
+function textNode(n, sc) {
+  if (!n || !sc || !sc.methodHit || !sc.classNamed) return n;
+  const x = strip(n);
+  if (x && x.k === 'mcall' && String(x.name).toLowerCase() === 'tostring') return n;
+  let t; try { t = _CE.inferType(n, sc); } catch (e) { return n; }
+  if (!t || _CE.isBaseType(t) || t === 'Unknown') return n;
+  const c = sc.classNamed(_CE.splitType(t).base);
+  const h = c && sc.methodHit(c, 'tostring');
+  return h && !h.f.params.length ? { k: 'mcall', obj: n, name: h.f.name, args: [] } : n;
+}
 /* Generic printing of expressions, with rules per language */
 function exprPrinter(L) {
   function pr(n, sc) {
+    // an object with toString() joined to a text with &: its toString(), as in the interpreter (and in Java)
+    if (n.k === 'bin' && n.op === '&') n = Object.assign({}, n, { l: textNode(n.l, sc), r: textNode(n.r, sc) });
     switch (n.k) {
       case 'par': return pr(n.e, sc);
       case 'num': return { s: n.t === 'Real' ? (n.text && /[.eE]/.test(n.text) ? n.text : String(n.v) + '.0') : String(n.v), p: P.atom };
@@ -749,7 +837,15 @@ function exprPrinter(L) {
         // method of a native class: the language's own is used
         const nat = c && !ref.cls && L.lang && nativeOf(c.name);
         const nm0 = nat && nat[L.lang] && nat[L.lang].m && (sc.methodHit(c, n.name.toLowerCase()) || {}).f;
+        // ArrayList.remove(x) with an item that is not an Integer: the removal of the value (remove(e) in Java)
+        if (nm0 && nm0.name === 'remove' && nat === GEN.native.get('arraylist') && n.args.length === 1 && !['Integer', 'Unknown'].includes(_CE.inferType(n.args[0], sc))) {
+          const rv = REMOVE_VALUE[L.lang]; if (rv) { const r = rv(ref.s, n.args.map((x) => pr(x, sc))); return typeof r === 'string' ? { s: r, p: P.atom } : r; }
+        }
         if (nm0 && nat[L.lang].m[nm0.name]) { const r = nat[L.lang].m[nm0.name](ref.s, n.args.map((x) => pr(x, sc))); return typeof r === 'string' ? { s: r, p: P.atom } : r; }
+        // static method of a native class (Collections.sort(list)): the language's own
+        const snat = ref.cls && L.lang && nativeOf(ref.cls.name);
+        const sm = snat && snat[L.lang] && snat[L.lang].s && (sc.methodHit(ref.cls, n.name.toLowerCase()) || {}).f;
+        if (sm && snat[L.lang].s[sm.name]) { const r = snat[L.lang].s[sm.name](n.args.map((x) => pr(x, sc))); return typeof r === 'string' ? { s: r, p: P.atom } : r; }
         const h = c && sc.methodHit(c, n.name.toLowerCase());
         const nm = h ? h.f.name : n.name;
         if (L.garg && h && (h.f.tparams || []).length) a = n.args.map((x) => L.garg(x, pr(x, sc).s)).join(', ');
@@ -1036,7 +1132,7 @@ LANGS.python = {
         // comparison with None: is / is not
         if ((n.op === '==' || n.op === '!=') && (strip(n.l).k === 'null' || strip(n.r).k === 'null')) return generic(n, sc, n.op === '==' ? 'is' : 'is not', P.rel, 'none');
         if (n.op === '&') {
-          const parts = concatParts(n).map((x) => { const t = _CE.inferType(x, sc); const e = pr(x, sc); return t === 'String' ? (e.p <= P.add ? `(${e.s})` : e.s) : `str(${e.s})`; });
+          const parts = concatParts(n).map((x0) => { const x = textNode(x0, sc); const t = _CE.inferType(x, sc); const e = pr(x, sc); return t === 'String' ? (e.p <= P.add ? `(${e.s})` : e.s) : `str(${e.s})`; });
           return { s: parts.join(' + '), p: P.add };
         }
         return null;
@@ -1107,7 +1203,7 @@ LANGS.python = {
           }
           case 'assign': { const tg = targetsOf(s); const lt = tg.length === 1 ? lvType(s.variable, sc) : null; o.line(`${tg.map((x) => E(x, sc)).join(', ')} = ${tg.length === 1 ? withExpect(sc, lt, () => asReal(s.expression, lt, E, sc)) : E(s.expression, sc)}`); break; }
           case 'input': o.line(`${E(s.variable, sc)} = ${CAST[lvType(s.variable, sc)]}`); break;
-          case 'output': o.line(s.newline ? `print(${E(s.expression, sc)})` : `print(${E(s.expression, sc)}, end="")`); break;
+          case 'output': { const t = tryParse(s.expression), x = t ? pr(textNode(t, sc), sc).s : s.expression; o.line(s.newline ? `print(${x})` : `print(${x}, end="")`); break; }
           case 'if': {
             o.line(`if ${E(s.expression, sc)}:`); o.in(); block(s.then, sc, o); o.out();
             if (s.else.length === 1 && s.else[0].kind === 'if') {
@@ -1303,8 +1399,9 @@ function cFamily(cfg) {
         bin(n, sc, pr) {
           const lt = _CE.inferType(n.l, sc), rt = _CE.inferType(n.r, sc);
           if (n.op === '&') {
-            const parts = concatParts(n).map((x) => cfg.toStr(x, _CE.inferType(x, sc), pr(x, sc), used));
-            if (cfg.concatPrefix && _CE.inferType(concatParts(n)[0], sc) !== 'String') parts.unshift(cfg.concatPrefix);
+            const leaves = concatParts(n).map((x) => textNode(x, sc));
+            const parts = leaves.map((x) => cfg.toStr(x, _CE.inferType(x, sc), pr(x, sc), used));
+            if (cfg.concatPrefix && _CE.inferType(leaves[0], sc) !== 'String') parts.unshift(cfg.concatPrefix);
             return { s: parts.join(' + '), p: P.add };
           }
           // division and remainder by zero: where the language does not throw an exception, a check function
@@ -1370,7 +1467,7 @@ function cFamily(cfg) {
             case 'input': cfg.input(o, E(s.variable, sc), lvInfo(s.variable, sc).type, used); break;
             case 'output': {
               // in C++ << binds tighter than comparisons: cout << (a == b)
-              const x = tryParse(s.expression); const ex = x ? pr(x, sc) : { s: s.expression, p: P.atom };
+              const x0 = tryParse(s.expression), x = x0 && textNode(x0, sc); const ex = x ? pr(x, sc) : { s: s.expression, p: P.atom };
               // C++: a ^ b between booleans is an int, printed 1 or 0: bool(...) prints true or false
               if (cfg.lang === 'cpp' && x && boolXor(x, sc)) { ex.s = `bool(${ex.s})`; ex.p = P.atom; }
               o.line(cfg.output(cfg.wrapOut && ex.p <= P.rel ? `(${ex.s})` : ex.s, s.newline) + ';');
@@ -1451,10 +1548,18 @@ const CPP_HELPERS = {
   splitStr: ['vector<string> splitStr(const string& s, const string& sep) { if (sep.empty()) throw invalid_argument("The separator is empty"); vector<string> r; size_t a = 0, p; while ((p = s.find(sep, a)) != string::npos) { r.push_back(s.substr(a, p - a)); a = p + sep.size(); } r.push_back(s.substr(a)); return r; }'],
   removeAt: [() => '// ' + C('removeAtComment'), 'template <typename T> T removeAt(vector<T>& v, int i) { T x = v[i]; v.erase(v.begin() + i); return x; }'],
   indexOfItem: [() => '// ' + C('indexOfComment'), 'template <typename T, typename U> int indexOfItem(vector<T>& v, const U& x) { for (int i = 0; i < (int) v.size(); i++) if (v[i] == x) return i; return -1; }'],
+  lastIndexOfItem: ['template <typename T, typename U> int lastIndexOfItem(vector<T>& v, const U& x) { for (int i = (int) v.size() - 1; i >= 0; i--) if (v[i] == x) return i; return -1; }'],
+  removeItem: ['template <typename T, typename U> bool removeItem(vector<T>& v, const U& x) { for (int i = 0; i < (int) v.size(); i++) if (v[i] == x) { v.erase(v.begin() + i); return true; } return false; }'],
+  toText: ['template <typename T> string toText(const T& x) { ostringstream s; s << boolalpha << x; return s.str(); }'],
+  listText: ['template <typename T> string listText(const vector<T>& v) { ostringstream s; s << boolalpha << "["; for (size_t i = 0; i < v.size(); i++) s << (i ? ", " : "") << v[i]; s << "]"; return s.str(); }'],
+  sortList: ['template <typename T> void sortList(vector<T>& v, bool descending) { if (descending) sort(v.begin(), v.end(), greater<T>()); else sort(v.begin(), v.end()); }'],
+  binarySearchList: ['template <typename T, typename U> int binarySearchList(const vector<T>& v, const U& x) { int low = 0, high = (int) v.size() - 1; while (low <= high) { int mid = (low + high) / 2; if (v[mid] < x) low = mid + 1; else if (x < v[mid]) high = mid - 1; else return mid; } return -(low + 1); }'],
   popTop: [() => '// ' + C('popTopComment'), 'template <typename T> T popTop(stack<T>& s) { T x = s.top(); s.pop(); return x; }'],
   popFront: [() => '// ' + C('popFrontComment'), 'template <typename T> T popFront(queue<T>& q) { T x = q.front(); q.pop(); return x; }'],
 };
 function cppHeaderExtras(o) {
+  if (GEN.helpers.has('algorithm')) { o.line('#include <algorithm>'); o.line('#include <functional>'); }
+  if (GEN.helpers.has('sstream')) o.line('#include <sstream>');
   if (GEN.helpers.has('stack')) o.line('#include <stack>');
   if (GEN.helpers.has('queue')) o.line('#include <queue>');
 }
@@ -1552,6 +1657,8 @@ LANGS.cpp = cFamily({
     if (t === 'String') return x.k === 'str' ? `string(${e.s})` : (e.p <= P.add ? `(${e.s})` : e.s);
     if (t === 'Boolean') return `string(${e.s} ? "true" : "false")`;
     if (t === 'Real') { used.add('fmt'); return `formatNum(${e.s})`; }
+    // an item of a generic type T (a string, a number…): written with a stream
+    if (isTP(t)) { need('toText'); need('sstream'); return `toText(${e.s})`; }
     return `to_string(${e.s})`;
   },
   builtin(low, a, n, sc, used) {
@@ -1647,7 +1754,18 @@ LANGS.cpp = cFamily({
   programOO(prog, g) {
     const main = _CM.mainClass(prog);
     const retT = (f) => { const rl = _CM.rets(f); if (rl.length > 1) { g.used.add('tuple'); return `tuple<${rl.map(cppRetT).join(', ')}>`; } return rl.length ? cppRetT(rl[0]) : 'void'; };
-    const params = (f) => f.params.map((p) => (p.array ? `${'vector<'.repeat(p.dims || 1)}${tCpp(p.type)}${'>'.repeat(p.dims || 1)}& ${p.name}` : `${pCpp(p.type)} ${p.name}`)).join(', ');
+    /* a parameter of type T in a method overloaded by one with a concrete type in the same place (remove(T x) and remove(int i)
+       of ArrayList<T>): with T = int the two would be the same, so it becomes a template parameter U = T, and for an int the
+       version with int is chosen, as in FlowLab and in Java */
+    const shadowed = (f) => {
+      const c = prog.classes.find((k) => k.id === f.cls); const tp = (c && c.tparams || []).map((t) => t.toLowerCase());
+      if (!tp.length || f.ctor) return new Set();
+      const others = OO.methods(prog, c).filter((g2) => g2 !== f && g2.name.toLowerCase() === f.name.toLowerCase() && g2.params.length === f.params.length);
+      return new Set(f.params.map((p, i) => (!p.array && tp.includes(String(p.type).toLowerCase()) && others.some((g2) => !g2.params[i].array && !tp.includes(String(g2.params[i].type).toLowerCase())) ? i : -1)).filter((i) => i >= 0));
+    };
+    const tplS = (f) => (shadowed(f).size ? `template <${[...shadowed(f)].map((i) => `typename U${i}` + '').join(', ')}> ` : '');
+    const tplSdecl = (f) => (shadowed(f).size ? `template <${[...shadowed(f)].map((i) => `typename U${i} = ${f.params[i].type}`).join(', ')}> ` : '');
+    const params = (f) => { const sh = shadowed(f); return f.params.map((p, i) => (p.array ? `${'vector<'.repeat(p.dims || 1)}${tCpp(p.type)}${'>'.repeat(p.dims || 1)}& ${p.name}` : sh.has(i) ? `U${i} ${p.name}` : `${pCpp(p.type)} ${p.name}`)).join(', '); };
     const decls = new g.Out(), statics = [], defs = new g.Out();
     const ordered = OO.ordered(prog, false);
     for (const c of ordered) {
@@ -1665,7 +1783,7 @@ LANGS.cpp = cFamily({
       for (const f of OO.methods(prog, c)) {
         const nm = OO.isMain(prog, f) ? 'Main' : f.name;
         // abstract method: pure virtual, without definition
-        vis(f.visibility).push(`${tplF(f)}${f.static ? 'static ' : (poly || f.abstract ? 'virtual ' : '')}${retT(f)} ${nm}(${params(f)})${f.abstract ? ' = 0' : ''};`);
+        vis(f.visibility).push(`${tplF(f)}${tplSdecl(f)}${f.static ? 'static ' : (poly || f.abstract || shadowed(f).size ? (shadowed(f).size ? '' : 'virtual ') : '')}${retT(f)} ${nm}(${params(f)})${f.abstract ? ' = 0' : ''};`);
       }
       decls.line('');
       if (tplOf(c)) decls.line(tplOf(c));
@@ -1687,7 +1805,7 @@ LANGS.cpp = cFamily({
           defs.in(); g.block(defs, sp.rest, sc); defs.out(); defs.line('}');
           continue;
         }
-        defs.line(`${tplF(f)}${retT(f)} ${qualOf(c)}::${OO.isMain(prog, f) ? 'Main' : f.name}(${params(f)}) {`);
+        defs.line(`${tplF(f)}${tplS(f)}${retT(f)} ${qualOf(c)}::${OO.isMain(prog, f) ? 'Main' : f.name}(${params(f)}) {`);
         defs.in(); g.block(defs, f.body, sc);
         const rl = _CM.rets(f);
         if (rl.length) { defs.line(rl.length > 1 ? `return make_tuple(${rl.map((r) => r.name).join(', ')});` : `return ${rl[0].name};`); }
@@ -2032,7 +2150,7 @@ LANGS.csharp = cFamily({
       if (rl.length) { inner.line(rl.length > 1 ? `return (${rl.map((r) => r.name).join(', ')});` : `return ${rl[0].name};`); }
       inner.out(); inner.line('}');
     }
-    o.line('using System;'); o.line('');
+    o.line('using System;'); if (GEN.helpers.has('linq')) o.line('using System.Linq;'); o.line('');
     { const xs = excClassLines('csharp'); if (xs.length) { xs.forEach((l) => o.line(l)); o.line(''); } }
     { const ck = chkLines('csharp'); if (ck.length) { o.line('static class Helpers {'); o.line('    // ' + C('checksComment')); ck.forEach((l) => o.line('    ' + l)); o.line('}'); o.line(''); } }
     o.line('class Program {');
@@ -2086,6 +2204,7 @@ LANGS.csharp = cFamily({
     const o = new g.Out();
     o.line('using System;');
     if (GEN.native.size) o.line('using System.Collections.Generic;');
+    if (GEN.helpers.has('linq')) o.line('using System.Linq;');
     if (GEN.helpers.has('Helpers')) {
       o.line(''); o.line('static class Helpers {');
       o.line('    // ' + C('removeAtComment'));

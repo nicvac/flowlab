@@ -12,7 +12,7 @@ const ok = (name, cond) => console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`);
 await page.evaluate(() => FlowLab.loadExample('times_table')); await wait(200);
 await page.keyboard.press('Control+i'); await wait(250);
 await page.evaluate(() => document.querySelectorAll('.modal details').forEach((d) => { d.open = true; })); await wait(100);
-await page.locator('.modsrc .modrow', { hasText: 'ArrayList' }).locator('button').click(); await wait(300);
+await page.locator('.modsrc .modrow').filter({ has: page.locator('strong', { hasText: new RegExp('^' + 'ArrayList' + '$') }) }).locator('button').click(); await wait(300);
 await page.evaluate(() => {
   const M = ModelLib, p = FlowLab.state.prog, S = M.makeStmt;
   p.functions[0].body = [S('declare', { name: 'l', type: 'ArrayList<Integer>' }), S('assign', { variable: 'l', expression: 'new ArrayList<Integer>()' }),
