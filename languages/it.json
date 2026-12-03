@@ -127,7 +127,10 @@
   "vis.protected": "protetto",
   "unsupported": "{what}: non disponibile in {lang}",
   "emptyStackClass": "EmptyStack: la EmptyStackException di Java, con il messaggio",
-  "checksComment": "controlli delle collezioni, come nei moduli (e in Java)"
+  "checksComment": "controlli delle collezioni, come nei moduli (e in Java)",
+  "equalsBridge": "le liste (indexOf, contains, remove) usano equals(Object): chiama equals della classe",
+  "pythonDunders": "quello che usano le liste e print: compareTo per ordinare, equals per confrontare, toString per scrivere",
+  "itemsAsInJava": "gli elementi delle liste confrontati come in Java: equals() e compareTo() degli oggetti, == e < degli altri valori"
  },
  "strings": {
   "run.aBreakpointConditionCannotRead": "la condizione non può chiedere un input",
@@ -310,6 +313,8 @@
   "run.objectsNewAndThisAreUsed": "Oggetti, new e this si usano nella vista Oggetti (nella vista Funzioni solo le eccezioni: new Exception(\"…\") ed e.message)",
   "run.thisIsUsedOnlyInNon": "this si usa solo nei metodi non statici e nei costruttori",
   "run.arrayOf": "array di {type}",
+  "run.anObjectIsNullCannotCompare": "Un oggetto è null: non si può confrontare",
+  "run.toBeSortedTheObjectsOfNeed": "Per ordinarli o confrontarli con < e >, gli oggetti di {name} hanno bisogno del metodo compareTo(altro): Intero (negativo, 0 o positivo), come una classe Comparable in Java",
   "run.noVersionOfAcceptsTheseArguments": "Nessuna versione di {name} accetta questi argomenti ({value}). Versioni disponibili: {vers}",
   "run.none": "nessuno",
   "run.isNotAnArrayButExpects": "\"{name}\" non è un array, ma {name2} si aspetta un array",

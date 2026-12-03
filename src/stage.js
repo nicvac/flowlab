@@ -84,11 +84,19 @@ window.FlowLabStage = (host) => {
   function slotType(t) {
     let s = String(t || '*').replace(/\s+/g, ''), dims = 0;
     while (s.endsWith('[]')) { dims++; s = s.slice(0, -2); }
-    const g = /^(\w+)<(\w+)>$/.exec(s);
+    // (ArrayList<*>: a list of anything, also of objects)
+    const g = /^(\w+)<(\w+|\*)>$/.exec(s);
     if (g) return { base: g[2], dims: 0, list: g[1] };
     return { base: s, dims, list: null };
   }
-  const baseOk = (want, have) => want === '*' || want.toLowerCase() === have.toLowerCase() || (want.toLowerCase() === 'number' && /^(integer|real)$/i.test(have));
+  const baseOk = (want, have) => want === '*' || want.toLowerCase() === have.toLowerCase() || (want.toLowerCase() === 'number' && /^(integer|real)$/i.test(have)) || subclassOf(have, want);
+  /* a class of the program that extends another (as in Java, a slot Vehicle accepts a variable Car) */
+  function subclassOf(have, want) {
+    const prog = host.prog(); if (!M.hasClasses(prog)) return false;
+    let c = prog.classes.find((k) => k.name.toLowerCase() === String(have).toLowerCase()), guard = 0;
+    while (c && c.parent && guard++ < 50) { if (c.parent.toLowerCase() === String(want).toLowerCase()) return true; c = prog.classes.find((k) => k.name.toLowerCase() === c.parent.toLowerCase()); }
+    return false;
+  }
   /* the variables of the program (functions: parameters and declarations; static attributes) with their types */
   function variables() {
     const prog = host.prog(), oo = M.hasClasses(prog), out = [];
@@ -143,22 +151,33 @@ window.FlowLabStage = (host) => {
   }
 
   /* ------------------------------ values during the execution ------------------------------ */
-  function plain(v, depth) {
+  function plain(v, depth, path) {
     if (!v) return null;
-    if (v.t === 'Object') return v.v ? listOf(v.v, depth || 0) : null;
+    if (v.t === 'Object') return v.v ? listOf(v.v, depth || 0, path) : null;
     return v.v === undefined ? null : v.v;
   }
-  /* ArrayList, Stack, Queue of the modules: their items in order */
-  function listOf(obj, depth) {
+  /* ArrayList, Stack, Queue of the modules: their items in order. An object of a class of the program: a record with its
+     class, its number and its attributes, like an object seen in the debugger of Java ({ $class: 'Car', $id: 3, name:
+     'Panda', speed: 90 }); an object already on the way (a cycle) or too deep: only { $class, $id } */
+  function listOf(obj, depth, path) {
     const f = (n) => obj.fields && obj.fields.get(n);
-    if (depth > 2) return null;
+    if (depth > 4) return null;
     if (f('head') !== undefined && f('count') !== undefined) {
       const out = []; let node = f('head').value, guard = 0;
-      while (node && node.v && guard++ < 100000) { const o = node.v; out.push(plain(o.fields.get('value').value, depth + 1)); node = o.fields.get('next').value; }
+      while (node && node.v && guard++ < 100000) { const o = node.v; out.push(plain(o.fields.get('value').value, depth + 1, path)); node = o.fields.get('next').value; }
       return out;
     }
-    if (f('items') && f('count')) { const n = f('count').value ? f('count').value.v : 0; return f('items').items.slice(0, n).map((x) => plain(x, depth + 1)); }
-    return `${obj.cls.name}#${obj.id}`;
+    if (f('items') && f('count')) { const n = f('count').value ? f('count').value.v : 0; return f('items').items.slice(0, n).map((x) => plain(x, depth + 1, path)); }
+    const rec = { $class: obj.cls.name, $id: obj.id };
+    path = path || new Set();
+    if (path.has(obj) || depth > 3) return rec;
+    path.add(obj);
+    for (const [k, c] of obj.fields) {
+      const name = c.name || k;
+      rec[name] = c.items ? c.items.map((x) => plain(x, depth + 1, path)) : plain(c.value, depth + 1, path);
+    }
+    path.delete(obj);
+    return rec;
   }
   function cellValue(cell) {
     if (!cell) return undefined;

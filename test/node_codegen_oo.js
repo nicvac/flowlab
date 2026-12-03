@@ -52,6 +52,33 @@ for (const m of MODULES) {
   // module with only functions imported into a program with classes: functions outside the classes, called from the Main
   if (!M.hasClasses(p)) { const q = m.make(); for (const f of q.functions.slice(1)) f.module = { name: m.id, src: `lib:${m.topic}/${m.id}` }; M.wrapInClass(q); progs['oo_' + m.id] = q; }
 }
+// objects of a class of the program in the lists of the library, as in Java: compareTo (Comparable) for sort, max, min and
+// binarySearch, equals for indexOf, contains, remove and frequency, toString for the Output of the list
+{
+  const S = M.makeStmt, m = MODULES.find((x) => x.id === 'Collections'), p = m.make(), mc = M.mainClass(p);
+  for (const c of p.classes) if (c !== mc && !c.module) c.module = { name: m.id, src: `lib:${m.topic}/${m.id}` };
+  const car = M.makeClass('Car', { attributes: [M.makeAttribute({ name: 'name', type: 'String' }), M.makeAttribute({ name: 'speed', type: 'Integer' })], x: 700, y: 40 });
+  p.classes.push(car);
+  const fn = (name, props, body) => { const f = M.makeFunction(name, Object.assign({ cls: car.id, visibility: 'public' }, props)); f.body = body; return f; };
+  const ctor = fn('Car', { ctor: true, params: [{ name: 'n', type: 'String' }, { name: 's', type: 'Integer' }] }, [S('assign', { variable: 'name', expression: 'n' }), S('assign', { variable: 'speed', expression: 's' })]);
+  const cmp = fn('compareTo', { params: [{ name: 'other', type: 'Car' }] }, [S('declare', { name: 'r', type: 'Integer' }), S('assign', { variable: 'r', expression: 'speed - other.speed' })]); M.setRets(cmp, [{ name: 'r', type: 'Integer' }]);
+  const eq = fn('equals', { params: [{ name: 'other', type: 'Car' }] }, [S('declare', { name: 'same', type: 'Boolean' }), S('assign', { variable: 'same', expression: 'name = other.name' })]); M.setRets(eq, [{ name: 'same', type: 'Boolean' }]);
+  const ts = fn('toString', {}, [S('declare', { name: 't', type: 'String' }), S('assign', { variable: 't', expression: 'name & " (" & speed & ")"' })]); M.setRets(ts, [{ name: 't', type: 'String' }]);
+  p.functions.push(ctor, cmp, eq, ts);
+  p.functions[0].body = [
+    S('declare', { name: 'cars', type: 'ArrayList<Car>' }), S('declare', { name: 'other', type: 'Car' }),
+    S('assign', { variable: 'cars', expression: 'new ArrayList<Car>()' }),
+    S('call', { expression: 'Collections.addAll(cars, new Car("Panda", 90), new Car("Golf", 130), new Car("Punto", 110))' }),
+    S('output', { expression: 'cars' }),
+    S('call', { expression: 'Collections.sort(cars)' }), S('output', { expression: '"Sorted: " & cars' }),
+    S('call', { expression: 'Collections.sort(cars, Collections.reverseOrder())' }), S('output', { expression: '"Decreasing: " & cars' }),
+    S('output', { expression: '"Fastest: " & Collections.max(cars) & ", slowest: " & Collections.min(cars)' }),
+    S('assign', { variable: 'other', expression: 'new Car("Golf", 130)' }),
+    S('output', { expression: 'cars.contains(other) & " " & cars.indexOf(other) & " " & Collections.frequency(cars, other) & " " & (cars.get(0) = other)' }),
+    S('call', { expression: 'cars.remove(other)' }), S('output', { expression: 'cars & " " & cars.size()' }),
+  ];
+  progs.comparable = p;
+}
 const dir = 'test/out/oo'; fs.mkdirSync(dir, { recursive: true });
 function interp(prog) {
   let out = '';

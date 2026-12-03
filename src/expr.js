@@ -587,6 +587,10 @@ function* evalBin(node, ctx) {
   const l = yield* evalE(node.l, ctx);
   const r = yield* evalE(node.r, ctx);
   if ((l.t === 'Object' || r.t === 'Object') && op !== '&') {
+    // inside the library modules (ArrayList, Collections…) two objects are compared as Java does: with equals() for = and
+    // with compareTo() for < and >, when their class has them (the order and the equality the class decides)
+    const lib = l.t === 'Object' && r.t === 'Object' && ctx.libCompare ? yield* ctx.libCompare(l, r, op, node) : null;
+    if (lib !== null) return V.bool(lib);
     // between references: only equality (same object) and inequality
     if (op !== '==' && op !== '!=') throw new FlowError(REL_OPS.includes(op) ? L('expr.objectsCanOnlyBeComparedWith') : L('expr.theOperatorDoesNotApplyTo', { op }), { node });
     if (l.t !== r.t) throw new FlowError(L('expr.cannotCompareWith', { t: typeName(l.t), t2: typeName(r.t) }), { node });

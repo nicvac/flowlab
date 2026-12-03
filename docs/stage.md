@@ -114,6 +114,24 @@ export default {
 
 `optional: true`: the stage works also without that variable (the binding dialog offers *(none)*).
 
+### Objects
+
+An object of a class of the program arrives as a **record** with its class, its number and its attributes (also the
+inherited and the private ones), like an object seen in a debugger:
+
+```js
+{ $class: 'Car', $id: 3, name: 'Panda', colour: 'yellow', speed: 90 }
+```
+
+`$id` stays the same for the whole life of the object: it tells when two places hold the same object (a list sorted:
+the same records, moved). An attribute that is an object is a record too; an object met again on the way (a cycle) or
+too deep is only `{ $class, $id }`. A list of objects is a list of records: a change of an attribute of the third object
+arrives as a `set` at the position 2. The lists of the modules (`ArrayList`, `Stack`, `Queue`) arrive as lists of their
+items, as before.
+
+The type of a slot can be a class (`Car`), and then it accepts also its subclasses, as in Java (a slot `Vehicle` accepts
+a variable `Car`); `ArrayList<Car>`, and `ArrayList<*>` for a list of anything.
+
 ### Slots of kind `call`: the calls of a function or a method
 
 A slot can follow a **function or a method** instead of a variable: `{ kind: 'call', label: '…' }` (no `type`). In the

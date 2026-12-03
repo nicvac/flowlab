@@ -120,7 +120,10 @@
   "vis.protected": "protected",
   "unsupported": "{what}: not available in {lang}",
   "emptyStackClass": "EmptyStack: the EmptyStackException of Java, with the message",
-  "checksComment": "checks of the collections, as in the modules (and in Java)"
+  "checksComment": "checks of the collections, as in the modules (and in Java)",
+  "equalsBridge": "the lists (indexOf, contains, remove) use equals(Object): it calls equals of the class",
+  "pythonDunders": "what the lists and print use: compareTo for sorting, equals to compare, toString to write",
+  "itemsAsInJava": "the items of the lists compared as in Java: equals() and compareTo() of the objects, == and < of the other values"
  },
  "strings": {
   "run.aBreakpointConditionCannotRead": "the condition cannot ask for input",
@@ -303,6 +306,8 @@
   "run.objectsNewAndThisAreUsed": "Objects, new and this are used in the Objects view (in the Functions view only exceptions: new Exception(\"…\") and e.message)",
   "run.thisIsUsedOnlyInNon": "this is used only in non-static methods and in constructors",
   "run.arrayOf": "array of {type}",
+  "run.anObjectIsNullCannotCompare": "An object is null: it cannot be compared",
+  "run.toBeSortedTheObjectsOfNeed": "To be sorted or compared with < and >, the objects of {name} need the method compareTo(other): Integer (negative, 0 or positive), like a Comparable class in Java",
   "run.noVersionOfAcceptsTheseArguments": "No version of {name} accepts these arguments ({value}). Available versions: {vers}",
   "run.none": "none",
   "run.isNotAnArrayButExpects": "\"{name}\" is not an array, but {name2} expects an array",

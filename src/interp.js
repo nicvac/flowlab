@@ -49,6 +49,7 @@ class Interpreter {
       cellOf: (node) => self.cellOf(node),
       oo: (node) => self.ooEval(node),
       textOf: (v) => self.textOf(v),
+      libCompare: (l, r, op, node) => self.libCompare(l, r, op, node),
       env: {
         eof: (node) => env.eof(node),
       },
@@ -63,6 +64,29 @@ class Interpreter {
       if (f) { const r = yield* this.invoke(f, [], null, { self: v.v }); if (r && r.t === 'String') return r.v; }
     }
     return _E.fmtValue(v);
+  }
+  /* two objects compared in the code of a library module (the = of indexOf, the > of sort…): as in Java, with the method
+     equals(other) of their class for = and !=, with compareTo(other) for < <= > >=. null: compared as references
+     (outside the modules, or a class without the method: for < and > that is an error, as in Java without Comparable) */
+  *libCompare(l, r, op, node) {
+    if (!this.oo) return null;
+    const fr = this.frame;
+    if (!fr || !fr.func || !_M.isModuleFunc(this.prog, fr.func)) return null;
+    const eq = op === '==' || op === '!=';
+    if (!l.v || !r.v) {
+      if (eq) return null;
+      throw new _E.FlowError(L('run.anObjectIsNullCannotCompare'), { node, exc: 'NullReference' });
+    }
+    const name = eq ? 'equals' : 'compareto';
+    const f = this.methodCands(l.v.cls, name).find((g) => !g.static && g.params.length === 1 && !g.params[0].array);
+    if (!f) {
+      if (eq) return null;
+      throw new _E.FlowError(L('run.toBeSortedTheObjectsOfNeed', { name: l.v.cls.name }), { node });
+    }
+    const res = yield* this.invoke(f, this.bindArgs(f, [{ node, val: r }], node, l.v), node, { self: l.v });
+    if (eq) return op === '==' ? !!(res && res.v) : !(res && res.v);
+    const c = res && typeof res.v === 'number' ? res.v : 0;
+    return op === '<' ? c < 0 : op === '<=' ? c <= 0 : op === '>' ? c > 0 : c >= 0;
   }
   /* ----------------------------- classes --------------------------------- */
   classById(id) { return this.oo ? this.prog.classes.find((c) => c.id === id) || null : null; }

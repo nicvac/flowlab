@@ -44,7 +44,7 @@ await page.evaluate(() => { const M = ModelLib, p = FlowLab.state.prog; p.functi
 await wait(150);
 await page.locator('#chart .ins').last().click(); await wait(80); await page.click('#pop .insbtn[title="Chiama"]'); await wait(150);
 await page.locator('#f_expression').pressSequentially('lista.a', { delay: 20 }); await wait(150);
-ok('lista.a → ' + (await items()).join(' | '), (await items()).includes('add(x: Intero)') && (await items()).includes('add(i: Intero, x: Intero)'));
+ok('lista.a → ' + (await items()).join(' | '), (await items()).includes('add(x: Intero): Booleano') && (await items()).includes('add(i: Intero, x: Intero)'));
 ok('i privati del modulo non compaiono', !(await items()).some((x) => /cresci|elementi/.test(x)));
 await page.keyboard.press('Escape'); await wait(80);
 ok('Esc chiude solo l\'elenco', (await page.locator('.modal').count()) === 1 && await page.locator('#acPop').isHidden());

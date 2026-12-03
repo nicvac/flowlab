@@ -82,7 +82,7 @@ const MODULES = [
     topic: 'data_structures', id: 'ArrayList',
     make: () => module_({
       name: 'ArrayList',
-      about: 'List of items of type T that grows by itself, like java.util.ArrayList. Internally it uses an array: when it is full it creates one one and a half times bigger and copies the items. A position outside the list throws IndexOutOfRange, a negative capacity InvalidArgument, as in Java.',
+      about: 'List of items of type T that grows by itself, like java.util.ArrayList. Internally it uses an array: when it is full it creates one one and a half times bigger and copies the items. A position outside the list throws IndexOutOfRange, a negative capacity InvalidArgument, as in Java. As in Java, indexOf, lastIndexOf, contains and remove compare the objects of a class with its method equals(other), if it has one (otherwise: the same object).',
       mainClass: 'ArrayListTest',
       classes: { ArrayList: { tparams: ['T'], x: 40, y: 40, attrs: [['items', 'T', 'private', { array: true, size: '10' }], ['count', 'Integer', 'private', { init: '0' }]] } },
       methods: [
@@ -182,7 +182,7 @@ const MODULES = [
     topic: 'data_structures', id: 'Collections',
     make: () => module_({
       name: 'Collections',
-      about: 'Utility class with static methods for the lists (ArrayList), like java.util.Collections: sort (also in decreasing order with Collections.reverseOrder()), reverse, max, min, frequency, binarySearch, fill and addAll (from 1 to 10 items). It needs the ArrayList module: importing it, ArrayList is imported too if the program does not have it. max and min of an empty list throw NoSuchElement, as in Java.',
+      about: 'Utility class with static methods for the lists (ArrayList), like java.util.Collections: sort (also in decreasing order with Collections.reverseOrder()), reverse, max, min, frequency, binarySearch, fill and addAll (from 1 to 10 items). It needs the ArrayList module: importing it, ArrayList is imported too if the program does not have it. max and min of an empty list throw NoSuchElement, as in Java. The objects of a class are sorted and compared with its method compareTo(other): Integer (negative, 0 or positive), like a Comparable class of Java, and frequency uses equals(other).',
       mainClass: 'CollectionsTest',
       uses: [{ module: 'ArrayList', classes: ['ArrayList'], x: 40, y: 420 }],
       classes: {

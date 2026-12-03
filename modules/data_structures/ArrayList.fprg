@@ -3,7 +3,7 @@
     <attributes>
         <attribute name="name" value="ArrayList"/>
         <attribute name="authors" value="FlowLab"/>
-        <attribute name="about" value="List of items of type T that grows by itself, like java.util.ArrayList. Internally it uses an array: when it is full it creates one one and a half times bigger and copies the items. A position outside the list throws IndexOutOfRange, a negative capacity InvalidArgument, as in Java."/>
+        <attribute name="about" value="List of items of type T that grows by itself, like java.util.ArrayList. Internally it uses an array: when it is full it creates one one and a half times bigger and copies the items. A position outside the list throws IndexOutOfRange, a negative capacity InvalidArgument, as in Java. As in Java, indexOf, lastIndexOf, contains and remove compare the objects of a class with its method equals(other), if it has one (otherwise: the same object)."/>
         <attribute name="saved" value="2026-11-17 08:00:00 AM"/>
         <attribute name="created" value="Zmxvd2xhYjttb2R1bGVzOzIwMjYtMTEtMTcgMDg6MDA6MDAgQU07MQ=="/>
         <attribute name="edited" value="Zmxvd2xhYjttb2R1bGVzOzIwMjYtMTEtMTcgMDg6MDA6MDAgQU07MQ=="/>

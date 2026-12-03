@@ -3,7 +3,7 @@
     <attributes>
         <attribute name="name" value="Collections"/>
         <attribute name="authors" value="FlowLab"/>
-        <attribute name="about" value="Utility class with static methods for the lists (ArrayList), like java.util.Collections: sort (also in decreasing order with Collections.reverseOrder()), reverse, max, min, frequency, binarySearch, fill and addAll (from 1 to 10 items). It needs the ArrayList module: importing it, ArrayList is imported too if the program does not have it. max and min of an empty list throw NoSuchElement, as in Java."/>
+        <attribute name="about" value="Utility class with static methods for the lists (ArrayList), like java.util.Collections: sort (also in decreasing order with Collections.reverseOrder()), reverse, max, min, frequency, binarySearch, fill and addAll (from 1 to 10 items). It needs the ArrayList module: importing it, ArrayList is imported too if the program does not have it. max and min of an empty list throw NoSuchElement, as in Java. The objects of a class are sorted and compared with its method compareTo(other): Integer (negative, 0 or positive), like a Comparable class of Java, and frequency uses equals(other)."/>
         <attribute name="saved" value="2026-11-17 08:00:00 AM"/>
         <attribute name="created" value="Zmxvd2xhYjttb2R1bGVzOzIwMjYtMTEtMTcgMDg6MDA6MDAgQU07MQ=="/>
         <attribute name="edited" value="Zmxvd2xhYjttb2R1bGVzOzIwMjYtMTEtMTcgMDg6MDA6MDAgQU07MQ=="/>
