@@ -2954,6 +2954,18 @@
     setStatus('error', L('ui.errorDuringExecution'));
     if (!(e instanceof E.FlowError)) console.error(e);
   }
+  /* Stage: the scene stops the program (stage.fail): an error of the execution, on the block that made the animation */
+  function stageFail(msg) {
+    if (!isRunning()) return;
+    const at = run.stageHold || run.curId;
+    stopTimer(); run.stageWait = null; run.stageNext = null; run.stageHold = null;
+    try { run.gen.return(); } catch (e) { /* ignore */ }
+    const inp = $('#conInput'); inp.disabled = true; $('#conSend').disabled = true; $('#conForm').classList.remove('waiting'); $('#conPrompt').textContent = '›';
+    const fs = at && !at.startsWith('start:') ? M.findStmt(st.prog, at) : null;
+    const funcId = at && at.startsWith('start:') ? at.slice(6) : fs ? fs.func.id : null;
+    onError(new E.FlowError(msg || L('stage.theStageStoppedTheProgram'), { stmtId: at || null, funcId }));
+    run.curId = null; decorate();
+  }
   function stopRun() {
     if (!isRunning()) return;
     stopTimer(); runTo = null; run.fast = false;
@@ -4480,7 +4492,7 @@
       prog: () => st.prog, interp: () => run.interp, winHost, nextZ: () => ++zTop,
       area: () => $('#canvasWrap').getBoundingClientRect(),
       stages: () => st.prog.stages || null,
-      resolve: resolveStage, pickFiles: pickStageFiles,
+      resolve: resolveStage, pickFiles: pickStageFiles, fail: stageFail,
       // the text of a stage if already at hand (to show its name before loading it)
       peek: (x) => { if (stageTexts.has(x.file)) return stageTexts.get(x.file); const ex = st.stageBase && st.stageBase.startsWith('example:') ? STAGE_FILES[st.stageBase.slice(8)] : null; return ex && ex[x.file] != null ? STAGE_FILES.texts[ex[x.file]] : null; },
       // the list and the bindings are part of the program (to save); the active stage and the collapse are saved too,

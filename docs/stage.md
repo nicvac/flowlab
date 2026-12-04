@@ -235,6 +235,23 @@ Notes:
 | `stage.lang` | The language of FlowLab (`'it'`, `'en'`, …): the stage writes its texts in this language. |
 | `stage.text(x)` | The text of `x` in the language of FlowLab: `x` is `{ it: '…', en: '…' }` (English if the language is missing, else the first); a plain string is returned as it is. |
 | `stage.log(...)` | Writes in the browser console (for debugging). |
+| `stage.fail(message)` | Stops the program, as an error of the execution: the message (a text or `{ it, en }`) is written in red in the console of FlowLab and the block that made the animation is marked as the error. The animation in progress can go on (e.g. the penguin falls into the water). |
+
+### Stopping the program
+
+A scene can check the values it receives and stop the program when the algorithm does something its metaphor does not
+allow, with a message that explains it in the terms of the scene:
+
+```js
+async update(stage, events) {
+  for (const e of events) {
+    if (e.slot === 'fila' && e.kind === 'set' && e.index >= 8)
+      stage.fail({ it: 'Il pinguino è finito fuori dal ghiaccio!', en: 'The penguin fell off the ice!' });
+  }
+}
+```
+
+`stage.fail` stops only a running program (also in step-by-step mode); it is ignored when the program is not running.
 
 ## Rules for good stages
 

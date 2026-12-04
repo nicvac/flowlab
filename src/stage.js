@@ -37,6 +37,8 @@ window.FlowLabStage = (host) => {
     wait(s) { return new Promise((r) => setTimeout(r, (s * 1000) / stage.speed)); },
     onSpeed(fn) { speedFns.push(fn); try { fn(stage.speed); } catch (e) { /* the stage's own error */ } },
     log(...a) { post({ type: 'log', msg: a.join(' ') }); },
+    // stops the program: the message (a text, or a text for each language) is written in red in the console
+    fail(msg) { post({ type: 'fail', msg: stage.text(msg) }); },
   };
   window.stage = stage;
   window.addEventListener('error', (e) => post({ type: 'error', msg: e.message || 'error' }));
@@ -343,6 +345,7 @@ window.FlowLabStage = (host) => {
     if (m.type === 'done') { const f = cur.pending.get(m.id); if (f) { cur.pending.delete(m.id); f(); } return; }
     if (m.type === 'error') { note(m.msg === 'load' ? L('stage.cannotLoad') : L('stage.errorOfTheStage', { msg: m.msg }), 'err'); if (!cur.ready) clearTimeout(cur.loadTimer); return; }
     if (m.type === 'log') { console.log('[stage]', m.msg); return; }
+    if (m.type === 'fail') { if (host.fail) host.fail(String(m.msg || '')); return; }
     if (m.type === 'ready') {
       clearTimeout(cur.loadTimer);
       cur.ready = true; cur.info = m.info;

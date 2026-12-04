@@ -1204,6 +1204,7 @@
   "stage.animationTooLong": "L'animazione è durata più di 15 secondi: il programma è andato avanti senza aspettarla",
   "stage.cannotLoad": "Non è stato possibile caricare lo stage: controlla il file e che le librerie che usa siano raggiungibili su internet",
   "stage.errorOfTheStage": "Errore dello stage: {msg}",
+  "stage.theStageStoppedTheProgram": "La scena ha fermato il programma",
   "stage.speedOfTheAnimations": "Velocità delle animazioni",
   "stage.waitingForTheAnimation": "Attendo la fine dell'animazione dello stage…",
   "stage.bindTheVariables": "Aggancia le variabili…",
