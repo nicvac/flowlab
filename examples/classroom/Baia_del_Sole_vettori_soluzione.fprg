@@ -1,0 +1,495 @@
+<?xml version="1.0"?>
+<flowgorithm fileversion="4.2">
+    <attributes>
+        <attribute name="name" value="Baia del Sole — Missioni in città (soluzione)"/>
+        <attribute name="authors" value="Nicola Vacca"/>
+        <attribute name="about" value="Un videogioco a missioni con i vettori: il garage è fatto da due vettori paralleli, nomi e vel, con N auto parcheggiate. Completa le funzioni missione1 … missione5 nei blocchi ▶ SCRIVI QUI e guarda lo stage: ti dice se la missione è compiuta. Sono già pronte la classe Furgone, le funzioni di ricerca generiche e inserisciElemento."/>
+        <attribute name="saved" value="2026-12-04 10:14:05 PM"/>
+        <attribute name="created" value="Zmxvd2xhYjticm93c2VyOzIwMjYtMTItMDQgMDk6NDg6NDcgUE07MQ=="/>
+        <attribute name="edited" value="Zmxvd2xhYjticm93c2VyOzIwMjYtMTItMDQgMTA6MTQ6MDUgUE07MQ=="/>
+    </attributes>
+    <flowlab-classes>
+        <class name="BaiaDelSole" parent="" x="40" y="40"/>
+        <class name="Furgone" parent="" x="760" y="40">
+            <attribute name="posizione" type="String" array="False" size="" visibility="private" static="False" init=""/>
+            <attribute name="carburante" type="Integer" array="False" size="" visibility="private" static="False" init=""/>
+            <attribute name="consegne" type="Integer" array="False" size="" visibility="private" static="False" init=""/>
+        </class>
+    </flowlab-classes>
+    <flowlab-stages active="0" collapsed="False">
+        <stage file="Baia_del_Sole_vettori_v2.flstage">
+            <bind slot="nomi" variable="BaiaDelSole.Main.nomi"/>
+            <bind slot="vel" variable="BaiaDelSole.Main.vel"/>
+            <bind slot="N" variable="BaiaDelSole.Main.N"/>
+            <bind slot="vincitore" variable="BaiaDelSole.missione4.vincitore"/>
+            <bind slot="veloci" variable="BaiaDelSole.missione4.veloci"/>
+            <bind slot="tappe" variable="BaiaDelSole.missione5.tappe"/>
+            <bind slot="furgone" variable="BaiaDelSole.missione5.furgone"/>
+            <bind slot="vai" variable="Furgone.vaiA"/>
+            <bind slot="m1" variable="BaiaDelSole.missione1"/>
+            <bind slot="m2" variable="BaiaDelSole.missione2"/>
+            <bind slot="m3" variable="BaiaDelSole.missione3"/>
+            <bind slot="m4" variable="BaiaDelSole.missione4"/>
+            <bind slot="m5" variable="BaiaDelSole.missione5"/>
+        </stage>
+    </flowlab-stages>
+    <function name="Main" type="None" variable="" flowlab-class="BaiaDelSole" flowlab-visibility="public" flowlab-static="True">
+        <parameters/>
+        <body>
+            <comment text="BAIA DEL SOLE — Missioni in città. Sei il nuovo pilota della crew di Rico: completa le funzioni missione1 … missione5 nei blocchi ▶ SCRIVI QUI e guarda lo stage: dopo ogni missione ti dice se l'hai compiuta. Se fallisci, il programma si ferma."/>
+            <comment text="Il garage: nomi e vel sono due vettori paralleli di 10 posti. N è il numero di auto parcheggiate, nei posti da 0 a N - 1. Ogni missione che cambia il garage restituisce il nuovo N."/>
+            <declare name="nomi" type="String" array="True" size="10"/>
+            <declare name="vel" type="Integer" array="True" size="10"/>
+            <declare name="N" type="Integer" array="False" size="" flowlab-init="True"/>
+            <assign variable="N" expression="0"/>
+            <declare name="vincitore" type="Integer" array="False" size="" flowlab-init="True"/>
+            <assign variable="vincitore" expression="0"/>
+            <call expression="svuotaGarage(nomi, vel)"/>
+            <output expression="&quot;Benvenuto a Baia del Sole!&quot;" newline="True"/>
+            <assign variable="N" expression="missione1(nomi, vel, N)"/>
+            <assign variable="N" expression="missione2(nomi, vel, N)"/>
+            <assign variable="N" expression="missione3(nomi, vel, N)"/>
+            <assign variable="vincitore" expression="missione4(nomi, vel, N)"/>
+            <call expression="missione5()"/>
+            <output expression="&quot;Fine del film!&quot;" newline="True"/>
+        </body>
+    </function>
+    <function name="Furgone" type="None" variable="" flowlab-class="Furgone" flowlab-visibility="public" flowlab-static="False" flowlab-ctor="True">
+        <parameters>
+            <parameter name="litri" type="Integer" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Un furgone nuovo: è alla Base, ha nel serbatoio i litri di benzina indicati e non ha ancora fatto consegne"/>
+            <assign variable="posizione" expression="&quot;Base&quot;"/>
+            <assign variable="carburante" expression="litri"/>
+            <assign variable="consegne" expression="0"/>
+        </body>
+    </function>
+    <function name="vaiA" type="None" variable="" flowlab-class="Furgone" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="tappa" type="String" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Porta il furgone alla tappa indicata e fa la consegna. Ogni viaggio consuma 10 litri: con meno di 10 litri il furgone non parte e resta dov'è"/>
+            <if expression="carburante &gt;= 10">
+                <then>
+                    <assign variable="carburante" expression="carburante - 10"/>
+                    <assign variable="posizione" expression="tappa"/>
+                    <assign variable="consegne" expression="consegne + 1"/>
+                    <output expression="&quot;Consegna fatta a: &quot; &amp; tappa" newline="True"/>
+                </then>
+                <else>
+                    <output expression="&quot;Senza benzina! Il furgone resta a: &quot; &amp; posizione" newline="True"/>
+                </else>
+            </if>
+        </body>
+    </function>
+    <function name="rifornisci" type="None" variable="" flowlab-class="Furgone" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <comment text="Fa il pieno: il serbatoio torna a 40 litri"/>
+            <assign variable="carburante" expression="40"/>
+            <output expression="&quot;Pieno fatto!&quot;" newline="True"/>
+        </body>
+    </function>
+    <function name="getCarburante" type="Integer" variable="c" flowlab-class="Furgone" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <comment text="Restituisce i litri di benzina nel serbatoio"/>
+            <declare name="c" type="Integer" array="False" size=""/>
+            <assign variable="c" expression="carburante"/>
+        </body>
+    </function>
+    <function name="getConsegne" type="Integer" variable="n" flowlab-class="Furgone" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <comment text="Restituisce quante consegne ha fatto il furgone"/>
+            <declare name="n" type="Integer" array="False" size=""/>
+            <assign variable="n" expression="consegne"/>
+        </body>
+    </function>
+    <function name="getPosizione" type="String" variable="p" flowlab-class="Furgone" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <comment text="Restituisce il nome del posto dove si trova il furgone"/>
+            <declare name="p" type="String" array="False" size=""/>
+            <assign variable="p" expression="posizione"/>
+        </body>
+    </function>
+    <function name="missione1" type="Integer" variable="N2" flowlab-class="BaiaDelSole" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="nomi" type="String" array="True"/>
+            <parameter name="vel" type="Integer" array="True"/>
+            <parameter name="N" type="Integer" array="False"/>
+        </parameters>
+        <body>
+            <comment text="MISSIONE 1 — Benvenuto in città. Rico, il capo della crew, ti presta tre auto da parcheggiare nel garage."/>
+            <comment text="Il garage è fatto da due vettori paralleli: nel posto k c'è l'auto di nome nomi[k], che va alla velocità vel[k] (in km/h). Le auto parcheggiate sono N, nei posti da 0 a N - 1: il primo posto libero è N."/>
+            <comment text="N2 conta le auto nel garage: parte da N e, alla fine, la funzione lo restituisce al Main, che lo mette in N."/>
+            <declare name="N2" type="Integer" array="False" size="" flowlab-init="True"/>
+            <assign variable="N2" expression="N"/>
+            <assign variable="nomi[N2]" expression="&quot;Spider&quot;"/>
+            <assign variable="vel[N2]" expression="190"/>
+            <assign variable="N2" expression="N2 + 1"/>
+            <assign variable="nomi[N2]" expression="&quot;Pickup&quot;"/>
+            <assign variable="vel[N2]" expression="140"/>
+            <assign variable="N2" expression="N2 + 1"/>
+            <assign variable="nomi[N2]" expression="&quot;Taxi&quot;"/>
+            <assign variable="vel[N2]" expression="150"/>
+            <assign variable="N2" expression="N2 + 1"/>
+            <output expression="&quot;Auto nel garage: &quot; &amp; N2" newline="True"/>
+        </body>
+    </function>
+    <function name="missione2" type="Integer" variable="N2" flowlab-class="BaiaDelSole" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="nomi" type="String" array="True"/>
+            <parameter name="vel" type="Integer" array="True"/>
+            <parameter name="N" type="Integer" array="False"/>
+        </parameters>
+        <body>
+            <comment text="MISSIONE 2 — Il rottame. Qualcuno ha spostato un'auto in fondo al garage e al suo posto ha lasciato un rottame: va sostituito con la Buggy."/>
+            <declare name="N2" type="Integer" array="False" size="" flowlab-init="True"/>
+            <assign variable="N2" expression="N"/>
+            <declare name="caso" type="Integer" array="False" size="" flowlab-init="True"/>
+            <assign variable="caso" expression="0"/>
+            <declare name="pos" type="Integer" array="False" size="" flowlab-init="True"/>
+            <assign variable="pos" expression="-1"/>
+            <comment text="(già pronto) Il rottame va in un posto a caso; l'auto che c'era si sposta nel primo posto libero, N. Ora nel garage ci sono N + 1 auto: N2 = N + 1."/>
+            <if expression="N &gt; 0">
+                <then>
+                    <assign variable="caso" expression="Random(N)"/>
+                </then>
+                <else/>
+            </if>
+            <assign variable="nomi[N]" expression="nomi[caso]"/>
+            <assign variable="vel[N]" expression="vel[caso]"/>
+            <assign variable="nomi[caso]" expression="&quot;Rottame&quot;"/>
+            <assign variable="vel[caso]" expression="40"/>
+            <assign variable="N2" expression="N + 1"/>
+            <output expression="&quot;C'è un rottame da qualche parte nel garage...&quot;" newline="True"/>
+            <assign variable="pos" expression="ricercaParzialeEqual(nomi, N2, &quot;Rottame&quot;, 0)"/>
+            <assign variable="nomi[pos]" expression="&quot;Buggy&quot;"/>
+            <assign variable="vel[pos]" expression="170"/>
+            <output expression="&quot;Garage sistemato!&quot;" newline="True"/>
+        </body>
+    </function>
+    <function name="missione3" type="Integer" variable="N2" flowlab-class="BaiaDelSole" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="nomi" type="String" array="True"/>
+            <parameter name="vel" type="Integer" array="True"/>
+            <parameter name="N" type="Integer" array="False"/>
+        </parameters>
+        <body>
+            <comment text="MISSIONE 3 — Cliente VIP. Arriva la Limousine di un cliente importante, a 120 km/h: va parcheggiata nel primo posto, [0], e tutte le altre auto si spostano di un posto verso il fondo."/>
+            <comment text="N2: quante auto ci sono nel garage dopo l'arrivo della Limousine. La funzione lo restituisce al Main."/>
+            <declare name="N2" type="Integer" array="False" size="" flowlab-init="True"/>
+            <assign variable="N2" expression="N"/>
+            <assign variable="N2" expression="inserisciElemento(nomi, N, &quot;Limousine&quot;, 0)"/>
+            <assign variable="N2" expression="inserisciElemento(vel, N, 120, 0)"/>
+            <output expression="&quot;Auto nel garage: &quot; &amp; N2" newline="True"/>
+        </body>
+    </function>
+    <function name="missione4" type="Integer" variable="vincitore" flowlab-class="BaiaDelSole" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="nomi" type="String" array="True"/>
+            <parameter name="vel" type="Integer" array="True"/>
+            <parameter name="N" type="Integer" array="False"/>
+        </parameters>
+        <body>
+            <comment text="MISSIONE 4 — Gara sul lungomare. Rico vuole sapere chi vince la gara e quante auto superano i 150 km/h."/>
+            <comment text="vincitore: la posizione nel garage dell'auto più veloce (la funzione la restituisce al Main). veloci: quante auto vanno a più di 150 km/h."/>
+            <declare name="vincitore" type="Integer" array="False" size="" flowlab-init="True"/>
+            <assign variable="vincitore" expression="0"/>
+            <declare name="veloci" type="Integer" array="False" size="" flowlab-init="True"/>
+            <assign variable="veloci" expression="0"/>
+            <declare name="i" type="Integer" array="False" size=""/>
+            <for variable="i" start="1" end="N - 1" direction="inc" step="1">
+                <if expression="vel[i] &gt; vel[vincitore]">
+                    <then>
+                        <assign variable="vincitore" expression="i"/>
+                    </then>
+                    <else/>
+                </if>
+            </for>
+            <assign variable="veloci" expression="ricercaTotaleGreater(vel, N, 150)"/>
+            <output expression="&quot;Vince: &quot; &amp; nomi[vincitore] &amp; &quot;, auto oltre 150 km/h: &quot; &amp; veloci" newline="True"/>
+        </body>
+    </function>
+    <function name="missione5" type="None" variable="" flowlab-class="BaiaDelSole" flowlab-visibility="public" flowlab-static="True">
+        <parameters/>
+        <body>
+            <comment text="MISSIONE 5 — Consegna express. Il furgone della crew deve consegnare a tutte le tappe del vettore tappe, nell'ordine. Ogni viaggio consuma 10 litri: non restare a secco!"/>
+            <declare name="tappe" type="String" array="True" size="5" flowlab-init="True" flowlab-values="{&quot;Porto&quot;, &quot;Faro&quot;, &quot;Spiaggia&quot;, &quot;Mercato&quot;, &quot;Stadio&quot;}" flowlab-autosize="True"/>
+            <assign variable="tappe[0]" expression="&quot;Porto&quot;"/>
+            <assign variable="tappe[1]" expression="&quot;Faro&quot;"/>
+            <assign variable="tappe[2]" expression="&quot;Spiaggia&quot;"/>
+            <assign variable="tappe[3]" expression="&quot;Mercato&quot;"/>
+            <assign variable="tappe[4]" expression="&quot;Stadio&quot;"/>
+            <declare name="nTappe" type="Integer" array="False" size="" flowlab-init="True"/>
+            <assign variable="nTappe" expression="5"/>
+            <declare name="i" type="Integer" array="False" size=""/>
+            <declare name="furgone" type="Furgone" array="False" size=""/>
+            <comment text="Il furgone parte dalla Base con 30 litri: bastano solo per 3 viaggi"/>
+            <assign variable="furgone" expression="new Furgone(30)"/>
+            <for variable="i" start="0" end="nTappe - 1" direction="inc" step="1">
+                <if expression="furgone.getCarburante() &lt; 10">
+                    <then>
+                        <call expression="furgone.rifornisci()"/>
+                    </then>
+                    <else/>
+                </if>
+                <call expression="furgone.vaiA(tappe[i])"/>
+            </for>
+            <output expression="&quot;Consegne fatte: &quot; &amp; furgone.getConsegne()" newline="True"/>
+        </body>
+    </function>
+    <function name="svuotaGarage" type="None" variable="" flowlab-class="BaiaDelSole" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="nomi" type="String" array="True"/>
+            <parameter name="vel" type="Integer" array="True"/>
+        </parameters>
+        <body>
+            <comment text="(già pronta) Come azzeraVettore: svuota tutti i posti del garage, con nome &quot;&quot; e velocità 0"/>
+            <declare name="k" type="Integer" array="False" size=""/>
+            <for variable="k" start="0" end="Size(nomi) - 1" direction="inc" step="1">
+                <assign variable="nomi[k]" expression="&quot;&quot;"/>
+                <assign variable="vel[k]" expression="0"/>
+            </for>
+        </body>
+    </function>
+    <function name="ricercaTotaleEqual" type="Integer" variable="conta" flowlab-tparams="T" flowlab-class="BaiaDelSole" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="V" type="T" array="True"/>
+            <parameter name="N" type="Integer" array="False"/>
+            <parameter name="elem" type="T" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Funzione generica: V ed elem hanno lo stesso Tipo Generico T (Intero, Reale, Stringa...). Ricerca totale: conta gli elementi uguali a elem"/>
+            <declare name="i, conta" type="Integer" array="False" size=""/>
+            <assign variable="conta" expression="0"/>
+            <assign variable="i" expression="0"/>
+            <while expression="i &lt; N">
+                <if expression="V[i] == elem">
+                    <then>
+                        <assign variable="conta" expression="conta + 1"/>
+                    </then>
+                    <else/>
+                </if>
+                <assign variable="i" expression="i + 1"/>
+            </while>
+        </body>
+    </function>
+    <function name="ricercaTotaleLess" type="Integer" variable="conta" flowlab-tparams="T" flowlab-class="BaiaDelSole" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="V" type="T" array="True"/>
+            <parameter name="N" type="Integer" array="False"/>
+            <parameter name="elem" type="T" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Funzione generica: V ed elem hanno lo stesso Tipo Generico T (Intero, Reale, Stringa...). Ricerca totale: conta gli elementi minori di elem"/>
+            <declare name="i, conta" type="Integer" array="False" size=""/>
+            <assign variable="conta" expression="0"/>
+            <assign variable="i" expression="0"/>
+            <while expression="i &lt; N">
+                <if expression="V[i] &lt; elem">
+                    <then>
+                        <assign variable="conta" expression="conta + 1"/>
+                    </then>
+                    <else/>
+                </if>
+                <assign variable="i" expression="i + 1"/>
+            </while>
+        </body>
+    </function>
+    <function name="ricercaTotaleGreater" type="Integer" variable="conta" flowlab-tparams="T" flowlab-class="BaiaDelSole" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="V" type="T" array="True"/>
+            <parameter name="N" type="Integer" array="False"/>
+            <parameter name="elem" type="T" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Funzione generica: V ed elem hanno lo stesso Tipo Generico T (Intero, Reale, Stringa...). Ricerca totale: conta gli elementi maggiori di elem"/>
+            <declare name="i, conta" type="Integer" array="False" size=""/>
+            <assign variable="conta" expression="0"/>
+            <assign variable="i" expression="0"/>
+            <while expression="i &lt; N">
+                <if expression="V[i] &gt; elem">
+                    <then>
+                        <assign variable="conta" expression="conta + 1"/>
+                    </then>
+                    <else/>
+                </if>
+                <assign variable="i" expression="i + 1"/>
+            </while>
+        </body>
+    </function>
+    <function name="ricercaTotale" type="Integer" variable="conta" flowlab-tparams="T" flowlab-class="BaiaDelSole" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="V" type="T" array="True"/>
+            <parameter name="N" type="Integer" array="False"/>
+            <parameter name="elem" type="T" array="False"/>
+            <parameter name="tipo" type="Integer" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Funzione generica sul Tipo T di V ed elem. tipo: 0 = uguale, -1 = minore, 1 = maggiore. Chiama la funzione specifica corrispondente; con un tipo non valido restituisce -1"/>
+            <declare name="conta" type="Integer" array="False" size=""/>
+            <if expression="tipo == 0">
+                <then>
+                    <assign variable="conta" expression="ricercaTotaleEqual(V, N, elem)"/>
+                </then>
+                <else>
+                    <if expression="tipo == -1">
+                        <then>
+                            <assign variable="conta" expression="ricercaTotaleLess(V, N, elem)"/>
+                        </then>
+                        <else>
+                            <if expression="tipo == 1">
+                                <then>
+                                    <assign variable="conta" expression="ricercaTotaleGreater(V, N, elem)"/>
+                                </then>
+                                <else>
+                                    <assign variable="conta" expression="-1"/>
+                                </else>
+                            </if>
+                        </else>
+                    </if>
+                </else>
+            </if>
+        </body>
+    </function>
+    <function name="ricercaParzialeEqual" type="Integer" variable="idx" flowlab-tparams="T" flowlab-class="BaiaDelSole" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="V" type="T" array="True"/>
+            <parameter name="N" type="Integer" array="False"/>
+            <parameter name="elem" type="T" array="False"/>
+            <parameter name="idxStart" type="Integer" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Funzione generica: V ed elem hanno lo stesso Tipo Generico T (Intero, Reale, Stringa...). Ricerca parziale: indice del primo elemento uguale a elem a partire da idxStart, oppure -1 se non esiste. Il ciclo si ferma appena trovato diventa vero"/>
+            <declare name="i, idx" type="Integer" array="False" size=""/>
+            <declare name="trovato" type="Boolean" array="False" size=""/>
+            <assign variable="idx" expression="-1"/>
+            <assign variable="trovato" expression="false"/>
+            <assign variable="i" expression="idxStart"/>
+            <while expression="i &lt; N and not(trovato)">
+                <if expression="V[i] == elem">
+                    <then>
+                        <assign variable="trovato" expression="true"/>
+                        <assign variable="idx" expression="i"/>
+                    </then>
+                    <else/>
+                </if>
+                <assign variable="i" expression="i + 1"/>
+            </while>
+        </body>
+    </function>
+    <function name="ricercaParzialeLess" type="Integer" variable="idx" flowlab-tparams="T" flowlab-class="BaiaDelSole" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="V" type="T" array="True"/>
+            <parameter name="N" type="Integer" array="False"/>
+            <parameter name="elem" type="T" array="False"/>
+            <parameter name="idxStart" type="Integer" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Funzione generica: V ed elem hanno lo stesso Tipo Generico T (Intero, Reale, Stringa...). Ricerca parziale: indice del primo elemento minore di elem a partire da idxStart, oppure -1 se non esiste. Il ciclo si ferma appena trovato diventa vero"/>
+            <declare name="i, idx" type="Integer" array="False" size=""/>
+            <declare name="trovato" type="Boolean" array="False" size=""/>
+            <assign variable="idx" expression="-1"/>
+            <assign variable="trovato" expression="false"/>
+            <assign variable="i" expression="idxStart"/>
+            <while expression="i &lt; N and not(trovato)">
+                <if expression="V[i] &lt; elem">
+                    <then>
+                        <assign variable="trovato" expression="true"/>
+                        <assign variable="idx" expression="i"/>
+                    </then>
+                    <else/>
+                </if>
+                <assign variable="i" expression="i + 1"/>
+            </while>
+        </body>
+    </function>
+    <function name="ricercaParzialeGreater" type="Integer" variable="idx" flowlab-tparams="T" flowlab-class="BaiaDelSole" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="V" type="T" array="True"/>
+            <parameter name="N" type="Integer" array="False"/>
+            <parameter name="elem" type="T" array="False"/>
+            <parameter name="idxStart" type="Integer" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Funzione generica: V ed elem hanno lo stesso Tipo Generico T (Intero, Reale, Stringa...). Ricerca parziale: indice del primo elemento maggiore di elem a partire da idxStart, oppure -1 se non esiste. Il ciclo si ferma appena trovato diventa vero"/>
+            <declare name="i, idx" type="Integer" array="False" size=""/>
+            <declare name="trovato" type="Boolean" array="False" size=""/>
+            <assign variable="idx" expression="-1"/>
+            <assign variable="trovato" expression="false"/>
+            <assign variable="i" expression="idxStart"/>
+            <while expression="i &lt; N and not(trovato)">
+                <if expression="V[i] &gt; elem">
+                    <then>
+                        <assign variable="trovato" expression="true"/>
+                        <assign variable="idx" expression="i"/>
+                    </then>
+                    <else/>
+                </if>
+                <assign variable="i" expression="i + 1"/>
+            </while>
+        </body>
+    </function>
+    <function name="ricercaParziale" type="Integer" variable="idx" flowlab-tparams="T" flowlab-class="BaiaDelSole" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="V" type="T" array="True"/>
+            <parameter name="N" type="Integer" array="False"/>
+            <parameter name="elem" type="T" array="False"/>
+            <parameter name="idxStart" type="Integer" array="False"/>
+            <parameter name="tipo" type="Integer" array="False"/>
+        </parameters>
+        <body>
+            <comment text="Funzione generica sul Tipo T di V ed elem. tipo: 0 = uguale, -1 = minore, 1 = maggiore. Chiama la funzione specifica corrispondente; con un tipo non valido restituisce -1"/>
+            <declare name="idx" type="Integer" array="False" size=""/>
+            <if expression="tipo == 0">
+                <then>
+                    <assign variable="idx" expression="ricercaParzialeEqual(V, N, elem, idxStart)"/>
+                </then>
+                <else>
+                    <if expression="tipo == -1">
+                        <then>
+                            <assign variable="idx" expression="ricercaParzialeLess(V, N, elem, idxStart)"/>
+                        </then>
+                        <else>
+                            <if expression="tipo == 1">
+                                <then>
+                                    <assign variable="idx" expression="ricercaParzialeGreater(V, N, elem, idxStart)"/>
+                                </then>
+                                <else>
+                                    <assign variable="idx" expression="-1"/>
+                                </else>
+                            </if>
+                        </else>
+                    </if>
+                </else>
+            </if>
+        </body>
+    </function>
+    <function name="inserisciElemento" type="Integer" variable="N2" flowlab-tparams="T" flowlab-class="BaiaDelSole" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="V" type="T" array="True"/>
+            <parameter name="N" type="Integer" array="False"/>
+            <parameter name="e" type="T" array="False"/>
+            <parameter name="idx" type="Integer" array="False"/>
+        </parameters>
+        <body>
+            <comment text="(già pronta) Funzione generica: V ed e hanno lo stesso Tipo Generico T (Intero, Reale, Stringa...). Inserisce e nella posizione idx del vettore V, che ha N elementi, e restituisce il nuovo numero di elementi, N + 1. Gli elementi da idx in poi si spostano di un posto verso il fondo, partendo dall'ultimo, come in inserisciElementoFast."/>
+            <declare name="N2" type="Integer" array="False" size="" flowlab-init="True"/>
+            <assign variable="N2" expression="N+1"/>
+            <declare name="i" type="Integer" array="False" size="" flowlab-init="True"/>
+            <assign variable="i" expression="N"/>
+            <comment text="Dal fondo: i parte dal primo posto libero (N) e risale fino a idx + 1; ogni elemento scende di un posto, V[i] = V[i - 1]"/>
+            <while expression="i &gt; idx">
+                <assign variable="V[i]" expression="V[i - 1]"/>
+                <assign variable="i" expression="i - 1"/>
+            </while>
+            <comment text="Il posto idx ora è libero: ci va il nuovo elemento"/>
+            <assign variable="V[idx]" expression="e"/>
+        </body>
+    </function>
+</flowgorithm>
