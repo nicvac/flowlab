@@ -21,6 +21,9 @@ const TEXTS = {
     okMsg: 'Grande lavoro, pilota! +$500',
     over: 'GAME OVER', overSub: (n) => `Missione ${n} fallita: correggila e premi Esegui`,
     failMsg: (n, hint) => `Missione ${n} fallita: il programma si ferma qui. Rico ti suggerisce: ${hint}`,
+    pauseMsg: (n, title) => `Missione ${n} · ${title}: leggi il messaggio di Rico, poi premi Continua (F5) per giocare la missione, oppure Passo (F10) per seguirla un blocco alla volta.`,
+    pauseTitle: 'IN PAUSA', pauseRead: 'Leggi il messaggio di Rico sul telefono',
+    pauseRun: ['Continua', 'F5', 'gioca la missione'], pauseStep: ['Passo', 'F10', 'un blocco alla volta'],
     overMsg: (n) => `Missioni compiute: ${n - 1} su 5. Le altre ti aspettano!`,
     garageSign: 'GARAGE DELLA CREW', scrap: 'SFASCIACARROZZE', grid: 'GRIGLIA DI PARTENZA',
     free: 'libero', route: 'TAPPE', fuel: 'BENZINA', noFuel: 'Senza benzina!', full: 'PIENO!',
@@ -54,6 +57,9 @@ const TEXTS = {
     okMsg: 'Great job, driver! +$500',
     over: 'GAME OVER', overSub: (n) => `Mission ${n} failed: fix it and press Run`,
     failMsg: (n, hint) => `Mission ${n} failed: the program stops here. Rico's hint: ${hint}`,
+    pauseMsg: (n, title) => `Mission ${n} · ${title}: read Rico's message, then press Continue (F5) to play the mission, or Step (F10) to follow it one block at a time.`,
+    pauseTitle: 'PAUSED', pauseRead: 'Read Rico\'s message on the phone',
+    pauseRun: ['Continue', 'F5', 'play the mission'], pauseStep: ['Step', 'F10', 'one block at a time'],
     overMsg: (n) => `Missions passed: ${n - 1} of 5. The others are waiting for you!`,
     garageSign: 'CREW GARAGE', scrap: 'SCRAPYARD', grid: 'STARTING GRID',
     free: 'free', route: 'STOPS', fuel: 'FUEL', noFuel: 'Out of fuel!', full: 'FULL!',
@@ -473,7 +479,7 @@ function drawCity() {
   st.el('text', { x: SC.x + 46, y: SC.y + 26, 'font-size': 14, 'font-weight': 900, fill: '#1c2833', text: T.rico });
   st.el('text', { x: SC.x + 46, y: SC.y + 40, 'font-size': 10, 'font-weight': 700, fill: '#00a65a', text: T.ricoRole + ' · online' });
   L.phone = st.el('g');
-  L.banner = st.el('g'); L.fx = st.el('g');
+  L.banner = st.el('g'); L.pause = st.el('g'); L.fx = st.el('g');
 }
 
 function palm(x, y) {
@@ -1042,6 +1048,40 @@ async function missionStart(n) {
   st.clear(L.banner);
   drawPhone();
   gsap.from(L.phone, { y: 16, opacity: 0, duration: 0.35 });
+  // the program waits here, before the first block of the mission: the student reads, then Run or Step
+  st.pause(T.pauseMsg(n, T.missions[n - 1].title));
+  pauseCard();
+}
+/* the card of the pause: what to press to go on (it goes away when the program moves again) */
+function pauseCard() {
+  st.clear(L.pause);
+  const g = st.el('g', { transform: `translate(${SCENE_W / 2} 330)`, filter: 'url(#shadowBig)' }, L.pause);
+  st.el('rect', { x: -232, y: -58, width: 464, height: 116, rx: 16, fill: '#0d1b2a', opacity: 0.9 }, g);
+  st.el('rect', { x: -232, y: -58, width: 464, height: 116, rx: 16, fill: 'none', stroke: '#ffd54f', 'stroke-width': 2, opacity: 0.8 }, g);
+  const icon = st.el('g', { transform: 'translate(-200 -34)' }, g);
+  st.el('rect', { x: -7, y: -9, width: 5, height: 18, rx: 1.5, fill: '#ffd54f' }, icon); st.el('rect', { x: 2, y: -9, width: 5, height: 18, rx: 1.5, fill: '#ffd54f' }, icon);
+  gsap.to(icon, { opacity: 0.35, duration: 0.6, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+  st.el('text', { x: -182, y: -27, 'font-family': TITLE, 'font-size': 20, fill: '#ffd54f', 'letter-spacing': 2, text: T.pauseTitle }, g);
+  st.el('text', { x: -60, y: -28, 'font-size': 12.5, 'font-weight': 800, fill: '#cfd8dc', text: T.pauseRead }, g);
+  const key = (x, [name, fkey, what], icon) => {
+    const k = st.el('g', { transform: `translate(${x} 12)` }, g);
+    st.el('rect', { x: 0, y: -18, width: 210, height: 50, rx: 10, fill: '#1c2a38', stroke: '#37474f' }, k);
+    st.el('rect', { x: 8, y: -10, width: 34, height: 34, rx: 8, fill: icon === 'run' ? '#2e7d32' : '#1565c0' }, k);
+    if (icon === 'run') st.el('path', { d: 'M20 -1 v16 l13 -8 z', fill: '#ffffff' }, k);
+    else { st.el('path', { d: 'M17 -1 v16', stroke: '#ffffff', 'stroke-width': 2.4 }, k); st.el('path', { d: 'M22 0 l11 7 l-11 7 z', fill: '#ffffff' }, k); }
+    st.el('text', { x: 52, y: 4, 'font-family': TITLE, 'font-size': 17, fill: '#ffffff', text: name }, k);
+    st.el('rect', { x: 52 + name.length * 9.5 + 6, y: -9, width: 30, height: 17, rx: 4, fill: '#37474f' }, k);
+    st.el('text', { x: 52 + name.length * 9.5 + 21, y: 4, 'text-anchor': 'middle', 'font-size': 10.5, 'font-weight': 900, fill: '#eceff1', text: fkey }, k);
+    st.el('text', { x: 52, y: 22, 'font-size': 11.5, 'font-weight': 700, fill: '#90a4ae', text: what }, k);
+  };
+  key(-218, T.pauseRun, 'run'); key(8, T.pauseStep, 'step');
+  gsap.from(g, { y: 40, opacity: 0, duration: 0.4, ease: 'back.out(1.6)' });
+}
+function hidePause() {
+  if (!L.pause || !L.pause.firstChild) return;
+  const g = L.pause.firstChild;
+  g.querySelectorAll('*').forEach((n) => gsap.killTweensOf(n));
+  gsap.to(g, { opacity: 0, y: 20, duration: 0.25, onComplete: () => g.remove() });
 }
 async function missionEnd(n, thrown) {
   if (n !== mission) return;
@@ -1171,6 +1211,7 @@ export default {
     drawAll();
   },
   async update(stage, events) {
+    hidePause();                          // the program moves again: the card of the pause goes away
     if (over) return;                     // game over: the program has been stopped (stage.fail)
     for (const e of events) {
       if (over) return;
