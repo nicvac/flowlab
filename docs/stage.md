@@ -236,8 +236,9 @@ Notes:
 | `stage.text(x)` | The text of `x` in the language of FlowLab: `x` is `{ it: '…', en: '…' }` (English if the language is missing, else the first); a plain string is returned as it is. |
 | `stage.log(...)` | Writes in the browser console (for debugging). |
 | `stage.fail(message)` | Stops the program, as an error of the execution: the message (a text or `{ it, en }`) is written in red in the console of FlowLab and the block that made the animation is marked as the error. The animation in progress can go on (e.g. the penguin falls into the water). |
+| `stage.pause(message)` | Pauses the program, as the *Pause* button (F6): *Run* or *Step* go on from there. The message (optional, a text or `{ it, en }`) is written in the console. The program stops after the animation in progress. |
 
-### Stopping the program
+### Stopping or pausing the program
 
 A scene can check the values it receives and stop the program when the algorithm does something its metaphor does not
 allow, with a message that explains it in the terms of the scene:
@@ -252,6 +253,14 @@ async update(stage, events) {
 ```
 
 `stage.fail` stops only a running program (also in step-by-step mode); it is ignored when the program is not running.
+
+To show a moment worth looking at, the scene pauses the program instead; the student goes on with *Run* or *Step*:
+
+```js
+if (e.kind === 'swap') stage.pause({ it: 'Guarda: due pinguini si sono scambiati', en: 'Look: two penguins changed places' });
+```
+
+`stage.pause` acts only while the program is running with *Run*; step by step it is ignored (the program is already paused).
 
 ## Rules for good stages
 

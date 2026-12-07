@@ -1205,6 +1205,8 @@
   "stage.cannotLoad": "Non è stato possibile caricare lo stage: controlla il file e che le librerie che usa siano raggiungibili su internet",
   "stage.errorOfTheStage": "Errore dello stage: {msg}",
   "stage.theStageStoppedTheProgram": "La scena ha fermato il programma",
+  "stage.theScenePausedTheProgram": "La scena ha messo in pausa il programma",
+  "stage.theScenePausedTheProgramMsg": "La scena ha messo in pausa il programma: {msg}",
   "stage.speedOfTheAnimations": "Velocità delle animazioni",
   "stage.waitingForTheAnimation": "Attendo la fine dell'animazione dello stage…",
   "stage.bindTheVariables": "Aggancia le variabili…",

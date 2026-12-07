@@ -2966,6 +2966,14 @@
     onError(new E.FlowError(msg || L('stage.theStageStoppedTheProgram'), { stmtId: at || null, funcId }));
     run.curId = null; decorate();
   }
+  /* Stage: the scene pauses the program (stage.pause), as the Pause button; Run or Step go on */
+  function stagePause(msg) {
+    if (run.state !== 'running') return;
+    onPauseBtn();
+    const why = msg ? L('stage.theScenePausedTheProgramMsg', { msg }) : L('stage.theScenePausedTheProgram');
+    setStatus('paused', why);
+    conWrite(why, true, 'sys');
+  }
   function stopRun() {
     if (!isRunning()) return;
     stopTimer(); runTo = null; run.fast = false;
@@ -4492,7 +4500,7 @@
       prog: () => st.prog, interp: () => run.interp, winHost, nextZ: () => ++zTop,
       area: () => $('#canvasWrap').getBoundingClientRect(),
       stages: () => st.prog.stages || null,
-      resolve: resolveStage, pickFiles: pickStageFiles, fail: stageFail,
+      resolve: resolveStage, pickFiles: pickStageFiles, fail: stageFail, pause: stagePause,
       // the text of a stage if already at hand (to show its name before loading it)
       peek: (x) => { if (stageTexts.has(x.file)) return stageTexts.get(x.file); const ex = st.stageBase && st.stageBase.startsWith('example:') ? STAGE_FILES[st.stageBase.slice(8)] : null; return ex && ex[x.file] != null ? STAGE_FILES.texts[ex[x.file]] : null; },
       // the list and the bindings are part of the program (to save); the active stage and the collapse are saved too,

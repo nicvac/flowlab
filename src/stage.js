@@ -39,6 +39,8 @@ window.FlowLabStage = (host) => {
     log(...a) { post({ type: 'log', msg: a.join(' ') }); },
     // stops the program: the message (a text, or a text for each language) is written in red in the console
     fail(msg) { post({ type: 'fail', msg: stage.text(msg) }); },
+    // pauses the program, as the Pause button (F6); the message, if any, is written in the console
+    pause(msg) { post({ type: 'pause', msg: msg == null ? '' : stage.text(msg) }); },
   };
   window.stage = stage;
   window.addEventListener('error', (e) => post({ type: 'error', msg: e.message || 'error' }));
@@ -346,6 +348,7 @@ window.FlowLabStage = (host) => {
     if (m.type === 'error') { note(m.msg === 'load' ? L('stage.cannotLoad') : L('stage.errorOfTheStage', { msg: m.msg }), 'err'); if (!cur.ready) clearTimeout(cur.loadTimer); return; }
     if (m.type === 'log') { console.log('[stage]', m.msg); return; }
     if (m.type === 'fail') { if (host.fail) host.fail(String(m.msg || '')); return; }
+    if (m.type === 'pause') { if (host.pause) host.pause(String(m.msg || '')); return; }
     if (m.type === 'ready') {
       clearTimeout(cur.loadTimer);
       cur.ready = true; cur.info = m.info;
