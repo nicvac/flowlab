@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<flowgorithm fileversion="4.2">
+    <attributes>
+        <attribute name="name" value="Stato dello smartphone in base alla temperatura"/>
+        <attribute name="authors" value="Nicola Vacca"/>
+        <attribute name="about" value="Data temperaturaC (da leggere in input), calcola e visualizza lo stato dello smartphone (Autoprotezione, Alarm, Warning, Normale)."/>
+        <attribute name="saved" value="2026-12-09 10:00:00 AM"/>
+    </attributes>
+    <function name="Main" type="None" variable="">
+        <parameters/>
+        <body>
+            <comment text="Autoprotezione sotto -20 e sopra 100 gradi; Alarm fra -20 e -10 compresi; Warning sopra -10 e fino a 0; Normale per le altre temperature. Vincolo: operatori logici e al massimo tre if annidati."/>
+            <comment text="COSTANTI"/>
+            <declare name="TEMP_MIN" type="Integer" array="False" size="" flowlab-const="True"/>
+            <assign variable="TEMP_MIN" expression="-20"/>
+            <declare name="TEMP_MAX" type="Integer" array="False" size="" flowlab-const="True"/>
+            <assign variable="TEMP_MAX" expression="100"/>
+            <declare name="S_Alarm" type="Integer" array="False" size="" flowlab-const="True"/>
+            <assign variable="S_Alarm" expression="-10"/>
+            <declare name="S_Warning" type="Integer" array="False" size="" flowlab-const="True"/>
+            <assign variable="S_Warning" expression="0"/>
+            <comment text="INPUT"/>
+            <declare name="temperaturaC" type="Real" array="False" size=""/>
+            <comment text="OUTPUT"/>
+            <declare name="stato" type="String" array="False" size=""/>
+            <output expression="&quot;Temperatura (gradi C): &quot;" newline="True"/>
+            <input variable="temperaturaC"/>
+            <if expression="temperaturaC &lt; TEMP_MIN or temperaturaC &gt; TEMP_MAX">
+                <then>
+                    <assign variable="stato" expression="&quot;Autoprotezione&quot;"/>
+                </then>
+                <else>
+                    <if expression="temperaturaC &lt;= S_Alarm">
+                        <then>
+                            <assign variable="stato" expression="&quot;Alarm&quot;"/>
+                        </then>
+                        <else>
+                            <if expression="temperaturaC &lt;= S_Warning">
+                                <then>
+                                    <assign variable="stato" expression="&quot;Warning&quot;"/>
+                                </then>
+                                <else>
+                                    <assign variable="stato" expression="&quot;Normale&quot;"/>
+                                </else>
+                            </if>
+                        </else>
+                    </if>
+                </else>
+            </if>
+            <output expression="&quot;Stato dello smartphone: &quot; &amp; stato" newline="True"/>
+        </body>
+    </function>
+</flowgorithm>
