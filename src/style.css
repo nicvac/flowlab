@@ -74,12 +74,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
   padding-block: 7px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
   background: var(--panel); border-bottom: 1px solid var(--line);
 }
-.brand { display: flex; align-items: center; gap: 9px; margin-right: 6px; min-width: 0; }
+.brand { display: flex; align-items: center; gap: 8px; margin-right: 2px; min-width: 0; flex: none; }
 .brand svg { width: 28px; height: 28px; flex: none; }
 .brand .bt { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
 .brand b { font-size: 15px; letter-spacing: 0.01em; }
-.brand button { all: unset; cursor: pointer; font-size: 12px; color: var(--muted); max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brand .bt { width: max-content; }
+/* the title of the program is as wide as "FlowLab": the rest is cut with "…" (the whole title in the tooltip) */
+.brand button { all: unset; cursor: pointer; font-size: 12px; color: var(--muted); width: 0; min-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .brand button:hover { color: var(--accent); }
+/* Import module, Examples, Guide, Theme: under "…" when the bar would go on two lines */
+#moreBtn { display: none; }
+.bar.compact .xtra { display: none; }
+.bar.compact #moreBtn { display: inline-flex; }
 .sep { width: 1px; align-self: stretch; background: var(--line); margin: 2px 4px; }
 .grow { flex: 1; }
 .tb { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 7px; border: 1px solid transparent; background: transparent; cursor: pointer; white-space: nowrap; }
@@ -443,6 +449,9 @@ table.vars .avlink:hover, table.vars .avlink:focus-visible { color: var(--ink); 
 /* «Install FlowLab as an app» item: highlighted compared to the others */
 .ctxmenu button.install { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
 .ctxmenu button.install:hover, .ctxmenu button.install:focus-visible { background: var(--accent); filter: brightness(1.12); }
+.ctxmenu .mlab { display: inline-flex; align-items: center; gap: 9px; }
+.ctxmenu .mico { display: inline-flex; flex: none; }
+.ctxmenu .mico svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ctxmenu kbd { font: 11px var(--font-mono); color: var(--faint); }
 .ctxmenu hr { border: 0; border-top: 1px solid var(--line-soft); margin: 4px 0; }
 .ctxmenu.examples { min-width: 290px; }
@@ -553,7 +562,6 @@ body.filedrag #canvasWrap { outline: 3px dashed var(--accent); outline-offset: -
   .hint-add { display: none; }
   .tb .lbl { display: none; }
   .tb.run .lbl { display: inline; }
-  .brand button { max-width: 130px; }
 }
 @media (max-width: 520px) {
   .funcbox label { display: none; }
@@ -765,14 +773,13 @@ details.modtopic > .modbar { padding: 6px 10px; }
 .uml .umod { cursor: grab; }
 body.udragging .uml .umod { cursor: grabbing; }
 .modtopicbody > .modrow + .modrow { margin-top: 0; }
-/* 1280 px screens: the bar stays on one line */
-@media (max-width: 1340px) {
+/* screens up to 1480 px: the bar stays on one line */
+@media (max-width: 1480px) {
   .bar { gap: 2px; }
   .sep { margin: 2px 2px; }
   select.fsel { max-width: 130px; }
   .speed input { width: 64px; }
   .speed output { min-width: 54px; }
-  .brand button { max-width: 120px; }
   .tb { padding: 0 8px; }
   .tb.icon { padding: 0 6px; }
 }

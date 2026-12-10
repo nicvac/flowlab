@@ -391,6 +391,8 @@
     $('#undoBtn').disabled = !st.undo.length;
     $('#redoBtn').disabled = !st.redo.length;
     $('#progName').textContent = st.prog.attrs.name || L('ui.untitledProgram');
+    $('#progName').title = `${st.prog.attrs.name || L('ui.untitledProgram')} · ${L('ui.programProperties2')}`;
+    fitBar();
     clearTimeout(codeTimer); codeTimer = setTimeout(() => { renderCode(); autosave(); }, 120);
     scheduleSync();
   }
@@ -4388,9 +4390,47 @@
     for (const it of items) {
       if (it === '-') { box.append(h('hr')); continue; }
       if (it.hidden) continue;
-      box.append(h('button', { type: 'button', class: it.cls || '', onclick: () => { closePop(); it.do(); } }, h('span', null, it.label), it.key ? h('kbd', null, it.key) : null));
+      box.append(h('button', { type: 'button', class: it.cls || '', onclick: () => { closePop(); it.do(); } }, h('span', { class: it.icon ? 'mlab' : null }, it.icon ? h('span', { class: 'mico', 'aria-hidden': 'true', html: it.icon }) : null, it.label), it.key ? h('kbd', null, it.key) : null));
     }
     openPop(r.left, r.bottom + 4, box);
+  }
+  function toggleTheme() {
+    const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    const nx = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = nx; store.set('theme', nx);
+  }
+  /* the bar on one line: Import module, Examples, Guide and Theme go under "…" when they would make it go on two
+     lines; if even "…" does not fit, they stay expanded (on the second line) */
+  let fitting = false;
+  function fitBar() {
+    const bar = $('.bar');
+    if (!bar || fitting) return;
+    fitting = true;
+    const fits = () => {
+      if (bar.scrollWidth > bar.clientWidth + 1) return false;
+      const kids = [...bar.children].filter((c) => c.offsetParent !== null && c.getBoundingClientRect().width > 0);
+      if (!kids.length) return true;
+      const first = kids[0].getBoundingClientRect();
+      return kids.every((c) => c.getBoundingClientRect().top < first.bottom - 2);
+    };
+    bar.classList.remove('compact');
+    // narrow screens: the bar scrolls sideways instead of going on two lines, "…" shortens it
+    if (getComputedStyle(bar).flexWrap === 'nowrap') { if (bar.scrollWidth > bar.clientWidth + 1) bar.classList.add('compact'); fitting = false; return; }
+    if (!fits()) {
+      bar.classList.add('compact');
+      if (!fits()) bar.classList.remove('compact');
+    }
+    fitting = false;
+  }
+  function moreMenu(btn) {
+    // the same icons as in the bar
+    const ico = (id) => $('#' + id + ' svg').outerHTML;
+    menu(btn, [
+      { label: L('ui.importAModule'), key: 'Ctrl+I', do: moduleDialog, icon: ico('modBtn') },
+      { label: L('ui.examplePrograms'), do: () => examplesMenu(btn), icon: ico('exBtn') },
+      { label: L('ui.quickGuide'), key: 'F1', do: helpDialog, icon: ico('helpBtn') },
+      { label: L('page.changeTheme'), do: toggleTheme, icon: ico('themeBtn') },
+    ]);
   }
   function fileMenu(btn) {
     menu(btn, [
@@ -4926,11 +4966,12 @@
     // theme
     const theme = store.get('theme', null);
     if (theme) document.documentElement.dataset.theme = theme;
-    $('#themeBtn').addEventListener('click', () => {
-      const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-      const nx = cur === 'dark' ? 'light' : 'dark';
-      document.documentElement.dataset.theme = nx; store.set('theme', nx);
-    });
+    $('#speed').addEventListener('input', () => fitBar());
+    $('#themeBtn').addEventListener('click', toggleTheme);
+    $('#moreBtn').addEventListener('click', (e) => moreMenu(e.currentTarget));
+    if (window.ResizeObserver) new ResizeObserver(() => fitBar()).observe($('.bar'));
+    window.addEventListener('resize', () => fitBar());
+    fitBar();
     window.addEventListener('beforeunload', (e) => { if (st.dirty && window.self === window.top) { e.preventDefault(); e.returnValue = ''; } });
   }
 
