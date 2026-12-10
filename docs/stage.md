@@ -237,6 +237,10 @@ Notes:
 | `stage.log(...)` | Writes in the browser console (for debugging). |
 | `stage.fail(message)` | Stops the program, as an error of the execution: the message (a text or `{ it, en }`) is written in red in the console of FlowLab and the block that made the animation is marked as the error. The animation in progress can go on (e.g. the penguin falls into the water). |
 | `stage.pause(message)` | Pauses the program, as the *Pause* button (F6): *Run* or *Step* go on from there. The message (optional, a text or `{ it, en }`) is written in the console. The program stops after the animation in progress. |
+| `stage.run()` | As the *Run* button (*Continue* when paused). |
+| `stage.step()` | As the *Step* button. |
+| `stage.stepOver()` | As the *Step over* button. |
+| `stage.stepOut()` | As the *Step out* button. |
 
 ### Stopping or pausing the program
 
@@ -261,6 +265,29 @@ if (e.kind === 'swap') stage.pause({ it: 'Guarda: due pinguini si sono scambiati
 ```
 
 `stage.pause` acts only while the program is running with *Run*; step by step it is ignored (the program is already paused).
+
+### Driving the program
+
+The scene can also drive the program as the buttons of the bar, e.g. a click on a character takes a step:
+
+```js
+setup(stage) {
+  const btn = stage.el('circle', { cx: 40, cy: 40, r: 18, fill: '#2b7a8c', cursor: 'pointer' });
+  btn.addEventListener('click', () => stage.step());
+},
+```
+
+or it stops on a moment worth looking at and goes on by itself after an animation (`stage.pause()`, then
+`stage.stepOver()` or `stage.run()`).
+
+| Program | `run()` | `step()`, `stepOver()`, `stepOut()` |
+|---|---|---|
+| not started yet, finished or stopped | starts it (again) | starts it (again) step by step |
+| running with *Run* | nothing | pauses it and takes the step |
+| paused | continues | takes the step |
+| waiting for an input | nothing | nothing |
+
+The command acts after the animation in progress: the scene can ask it from `update`.
 
 ## Rules for good stages
 

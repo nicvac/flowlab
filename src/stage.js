@@ -41,6 +41,11 @@ window.FlowLabStage = (host) => {
     fail(msg) { post({ type: 'fail', msg: stage.text(msg) }); },
     // pauses the program, as the Pause button (F6); the message, if any, is written in the console
     pause(msg) { post({ type: 'pause', msg: msg == null ? '' : stage.text(msg) }); },
+    // the commands of the bar: Run (or Continue), Step, Step over, Step out; they act after the animation in progress
+    run() { post({ type: 'ctl', cmd: 'run' }); },
+    step() { post({ type: 'ctl', cmd: 'step' }); },
+    stepOver() { post({ type: 'ctl', cmd: 'over' }); },
+    stepOut() { post({ type: 'ctl', cmd: 'out' }); },
   };
   window.stage = stage;
   window.addEventListener('error', (e) => post({ type: 'error', msg: e.message || 'error' }));
@@ -349,6 +354,7 @@ window.FlowLabStage = (host) => {
     if (m.type === 'log') { console.log('[stage]', m.msg); return; }
     if (m.type === 'fail') { if (host.fail) host.fail(String(m.msg || '')); return; }
     if (m.type === 'pause') { if (host.pause) host.pause(String(m.msg || '')); return; }
+    if (m.type === 'ctl') { if (host.control && ['run', 'step', 'over', 'out'].includes(m.cmd)) host.control(m.cmd); return; }
     if (m.type === 'ready') {
       clearTimeout(cur.loadTimer);
       cur.ready = true; cur.info = m.info;

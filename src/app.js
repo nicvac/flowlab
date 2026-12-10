@@ -2976,6 +2976,25 @@
     setStatus('paused', why);
     conWrite(why, true, 'sys');
   }
+  /* Stage: the scene drives the program as the buttons Run (Continue), Step, Step over, Step out.
+     Not started yet, finished or stopped: Run starts it (again), the steps start it step by step; while it runs with
+     Run, a step pauses it and takes the step; while it waits for an input: ignored. The command acts after the
+     animation in progress (the scene usually asks it from its update) */
+  function stageControl(cmd) {
+    const st0 = run.state;
+    if (st0 === 'input') return;
+    const act = { run: onRunBtn, step: onStepBtn, over: onOverBtn, out: onOutBtn }[cmd];
+    if (st0 === 'idle' || st0 === 'done') { act(); return; }
+    if (st0 === 'running') {
+      if (cmd === 'run') return;
+      onPauseBtn();
+    }
+    const go = () => { if (run.state === 'paused') act(); };
+    if (run.stageWait) {
+      const prev = run.stageNext ? run.stageNext.fn : null;
+      afterStage(() => { if (prev) prev(); go(); });
+    } else go();
+  }
   function stopRun() {
     if (!isRunning()) return;
     stopTimer(); runTo = null; run.fast = false;
@@ -4540,7 +4559,7 @@
       prog: () => st.prog, interp: () => run.interp, winHost, nextZ: () => ++zTop,
       area: () => $('#canvasWrap').getBoundingClientRect(),
       stages: () => st.prog.stages || null,
-      resolve: resolveStage, pickFiles: pickStageFiles, fail: stageFail, pause: stagePause,
+      resolve: resolveStage, pickFiles: pickStageFiles, fail: stageFail, pause: stagePause, control: stageControl,
       // the text of a stage if already at hand (to show its name before loading it)
       peek: (x) => { if (stageTexts.has(x.file)) return stageTexts.get(x.file); const ex = st.stageBase && st.stageBase.startsWith('example:') ? STAGE_FILES[st.stageBase.slice(8)] : null; return ex && ex[x.file] != null ? STAGE_FILES.texts[ex[x.file]] : null; },
       // the list and the bindings are part of the program (to save); the active stage and the collapse are saved too,
