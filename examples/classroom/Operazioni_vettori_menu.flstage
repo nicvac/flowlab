@@ -1,0 +1,1808 @@
+// FlowLab Stage — «Operazioni sui vettori»: una sola scena per le quattro funzioni del programma. Quando parte una
+// di loro (inserisciElemento, inserisciElementoFast, eliminaElemento, eliminaElementoFast) la scena mostra la sua parte:
+// i vettori V (e W) in verticale come alla lavagna, con le frecce degli indici e i valori che si spostano.
+// Ogni parte è scritta come uno stage a sé, dentro una funzione: ha le sue variabili e non tocca quelle delle altre.
+// Le variabili di ogni funzione hanno un prefisso: ins_ (inserisciElemento), insFast_, del_ (eliminaElemento), delFast_.
+export const bindings = {"ins_V":"inserisciElemento.V","ins_W":"inserisciElemento.W","ins_i":"inserisciElemento.i","ins_idx":"inserisciElemento.idx","ins_N":"inserisciElemento.N","ins_N2":"inserisciElemento.N2","ins_e":"inserisciElemento.e","insFast_V":"inserisciElementoFast.V","insFast_i":"inserisciElementoFast.i","insFast_idx":"inserisciElementoFast.idx","insFast_N":"inserisciElementoFast.N","insFast_N2":"inserisciElementoFast.N2","insFast_e":"inserisciElementoFast.e","del_V":"eliminaElemento.V","del_W":"eliminaElemento.W","del_i":"eliminaElemento.i","del_idx":"eliminaElemento.idx","del_N":"eliminaElemento.N","del_N2":"eliminaElemento.N2","delFast_V":"eliminaElementoFast.V","delFast_i":"eliminaElementoFast.i","delFast_idx":"eliminaElementoFast.idx","delFast_N":"eliminaElementoFast.N","delFast_N2":"eliminaElementoFast.N2"};
+
+import { gsap } from 'https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js';
+
+/* ================================================================================================================ */
+// Parte «Inserimento in un vettore»: i vettori V e W disegnati in verticale, come alla lavagna. Si vede
+// inserisciElemento lavorare passo per passo: la copia degli elementi prima di idx (W[i] = V[i]), il nuovo elemento in
+// W[idx], lo slittamento degli altri (W[i + 1] = V[i]) e la ricopiatura di W in V. Le frecce i e i + 1 seguono il ciclo.
+function partInserisci() {
+  /* the texts in the language of FlowLab (stage.lang): Italian and English; any other language takes English */
+  const TEXTS = {
+    it: {
+      title: 'inserisciElemento(V, N, e, idx)',
+      wait: 'In attesa della chiamata a inserisciElemento…',
+      noW: 'W non è ancora dichiarato',
+      cells: (n) => `(${n} celle)`,
+      vars: 'Variabili',
+      legendOver: ['cella sovrallocata', '(non ancora in uso)'],
+      legendIdx: ['W[idx]: il posto', 'del nuovo elemento'],
+      phases: {
+        start: ['N2 = N + 1', 'W avrà un posto in più degli N elementi di V'],
+        copy1: ['W[i] = V[i]', '1) Copio in W gli elementi che stanno prima di idx'],
+        new: ['W[idx] = e', '2) Metto il nuovo elemento e nel posto idx'],
+        shift: ['W[i + 1] = V[i]', '3) Gli elementi da idx in poi slittano di una posizione'],
+        back: ['V[i] = W[i]', '4) Ricopio W in V: ora V ha N + 1 elementi in uso'],
+        done: ['✓ fine', 'e è stato inserito in posizione idx: V ha un elemento in più'],
+      },
+    },
+    en: {
+      title: 'inserisciElemento(V, N, e, idx)',
+      wait: 'Waiting for a call to inserisciElemento…',
+      noW: 'W is not declared yet',
+      cells: (n) => `(${n} cells)`,
+      vars: 'Variables',
+      legendOver: ['over-allocated cell', '(not in use yet)'],
+      legendIdx: ['W[idx]: the place', 'of the new element'],
+      phases: {
+        start: ['N2 = N + 1', 'W will have one place more than the N elements of V'],
+        copy1: ['W[i] = V[i]', '1) Copy into W the elements before idx'],
+        new: ['W[idx] = e', '2) Put the new element e in place idx'],
+        shift: ['W[i + 1] = V[i]', '3) The elements from idx on move down one place'],
+        back: ['V[i] = W[i]', '4) Copy W back into V: now V has N + 1 elements in use'],
+        done: ['✓ done', 'e was inserted at position idx: V has one more element'],
+      },
+    },
+  };
+  let T = TEXTS.en;
+  let st; // the stage, kept by setup
+
+  /* --------------------------- the look: a drawing on a white board --------------------------- */
+  const FONT = '"Patrick Hand", "Comic Sans MS", "Segoe Print", cursive';
+  const INK = '#222222', MUTED = '#8a8a8a';
+  const C_I = '#1565c0';     // i: blue
+  const C_I1 = '#e65100';    // i + 1: orange
+  const C_IDX = '#2e7d32', C_IDX_BG = '#e3f3e4'; // idx: green
+  const C_E = '#7b1fa2';     // the new element e: purple
+  const C_RED = '#c62828';   // over-allocated cells
+
+  /* where things are */
+  const V_X = 150, W_X = 430, CW = 80;  // the two columns of cells (left edge, width)
+  const TOP = 86, BOTTOM = 440;         // the rows of the cells
+  const PX = 652;                       // the panel of the variables
+
+  /* ------------------------------------ the state ------------------------------------ */
+  const S = { V: null, W: null, i: null, idx: null, N: null, N2: null, e: null }; // the values as the stage knows them
+  let phase = 'start';   // start | copy1 | new | shift | back | done : the part of inserisciElemento that is running
+  let ended = false;     // the function has returned
+  let nUsed = null;      // cells of V in use (null: take N)
+  let lastWrite = null;  // the last cell written ('W3', 'V5'): to see copies that did not change the value
+  let L = { h: 30, fs: 18, fi: 12 };    // the size of the rows
+  let cells = { V: [], W: [] };
+  let P = { V: null, W: null };         // the two pointers
+  let PY = { e: 120 };                  // where the line of e is, in the panel
+  let prevPanel = {}, prevCode = null;
+  let colV, colW, ptrs, dyn, fx;        // the layers
+
+  const copyOf = (v) => (Array.isArray(v) ? v.slice() : v);
+  const fmt = (v) => (v == null ? '' : String(v));
+  const usedV = () => (nUsed != null ? nUsed : S.N != null ? S.N : S.V ? S.V.length : 0);
+  const yc = (k) => TOP + (k + 0.5) * L.h;              // the middle of row k
+  const center = (name, k) => [(name === 'V' ? V_X : W_X) + CW / 2, yc(k)];
+  const edge = (name, k) => (name === 'V' ? [V_X + CW + 36, yc(k)] : [W_X - 62, yc(k)]); // where the copy arrows start and end
+  const phaseColor = (p) => ({ copy1: C_I, new: C_E, shift: C_I1, back: C_I, done: C_IDX }[p] || INK);
+
+  function layout() {
+    const nV = S.V ? S.V.length : 0, nW = S.W ? S.W.length : 0;
+    const rows = Math.max(6, nV, nW + 1, (S.N || 0) + 2);
+    const h = Math.min(36, (BOTTOM - TOP) / rows);
+    L = { rows, h, fs: Math.max(10, Math.min(19, h * 0.6)), fi: Math.max(9, Math.min(14, h * 0.42)) };
+  }
+
+  /* ------------------------------------ static drawing ------------------------------------ */
+  function drawBoard() {
+    st.clear();
+    const css = st.el('style');
+    css.textContent = '@import url("https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap"); text { font-family: ' + FONT + '; }';
+    const defs = st.el('defs');
+    // a little wobble on the lines, as if drawn by hand
+    const f = st.el('filter', { id: 'rough', x: '-5%', y: '-5%', width: '110%', height: '110%' }, defs);
+    st.el('feTurbulence', { type: 'fractalNoise', baseFrequency: 0.035, numOctaves: 2, seed: 7, result: 'n' }, f);
+    st.el('feDisplacementMap', { in: 'SourceGraphic', in2: 'n', scale: 2.2 }, f);
+    // the light red hatching of the over-allocated cells
+    const hp = st.el('pattern', { id: 'hatch', width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
+    st.el('rect', { width: 8, height: 8, fill: '#fff7f7' }, hp);
+    st.el('line', { x1: 0, y1: 0, x2: 0, y2: 8, stroke: C_RED, 'stroke-width': 1.3, opacity: 0.35 }, hp);
+
+    st.el('rect', { x: 0, y: 0, width: 800, height: 450, fill: '#ffffff' });
+    st.el('text', { x: 18, y: 30, 'font-size': 23, fill: INK, text: T.title });
+    st.el('line', { x1: 18, y1: 37, x2: 318, y2: 37, stroke: INK, 'stroke-width': 1.5, filter: 'url(#rough)' });
+
+    // the panel of the variables, with the legend at the bottom
+    st.el('rect', { x: PX - 10, y: 80, width: 152, height: 360, rx: 8, fill: 'none', stroke: '#b5b5b5', 'stroke-width': 1.5, filter: 'url(#rough)' });
+    st.el('text', { x: PX + 2, y: 102, 'font-size': 17, fill: MUTED, text: T.vars });
+    const lg = st.el('g', { 'font-size': 13 });
+    st.el('rect', { x: PX, y: 312, width: 20, height: 16, fill: 'url(#hatch)', stroke: C_RED, 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }, lg);
+    st.el('text', { x: PX + 27, y: 319, fill: C_RED, text: T.legendOver[0] }, lg);
+    st.el('text', { x: PX + 27, y: 333, fill: C_RED, text: T.legendOver[1] }, lg);
+    st.el('rect', { x: PX, y: 348, width: 20, height: 16, fill: C_IDX_BG, stroke: C_IDX, 'stroke-width': 2.2 }, lg);
+    st.el('text', { x: PX + 27, y: 355, fill: C_IDX, text: T.legendIdx[0] }, lg);
+    st.el('text', { x: PX + 27, y: 369, fill: C_IDX, text: T.legendIdx[1] }, lg);
+    for (const [y, color, label] of [[392, C_I, 'i'], [414, C_I1, 'i + 1']]) {
+      st.el('line', { x1: PX, y1: y, x2: PX + 20, y2: y, stroke: color, 'stroke-width': 2.4, 'stroke-linecap': 'round' }, lg);
+      st.el('polyline', { points: `${PX + 13},${y - 5} ${PX + 20},${y} ${PX + 13},${y + 5}`, fill: 'none', stroke: color, 'stroke-width': 2.4, 'stroke-linecap': 'round' }, lg);
+      st.el('text', { x: PX + 27, y: y + 5, fill: color, 'font-size': 15, text: label }, lg);
+    }
+
+    colV = st.el('g'); colW = st.el('g'); dyn = st.el('g'); ptrs = st.el('g'); fx = st.el('g');
+  }
+
+  /* ------------------------------------ the cells ------------------------------------ */
+  function makeCell(parent, x, k, v) {
+    const g = st.el('g', {}, parent), y = TOP + k * L.h;
+    const back = st.el('rect', { x, y, width: CW, height: L.h, fill: '#ffffff' }, g);
+    const box = st.el('rect', { x, y, width: CW, height: L.h, fill: 'none', 'stroke-linejoin': 'round', filter: 'url(#rough)' }, g);
+    const txt = st.el('text', { x: x + CW / 2, y: yc(k), 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': L.fs, text: fmt(v) }, g);
+    return { g, back, box, txt, x, y, k };
+  }
+  /* normal: black; over: red, dashed and hatched (a place of V not in use); idx: green (the place of the new element in W) */
+  function styleCell(c, kind) {
+    c.kind = kind;
+    c.back.setAttribute('fill', kind === 'over' ? 'url(#hatch)' : kind === 'idx' ? C_IDX_BG : '#ffffff');
+    c.box.setAttribute('stroke', kind === 'over' ? C_RED : kind === 'idx' ? C_IDX : INK);
+    c.box.setAttribute('stroke-width', kind === 'idx' ? 3 : kind === 'over' ? 1.8 : 2);
+    if (kind === 'over') c.box.setAttribute('stroke-dasharray', '6 4'); else c.box.removeAttribute('stroke-dasharray');
+    c.txt.setAttribute('fill', kind === 'over' ? C_RED : INK);
+  }
+
+  function drawColumn(name) {
+    const layer = name === 'V' ? colV : colW, arr = S[name], x0 = name === 'V' ? V_X : W_X;
+    st.clear(layer); gsap.set(layer, { opacity: 1 });
+    cells[name] = [];
+    if (!arr) {
+      if (name === 'V') st.el('text', { x: 300, y: 250, 'text-anchor': 'middle', 'font-size': 20, fill: MUTED, text: T.wait }, layer);
+      else if (S.V && !ended) st.el('text', { x: x0 + CW / 2, y: TOP + 30, 'text-anchor': 'middle', 'font-size': 15, fill: MUTED, text: T.noW }, layer);
+      return;
+    }
+    const used = usedV();
+    arr.forEach((v, k) => {
+      const c = makeCell(layer, x0, k, v);
+      styleCell(c, name === 'V' ? (k >= used ? 'over' : 'normal') : k === S.idx ? 'idx' : 'normal');
+      cells[name].push(c);
+      // the index of the cell: on the right of V, on the left of W (they face each other)
+      st.el('text', {
+        x: name === 'V' ? x0 + CW + 8 : x0 - 8, y: yc(k), 'text-anchor': name === 'V' ? 'start' : 'end', 'dominant-baseline': 'central',
+        'font-size': L.fi, fill: name === 'V' && k >= used ? C_RED : MUTED, text: `[${k}]`,
+      }, layer);
+    });
+    // the green and red cells on top, so their borders are not covered by the neighbours
+    cells[name].filter((c) => c.kind !== 'normal').forEach((c) => layer.appendChild(c.g));
+    if (name === 'W' && S.idx != null && S.idx >= 0 && S.idx < arr.length) {
+      st.el('text', { x: x0 - 36, y: yc(S.idx), 'text-anchor': 'end', 'dominant-baseline': 'central', 'font-size': Math.max(12, L.fi + 2), 'font-weight': 700, fill: C_IDX, text: 'idx' }, layer);
+    }
+  }
+
+  /* ------------------------------------ the pointers i and i + 1 ------------------------------------ */
+  function pointer(side) {
+    const g = st.el('g', {}, ptrs), stroke = st.el('g', { filter: 'url(#rough)' }, g);
+    const left = side === 'left';
+    const x1 = left ? V_X - 46 : W_X + CW + 48, x2 = left ? V_X - 6 : W_X + CW + 6, d = left ? -1 : 1;
+    const line = st.el('line', { x1, y1: 0, x2, y2: 0, 'stroke-width': 2.6, 'stroke-linecap': 'round' }, stroke);
+    const head = st.el('polyline', { points: `${x2 + d * 10},-6 ${x2},0 ${x2 + d * 10},6`, fill: 'none', 'stroke-width': 2.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, stroke);
+    const txt = st.el('text', { x: left ? V_X - 52 : W_X + CW + 54, y: 0, 'text-anchor': left ? 'end' : 'start', 'dominant-baseline': 'central', 'font-size': 19, 'font-weight': 700 }, g);
+    return { g, line, head, txt };
+  }
+  function paint(p, color) { p.line.setAttribute('stroke', color); p.head.setAttribute('stroke', color); p.txt.setAttribute('fill', color); }
+
+  function drawPointers() {
+    st.clear(ptrs); gsap.set(ptrs, { opacity: 1 });
+    P = { V: null, W: null };
+    if (S.i == null) return;
+    if (S.V) P.V = pointer('left');
+    if (S.W && phase !== 'done') P.W = pointer('right');
+    placePointers(false);
+  }
+  /* V is pointed by i; W by i (copy of the first part, copy back) or by i + 1 (while the elements move down) */
+  function placePointers(animate) {
+    const needV = !!S.V && S.i != null, needW = !!S.W && S.i != null && phase !== 'done';
+    if (needV !== !!P.V || needW !== !!P.W) { drawPointers(); return Promise.resolve(); }
+    const moves = [];
+    if (P.V) moves.push([P.V, S.i, `i = ${S.i}`, C_I]);
+    if (P.W) {
+      const plus = phase === 'shift';
+      moves.push([P.W, plus ? S.i + 1 : S.i, plus ? `i + 1 = ${S.i + 1}` : `i = ${S.i}`, plus ? C_I1 : C_I]);
+    }
+    return Promise.all(moves.map(([p, row, label, color]) => {
+      p.txt.textContent = label; paint(p, color);
+      const y = Math.min(yc(row), 446);
+      if (!animate) { gsap.set(p.g, { y }); return null; }
+      return gsap.to(p.g, { y, duration: 0.45, ease: 'power2.inOut' });
+    }));
+  }
+
+  /* ------------------------------ headers, instruction, panel ------------------------------ */
+  function drawDyn() {
+    st.clear(dyn);
+    for (const name of ['V', 'W']) {
+      if (!S[name]) continue;
+      const x = (name === 'V' ? V_X : W_X) + CW / 2;
+      st.el('text', { x: x - 6, y: 72, 'text-anchor': 'end', 'font-size': 26, 'font-weight': 700, fill: INK, 'dominant-baseline': 'central', text: name }, dyn);
+      st.el('text', { x: x + 2, y: 74, 'text-anchor': 'start', 'font-size': 14, fill: MUTED, 'dominant-baseline': 'central', text: T.cells(S[name].length) }, dyn);
+    }
+    // the instruction that is working now, in a box, and what it is for
+    const [code, desc] = !S.V && !ended ? ['', T.wait] : T.phases[ended ? 'done' : phase];
+    const color = phaseColor(ended ? 'done' : phase);
+    if (code) {
+      const box = st.el('rect', { x: 345, y: 10, width: 160, height: 32, rx: 6, fill: '#ffffff', stroke: color, 'stroke-width': 2, filter: 'url(#rough)' }, dyn);
+      const t = st.el('text', { x: 357, y: 27, 'font-size': 22, fill: color, 'dominant-baseline': 'central', 'font-weight': 700, text: code }, dyn);
+      const fit = () => { try { box.setAttribute('width', t.getComputedTextLength() + 24); } catch (_) { /* not drawn yet */ } };
+      fit(); if (document.fonts) document.fonts.ready.then(fit);
+      if (prevCode !== null && prevCode !== code) gsap.fromTo([box, t], { opacity: 0.2 }, { opacity: 1, duration: 0.35 });
+    }
+    prevCode = code;
+    st.el('text', { x: 18, y: 56, 'font-size': 15, fill: MUTED, text: S.V || ended ? desc : '' }, dyn);
+
+    // the variables, each with its colour; a value that changed jumps a little
+    const rows = [['N', S.N, INK], ['N2', S.N2, INK], ['e', S.e, C_E], ['idx', S.idx, C_IDX], ['i', S.i, C_I]];
+    if (phase === 'shift' && S.i != null) rows.push(['i + 1', S.i + 1, C_I1]);
+    rows.forEach(([name, v, color], n) => {
+      const y = 132 + n * 28;
+      if (name === 'e') PY.e = y;
+      const t = st.el('text', { x: PX + 4, y, 'font-size': 20, 'dominant-baseline': 'central' }, dyn);
+      st.el('tspan', { fill: color, 'font-weight': 700, text: name }, t);
+      st.el('tspan', { fill: INK, text: ` = ${v == null ? '–' : v}` }, t);
+      if (prevPanel[name] !== undefined && prevPanel[name] !== v) gsap.fromTo(t, { scale: 1.3, transformOrigin: '0% 50%' }, { scale: 1, duration: 0.35, ease: 'back.out(2)' });
+    });
+    prevPanel = Object.fromEntries(rows.map(([name, v]) => [name, v]));
+    if (!rows.some(([name]) => name === 'i + 1')) delete prevPanel['i + 1'];
+  }
+
+  function drawAll() { layout(); drawColumn('V'); drawColumn('W'); drawPointers(); drawDyn(); st.clear(fx); }
+
+  /* ------------------------------------ the animations ------------------------------------ */
+  const bendOf = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 16 - Math.abs(q[1] - p[1]) * 0.1];
+
+  /* an arrow is drawn from a1 to a2, then the value flies from g1 to g2 along the same kind of curve */
+  async function fly(a1, a2, g1, g2, value, color) {
+    const c = bendOf(a1, a2);
+    const arrow = st.el('g', { filter: 'url(#rough)' }, fx);
+    const path = st.el('path', { d: `M${a1[0]} ${a1[1]} Q${c[0]} ${c[1]} ${a2[0]} ${a2[1]}`, fill: 'none', stroke: color, 'stroke-width': 2.2, 'stroke-linecap': 'round' }, arrow);
+    const len = path.getTotalLength();
+    const tip = path.getPointAtLength(len), tail = path.getPointAtLength(Math.max(0, len - 10));
+    const ang = Math.atan2(tip.y - tail.y, tip.x - tail.x);
+    const wing = (a) => `${tip.x - 11 * Math.cos(ang + a)},${tip.y - 11 * Math.sin(ang + a)}`;
+    const head = st.el('polyline', { points: `${wing(0.5)} ${tip.x},${tip.y} ${wing(-0.5)}`, fill: 'none', stroke: color, 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0 }, arrow);
+    path.style.strokeDasharray = len; path.style.strokeDashoffset = len;
+    await gsap.to(path, { strokeDashoffset: 0, duration: 0.35, ease: 'power1.inOut' });
+    head.setAttribute('opacity', 1);
+    const gc = bendOf(g1, g2), o = { t: 0 };
+    const ghost = st.el('text', { x: g1[0], y: g1[1], 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': L.fs + 4, 'font-weight': 700, fill: color, text: fmt(value) }, fx);
+    await gsap.to(o, {
+      t: 1, duration: 0.55, ease: 'power1.inOut',
+      onUpdate: () => {
+        const t = o.t, u = 1 - t;
+        ghost.setAttribute('x', u * u * g1[0] + 2 * u * t * gc[0] + t * t * g2[0]);
+        ghost.setAttribute('y', u * u * g1[1] + 2 * u * t * gc[1] + t * t * g2[1]);
+      },
+    });
+    ghost.remove();
+    gsap.to(arrow, { opacity: 0, duration: 0.35, onComplete: () => arrow.remove() });
+  }
+
+  /* the value lands in the cell: it is written, it jumps, the cell flashes; a cell of V beyond N comes into use */
+  async function land(name, k, v, color) {
+    if (S[name]) S[name][k] = v;
+    const c = cells[name][k];
+    if (!c) return;
+    c.txt.textContent = fmt(v);
+    if (name === 'V' && k >= usedV()) {
+      nUsed = k + 1;
+      styleCell(c, 'normal');
+      colV.querySelectorAll('text').forEach((t) => { if (t.textContent === `[${k}]`) t.setAttribute('fill', MUTED); });
+    }
+    const flash = st.el('rect', { x: c.x, y: c.y, width: CW, height: L.h, fill: color, opacity: 0.25 }, fx);
+    gsap.to(flash, { opacity: 0, duration: 0.45, onComplete: () => flash.remove() });
+    await gsap.fromTo(c.txt, { scale: 1.7, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.3, ease: 'back.out(2)' });
+  }
+
+  /* from[k1] is copied into to[k2] */
+  async function copy(from, k1, to, k2, v, color) {
+    if (cells[from][k1] && cells[to][k2]) await fly(edge(from, k1), edge(to, k2), center(from, k1), center(to, k2), v, color);
+    await land(to, k2, v, color);
+  }
+
+  function setPhase(p) { if (phase !== p) { phase = p; drawDyn(); } }
+  /* the first loop is over when i reaches idx: the next instruction puts e in W[idx] */
+  function refreshPhase() {
+    if (phase === 'copy1' && S.W && S.i != null && S.idx != null && S.i === S.idx) setPhase('new');
+  }
+  function guessPhase() {
+    if (!S.V) return 'start';
+    if (!S.W) return 'start';
+    const w = S.W, idx = S.idx;
+    if (idx == null || w[idx] == null) return S.i != null && S.i === idx ? 'new' : 'copy1';
+    if (w.some((x) => x == null)) return 'shift';
+    return S.i != null && S.N != null && S.i >= S.N ? 'shift' : 'back';
+  }
+
+  async function setW(j, v) {
+    if (!S.W || !cells.W[j]) { if (S.W) S.W[j] = v; drawAll(); return; }
+    if (j === S.idx && (phase === 'start' || phase === 'copy1' || phase === 'new')) {
+      setPhase('new');
+      const from = [PX + 52, PY.e];
+      await fly([PX - 14, PY.e], [W_X + CW + 12, yc(j)], from, center('W', j), v, C_E);
+      await land('W', j, v, C_E);
+      setPhase('shift');
+      await placePointers(true);          // the pointer of W becomes i + 1
+    } else if (phase === 'shift') {
+      await copy('V', j - 1, 'W', j, v, C_I1);
+    } else {
+      await copy('V', j, 'W', j, v, C_I);
+    }
+    lastWrite = 'W' + j;
+  }
+
+  async function setV(j, v) {
+    if (!S.V || !cells.V[j]) { if (S.V) S.V[j] = v; drawAll(); return; }
+    if (phase !== 'back') { setPhase('back'); await placePointers(true); }
+    if (S.W && cells.W[j]) await copy('W', j, 'V', j, v, C_I); else await land('V', j, v, C_I);
+    lastWrite = 'V' + j;
+  }
+
+  /* a copy that wrote the same value is not an event (V[i] = W[i] with V[i] already equal): it is shown when i moves on */
+  async function ensureCopy(k) {
+    let m = null;
+    if (phase === 'copy1' || phase === 'new') m = ['V', k, 'W', k, C_I];
+    else if (phase === 'shift') m = ['V', k, 'W', k + 1, C_I1];
+    else if (phase === 'back') m = ['W', k, 'V', k, C_I];
+    if (!m) return;
+    const [from, k1, to, k2, color] = m;
+    if (lastWrite === to + k2 || !S[from] || !S[to] || k1 < 0 || k1 >= S[from].length || k2 >= S[to].length) return;
+    await copy(from, k1, to, k2, S[from][k1], color);
+    lastWrite = to + k2;
+  }
+
+  async function moveI(old, nw) {
+    if (old != null && nw === old + 1) await ensureCopy(old);
+    S.i = nw;
+    if (phase === 'shift' && old != null && nw != null && nw < old) phase = 'back'; // i = 0: the copy back starts
+    refreshPhase();
+    drawDyn();
+    await placePointers(true);
+  }
+
+  /* ------------------------------------ the scene ------------------------------------ */
+  return {
+    name: { it: 'Inserimento in un vettore', en: 'Insertion into an array' },
+    description: {
+      it: "I vettori V e W in verticale, come alla lavagna: le celle sovrallocate di V sono rosse e tratteggiate, la cella W[idx] è verde. Le frecce i e i + 1 seguono i cicli di inserisciElemento e i valori volano da un vettore all'altro.",
+      en: 'The arrays V and W drawn upright, as on a board: the over-allocated cells of V are red and dashed, the cell W[idx] is green. The arrows i and i + 1 follow the loops of inserisciElemento and the values fly from one array to the other.',
+    },
+    slots: {
+      V: { type: 'Integer[]', label: { it: 'Il vettore V (sovrallocato)', en: 'The array V (over-allocated)' } },
+      W: { type: 'Integer[]', label: { it: 'Il vettore di appoggio W', en: 'The helper array W' } },
+      i: { type: 'Integer', label: { it: 'Indice dei cicli (i)', en: 'Index of the loops (i)' } },
+      idx: { type: 'Integer', label: { it: 'Posizione di inserimento (idx)', en: 'Insert position (idx)' } },
+      N: { type: 'Integer', label: { it: 'Elementi in uso di V (N)', en: 'Elements in use in V (N)' }, optional: true },
+      N2: { type: 'Integer', label: { it: 'Nuova dimensione (N2)', en: 'New size (N2)' }, optional: true },
+      e: { type: 'Integer', label: { it: 'Elemento da inserire (e)', en: 'Element to insert (e)' }, optional: true },
+    },
+    setup(stage) {
+      st = stage; T = TEXTS[stage.lang] || TEXTS.en;
+      stage.onSpeed((s) => gsap.globalTimeline.timeScale(s));
+      drawBoard();
+    },
+    reset(stage, values) {
+      gsap.globalTimeline.clear();
+      for (const k of Object.keys(S)) S[k] = copyOf(values[k] ?? null);
+      ended = false; lastWrite = null; nUsed = null; prevPanel = {}; prevCode = null;
+      phase = guessPhase();
+      drawAll();
+    },
+    async update(stage, events) {
+      let dirty = false;
+      const flush = () => { if (dirty) { drawAll(); dirty = false; } };
+      for (const e of events) {
+        const s = e.slot;
+        if (e.kind === 'vanish') {
+          flush();
+          if (s === 'W') { await gsap.to(colW, { opacity: 0, duration: 0.4 }); S.W = null; cells.W = []; st.clear(colW); gsap.set(colW, { opacity: 1 }); }
+          if (s === 'V' || s === 'W') { ended = true; phase = 'done'; }
+          if (s === 'i') { await gsap.to(ptrs, { opacity: 0, duration: 0.3 }); S.i = null; }
+          drawPointers(); drawDyn();
+          continue;
+        }
+        if (s === 'V' || s === 'W') {
+          if (e.kind === 'set') { flush(); await (s === 'V' ? setV(e.index, e.value) : setW(e.index, e.value)); continue; }
+          if (e.kind === 'appear' && s === 'V') { ended = false; phase = 'start'; lastWrite = null; nUsed = null; }
+          if (e.kind === 'appear' && s === 'W') { phase = 'copy1'; lastWrite = null; }
+          S[s] = copyOf(e.kind === 'appear' ? e.value : e.after); // appear, change and the others: draw again
+          if (s === 'W') refreshPhase();
+          dirty = true;
+        } else if (s === 'i') {
+          if (e.kind === 'value' && S.i != null) { flush(); await moveI(e.old, e.value); continue; }
+          S.i = e.kind === 'value' ? e.value : e.kind === 'appear' ? e.value : e.after;
+          refreshPhase();
+          dirty = true;
+        } else {
+          S[s] = e.kind === 'value' || e.kind === 'appear' ? e.value : e.after;
+          if (s === 'N') nUsed = null;
+          if (s === 'N' || s === 'idx') dirty = true; else drawDyn();
+        }
+      }
+      flush();
+    },
+    stop() { gsap.globalTimeline.getChildren(true, true, false).forEach((t) => t.progress(1)); },
+  };
+}
+
+/* ================================================================================================================ */
+// Parte «Inserimento veloce in un vettore»: il vettore V disegnato in verticale, come alla lavagna. Si vede
+// inserisciElementoFast lavorare solo su V: dal basso ogni elemento scende di una cella (V[i] = V[i - 1]) finché la cella
+// idx è libera, poi il nuovo elemento e entra in V[idx]. Le frecce i e i - 1 seguono il ciclo.
+function partInserisciFast() {
+  /* the texts in the language of FlowLab (stage.lang): Italian and English; any other language takes English */
+  const TEXTS = {
+    it: {
+      title: 'inserisciElementoFast(V, N, e, idx)',
+      wait: 'In attesa della chiamata a inserisciElementoFast…',
+      cells: (n) => `(${n} celle)`,
+      vars: 'Variabili',
+      newEl: 'nuovo elemento',
+      legendOver: ['cella sovrallocata', '(non ancora in uso)'],
+      legendIdx: ['V[idx]: il posto', 'del nuovo elemento'],
+      phases: {
+        start: ['N2 = N + 1', 'Si lavora solo su V: c\'è già posto per un elemento in più'],
+        shift: ['V[i] = V[i - 1]', '1) Dal basso, ogni elemento scende di una cella, fino a liberare idx'],
+        new: ['V[idx] = e', '2) La cella idx è libera (ha una vecchia copia): ci metto e'],
+        done: ['✓ fine', 'e è in posizione idx: V ha un elemento in più, senza vettore W'],
+      },
+    },
+    en: {
+      title: 'inserisciElementoFast(V, N, e, idx)',
+      wait: 'Waiting for a call to inserisciElementoFast…',
+      cells: (n) => `(${n} cells)`,
+      vars: 'Variables',
+      newEl: 'new element',
+      legendOver: ['over-allocated cell', '(not in use yet)'],
+      legendIdx: ['V[idx]: the place', 'of the new element'],
+      phases: {
+        start: ['N2 = N + 1', 'Only V is used: it already has room for one more element'],
+        shift: ['V[i] = V[i - 1]', '1) From the bottom, each element moves down one cell, until idx is free'],
+        new: ['V[idx] = e', '2) Cell idx is free (it holds an old copy): put e there'],
+        done: ['✓ done', 'e is at position idx: V has one more element, without an array W'],
+      },
+    },
+  };
+  let T = TEXTS.en;
+  let st; // the stage, kept by setup
+
+  /* --------------------------- the look: a drawing on a white board --------------------------- */
+  const FONT = '"Patrick Hand", "Comic Sans MS", "Segoe Print", cursive';
+  const INK = '#222222', MUTED = '#8a8a8a';
+  const C_I = '#1565c0';     // i: blue
+  const C_I1 = '#e65100';    // i - 1: orange
+  const C_IDX = '#2e7d32', C_IDX_BG = '#e3f3e4'; // idx: green
+  const C_E = '#7b1fa2';     // the new element e: purple
+  const C_RED = '#c62828';   // over-allocated cells
+
+  /* where things are */
+  const V_X = 220, CW = 90;             // the column of the cells (left edge, width)
+  const IX = V_X + CW + 8;              // the indexes [k]
+  const IDXX = V_X + CW + 40;           // the label idx
+  const AX = V_X + CW + 76;             // where the arrows of the copies start and end
+  const EX = 500, EW = 70;              // the card of the new element e
+  const TOP = 86, BOTTOM = 440;         // the rows of the cells
+  const PX = 652;                       // the panel of the variables
+
+  /* ------------------------------------ the state ------------------------------------ */
+  const S = { V: null, i: null, idx: null, N: null, N2: null, e: null }; // the values as the stage knows them
+  let phase = 'start';   // start | shift | new | done : the part of inserisciElementoFast that is running
+  let ended = false;     // the function has returned
+  let iReady = false;    // i has got a value of the loop (i = N or later): only then cell idx can be the free one
+  let eDone = false;     // e is already in V[idx]
+  let nUsed = null;      // cells of V in use (null: take N)
+  let lastWrite = null;  // the last cell written ('V5'): to see copies that did not change the value
+  let L = { h: 30, fs: 18, fi: 12, fp: 19 };   // the size of the rows
+  let cells = [];
+  let P = { i: null, im1: null };       // the two pointers
+  let PY = { e: 120 };                  // where the line of e is, in the panel
+  let prevPanel = {}, prevCode = null;
+  let col, card, ptrs, dyn, fx;         // the layers
+
+  const copyOf = (v) => (Array.isArray(v) ? v.slice() : v);
+  const fmt = (v) => (v == null ? '' : String(v));
+  const usedV = () => (nUsed != null ? nUsed : S.N != null ? S.N : S.V ? S.V.length : 0);
+  const yc = (k) => TOP + (k + 0.5) * L.h;              // the middle of row k
+  const cx = V_X + CW / 2;                               // the middle of the column
+  const phaseColor = (p) => ({ shift: C_I1, new: C_E, done: C_IDX }[p] || INK);
+
+  function layout() {
+    const nV = S.V ? S.V.length : 0;
+    const rows = Math.max(6, nV, (S.N || 0) + 2);
+    const h = Math.min(36, (BOTTOM - TOP) / rows);
+    L = { rows, h, fs: Math.max(10, Math.min(19, h * 0.6)), fi: Math.max(9, Math.min(14, h * 0.42)), fp: Math.max(11, Math.min(19, h * 0.62)) };
+  }
+  function derivePhase() {
+    if (ended || eDone) return 'done';
+    if (!S.V || !iReady || S.i == null || S.idx == null) return 'start';
+    if (S.i > S.idx) return 'shift';
+    if (S.i === S.idx) return 'new';
+    return 'start';
+  }
+
+  /* ------------------------------------ static drawing ------------------------------------ */
+  function drawBoard() {
+    st.clear();
+    const css = st.el('style');
+    css.textContent = '@import url("https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap"); text { font-family: ' + FONT + '; }';
+    const defs = st.el('defs');
+    // a little wobble on the lines, as if drawn by hand
+    const f = st.el('filter', { id: 'rough', x: '-5%', y: '-5%', width: '110%', height: '110%' }, defs);
+    st.el('feTurbulence', { type: 'fractalNoise', baseFrequency: 0.035, numOctaves: 2, seed: 7, result: 'n' }, f);
+    st.el('feDisplacementMap', { in: 'SourceGraphic', in2: 'n', scale: 2.2 }, f);
+    // the light red hatching of the over-allocated cells
+    const hp = st.el('pattern', { id: 'hatch', width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
+    st.el('rect', { width: 8, height: 8, fill: '#fff7f7' }, hp);
+    st.el('line', { x1: 0, y1: 0, x2: 0, y2: 8, stroke: C_RED, 'stroke-width': 1.3, opacity: 0.35 }, hp);
+
+    st.el('rect', { x: 0, y: 0, width: 800, height: 450, fill: '#ffffff' });
+    st.el('text', { x: 18, y: 30, 'font-size': 23, fill: INK, text: T.title });
+    st.el('line', { x1: 18, y1: 37, x2: 360, y2: 37, stroke: INK, 'stroke-width': 1.5, filter: 'url(#rough)' });
+
+    // the panel of the variables, with the legend at the bottom
+    st.el('rect', { x: PX - 10, y: 80, width: 152, height: 360, rx: 8, fill: 'none', stroke: '#b5b5b5', 'stroke-width': 1.5, filter: 'url(#rough)' });
+    st.el('text', { x: PX + 2, y: 102, 'font-size': 17, fill: MUTED, text: T.vars });
+    const lg = st.el('g', { 'font-size': 13 });
+    st.el('rect', { x: PX, y: 312, width: 20, height: 16, fill: 'url(#hatch)', stroke: C_RED, 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }, lg);
+    st.el('text', { x: PX + 27, y: 319, fill: C_RED, text: T.legendOver[0] }, lg);
+    st.el('text', { x: PX + 27, y: 333, fill: C_RED, text: T.legendOver[1] }, lg);
+    st.el('rect', { x: PX, y: 348, width: 20, height: 16, fill: C_IDX_BG, stroke: C_IDX, 'stroke-width': 2.2 }, lg);
+    st.el('text', { x: PX + 27, y: 355, fill: C_IDX, text: T.legendIdx[0] }, lg);
+    st.el('text', { x: PX + 27, y: 369, fill: C_IDX, text: T.legendIdx[1] }, lg);
+    for (const [y, color, label] of [[392, C_I, 'i'], [414, C_I1, 'i - 1']]) {
+      st.el('line', { x1: PX, y1: y, x2: PX + 20, y2: y, stroke: color, 'stroke-width': 2.4, 'stroke-linecap': 'round' }, lg);
+      st.el('polyline', { points: `${PX + 13},${y - 5} ${PX + 20},${y} ${PX + 13},${y + 5}`, fill: 'none', stroke: color, 'stroke-width': 2.4, 'stroke-linecap': 'round' }, lg);
+      st.el('text', { x: PX + 27, y: y + 5, fill: color, 'font-size': 15, text: label }, lg);
+    }
+
+    col = st.el('g'); card = st.el('g'); dyn = st.el('g'); ptrs = st.el('g'); fx = st.el('g');
+  }
+
+  /* ------------------------------------ the cells ------------------------------------ */
+  /* normal: black; over: red, dashed and hatched (a place not in use yet); idx: green (the place of the new element).
+     While e waits, the old copy left in V[idx] is grey and struck through: it will be overwritten */
+  function styleCell(c) {
+    const k = c.k, over = k >= usedV(), isIdx = k === S.idx;
+    c.back.setAttribute('fill', isIdx ? C_IDX_BG : over ? 'url(#hatch)' : '#ffffff');
+    c.box.setAttribute('stroke', isIdx ? C_IDX : over ? C_RED : INK);
+    c.box.setAttribute('stroke-width', isIdx ? 3 : over ? 1.8 : 2);
+    if (over) c.box.setAttribute('stroke-dasharray', '6 4'); else c.box.removeAttribute('stroke-dasharray');
+    const stale = isIdx && phase === 'new' && !eDone && !over;
+    c.txt.setAttribute('fill', stale ? MUTED : over ? C_RED : INK);
+    c.txt.setAttribute('text-decoration', stale ? 'line-through' : 'none');
+    c.lab.setAttribute('fill', over ? C_RED : MUTED);
+    c.over = over; c.isIdx = isIdx;
+  }
+  function restyle() {
+    cells.forEach(styleCell);
+    // the red cells and the green one on top, so their borders are not covered by the neighbours
+    cells.filter((c) => c.over && !c.isIdx).forEach((c) => col.appendChild(c.g));
+    cells.filter((c) => c.isIdx).forEach((c) => col.appendChild(c.g));
+  }
+
+  function drawColumn() {
+    st.clear(col); cells = [];
+    if (!S.V) {
+      if (!ended) st.el('text', { x: 330, y: 250, 'text-anchor': 'middle', 'font-size': 20, fill: MUTED, text: T.wait }, col);
+      return;
+    }
+    S.V.forEach((v, k) => {
+      const g = st.el('g', {}, col), y = TOP + k * L.h;
+      const back = st.el('rect', { x: V_X, y, width: CW, height: L.h }, g);
+      const box = st.el('rect', { x: V_X, y, width: CW, height: L.h, fill: 'none', 'stroke-linejoin': 'round', filter: 'url(#rough)' }, g);
+      const txt = st.el('text', { x: cx, y: yc(k), 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': L.fs, text: fmt(v) }, g);
+      const lab = st.el('text', { x: IX, y: yc(k), 'dominant-baseline': 'central', 'font-size': L.fi, text: `[${k}]` }, g);
+      cells.push({ g, back, box, txt, lab, k, y });
+    });
+    restyle();
+    if (S.idx != null && S.idx >= 0 && S.idx < S.V.length) {
+      st.el('text', { x: IDXX, y: yc(S.idx), 'dominant-baseline': 'central', 'font-size': Math.max(12, L.fi + 2), 'font-weight': 700, fill: C_IDX, text: 'idx' }, col);
+    }
+  }
+
+  /* the new element e waits on the right, at the height of idx */
+  function drawCard() {
+    st.clear(card); gsap.set(card, { opacity: 1 });
+    if (!S.V || eDone || ended || S.e == null || S.idx == null || S.idx >= S.V.length) return;
+    const y = yc(S.idx), h = Math.max(24, Math.min(36, L.h));
+    st.el('rect', { x: EX, y: y - h / 2, width: EW, height: h, rx: 6, fill: '#faf4fc', stroke: C_E, 'stroke-width': 2, 'stroke-dasharray': '5 3', filter: 'url(#rough)' }, card);
+    st.el('text', { x: EX + EW / 2, y, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': L.fs + 2, 'font-weight': 700, fill: C_E, text: fmt(S.e) }, card);
+    st.el('text', { x: EX + 2, y: y - h / 2 - 8, 'font-size': 16, 'font-weight': 700, fill: C_E, text: 'e' }, card);
+    st.el('text', { x: EX + 14, y: y - h / 2 - 8, 'font-size': 13, fill: C_E, text: T.newEl }, card);
+  }
+
+  /* ------------------------------------ the pointers i and i - 1 ------------------------------------ */
+  function pointer(color) {
+    const g = st.el('g', {}, ptrs), stroke = st.el('g', { filter: 'url(#rough)' }, g);
+    const x1 = V_X - 46, x2 = V_X - 6;
+    st.el('line', { x1, y1: 0, x2, y2: 0, stroke: color, 'stroke-width': 2.6, 'stroke-linecap': 'round' }, stroke);
+    st.el('polyline', { points: `${x2 - 10},-6 ${x2},0 ${x2 - 10},6`, fill: 'none', stroke: color, 'stroke-width': 2.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, stroke);
+    const txt = st.el('text', { x: V_X - 52, y: 0, 'text-anchor': 'end', 'dominant-baseline': 'central', 'font-size': L.fp, 'font-weight': 700, fill: color }, g);
+    return { g, txt };
+  }
+  /* i points to the cell that receives the copy, i - 1 to the cell that gives it */
+  function placePointers(animate) {
+    // the pointers are there as soon as i has a value; i - 1 only while the elements move down (and inside V)
+    const needI = !!S.V && S.i != null && phase !== 'done' && S.i >= 0 && S.i < S.V.length;
+    const needM = needI && phase !== 'new' && S.i - 1 >= 0;
+    const moves = [];
+    for (const [key, need, row, label, color] of [
+      ['i', needI, S.i, `i = ${S.i}`, C_I],
+      ['im1', needM, S.i - 1, `i - 1 = ${S.i - 1}`, C_I1],
+    ]) {
+      if (!need) { if (P[key]) { P[key].g.remove(); P[key] = null; } continue; }
+      const y = Math.min(yc(row), 446);
+      if (!P[key]) {
+        P[key] = pointer(color); P[key].txt.textContent = label;
+        gsap.set(P[key].g, { y });
+        if (animate) moves.push(gsap.from(P[key].g, { opacity: 0, x: -20, duration: 0.35 }));
+        continue;
+      }
+      P[key].txt.textContent = label;
+      if (animate) moves.push(gsap.to(P[key].g, { y, duration: 0.45, ease: 'power2.inOut' })); else gsap.set(P[key].g, { y });
+    }
+    return Promise.all(moves);
+  }
+  function drawPointers() { st.clear(ptrs); P = { i: null, im1: null }; placePointers(false); }
+
+  /* ------------------------------ headers, instruction, panel ------------------------------ */
+  function drawDyn() {
+    st.clear(dyn);
+    if (S.V) {
+      st.el('text', { x: cx - 6, y: 72, 'text-anchor': 'end', 'font-size': 26, 'font-weight': 700, fill: INK, 'dominant-baseline': 'central', text: 'V' }, dyn);
+      st.el('text', { x: cx + 2, y: 74, 'text-anchor': 'start', 'font-size': 14, fill: MUTED, 'dominant-baseline': 'central', text: T.cells(S.V.length) }, dyn);
+    }
+    // the instruction that is working now, in a box, and what it is for
+    const [code, desc] = !S.V && !ended ? ['', ''] : T.phases[phase];
+    const color = phaseColor(phase);
+    if (code) {
+      const box = st.el('rect', { x: 400, y: 10, width: 160, height: 32, rx: 6, fill: '#ffffff', stroke: color, 'stroke-width': 2, filter: 'url(#rough)' }, dyn);
+      const t = st.el('text', { x: 412, y: 27, 'font-size': 22, fill: color, 'dominant-baseline': 'central', 'font-weight': 700, text: code }, dyn);
+      const fit = () => { try { box.setAttribute('width', t.getComputedTextLength() + 24); } catch (_) { /* not drawn yet */ } };
+      fit(); if (document.fonts) document.fonts.ready.then(fit);
+      if (prevCode !== null && prevCode !== code) gsap.fromTo([box, t], { opacity: 0.2 }, { opacity: 1, duration: 0.35 });
+    }
+    prevCode = code;
+    st.el('text', { x: 18, y: 56, 'font-size': 15, fill: MUTED, text: desc }, dyn);
+
+    // the variables, each with its colour; a value that changed jumps a little
+    const rows = [['N', S.N, INK], ['N2', S.N2, INK], ['e', S.e, C_E], ['idx', S.idx, C_IDX], ['i', S.i, C_I]];
+    if (phase !== 'new' && phase !== 'done' && S.i != null && S.i - 1 >= 0) rows.push(['i - 1', S.i - 1, C_I1]);
+    rows.forEach(([name, v, color], n) => {
+      const y = 132 + n * 28;
+      if (name === 'e') PY.e = y;
+      const t = st.el('text', { x: PX + 4, y, 'font-size': 20, 'dominant-baseline': 'central' }, dyn);
+      st.el('tspan', { fill: color, 'font-weight': 700, text: name }, t);
+      st.el('tspan', { fill: INK, text: ` = ${v == null ? '–' : v}` }, t);
+      if (prevPanel[name] !== undefined && prevPanel[name] !== v) gsap.fromTo(t, { scale: 1.3, transformOrigin: '0% 50%' }, { scale: 1, duration: 0.35, ease: 'back.out(2)' });
+    });
+    prevPanel = Object.fromEntries(rows.map(([name, v]) => [name, v]));
+  }
+
+  function drawAll() { layout(); drawColumn(); drawCard(); drawPointers(); drawDyn(); st.clear(fx); }
+
+  /* ------------------------------------ the animations ------------------------------------ */
+  /* an arrow is drawn from a1 to a2 (bent towards ac), then the value flies from g1 to g2 (bent towards gc) */
+  async function fly(a1, ac, a2, g1, gc, g2, value, color) {
+    const arrow = st.el('g', { filter: 'url(#rough)' }, fx);
+    const path = st.el('path', { d: `M${a1[0]} ${a1[1]} Q${ac[0]} ${ac[1]} ${a2[0]} ${a2[1]}`, fill: 'none', stroke: color, 'stroke-width': 2.2, 'stroke-linecap': 'round' }, arrow);
+    const len = path.getTotalLength();
+    const tip = path.getPointAtLength(len), tail = path.getPointAtLength(Math.max(0, len - 10));
+    const ang = Math.atan2(tip.y - tail.y, tip.x - tail.x);
+    const wing = (a) => `${tip.x - 11 * Math.cos(ang + a)},${tip.y - 11 * Math.sin(ang + a)}`;
+    const head = st.el('polyline', { points: `${wing(0.5)} ${tip.x},${tip.y} ${wing(-0.5)}`, fill: 'none', stroke: color, 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0 }, arrow);
+    path.style.strokeDasharray = len; path.style.strokeDashoffset = len;
+    await gsap.to(path, { strokeDashoffset: 0, duration: 0.3, ease: 'power1.inOut' });
+    head.setAttribute('opacity', 1);
+    const o = { t: 0 };
+    const ghost = st.el('text', { x: g1[0], y: g1[1], 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': L.fs + 4, 'font-weight': 700, fill: color, text: fmt(value) }, fx);
+    await gsap.to(o, {
+      t: 1, duration: 0.5, ease: 'power1.inOut',
+      onUpdate: () => {
+        const t = o.t, u = 1 - t;
+        ghost.setAttribute('x', u * u * g1[0] + 2 * u * t * gc[0] + t * t * g2[0]);
+        ghost.setAttribute('y', u * u * g1[1] + 2 * u * t * gc[1] + t * t * g2[1]);
+      },
+    });
+    ghost.remove();
+    gsap.to(arrow, { opacity: 0, duration: 0.35, onComplete: () => arrow.remove() });
+  }
+
+  /* the value lands in the cell: it is written, it jumps, the cell flashes; a cell beyond N comes into use */
+  async function land(k, v, color) {
+    if (S.V) S.V[k] = v;
+    const c = cells[k];
+    if (!c) return;
+    c.txt.textContent = fmt(v);
+    if (k >= usedV()) nUsed = k + 1;
+    restyle();
+    const flash = st.el('rect', { x: V_X, y: c.y, width: CW, height: L.h, fill: color, opacity: 0.25 }, fx);
+    gsap.to(flash, { opacity: 0, duration: 0.45, onComplete: () => flash.remove() });
+    await gsap.fromTo(c.txt, { scale: 1.7, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.3, ease: 'back.out(2)' });
+  }
+
+  /* V[k - 1] goes down into V[k]: an arc on the right, the value slides down one cell */
+  async function copyDown(k, v) {
+    if (cells[k] && cells[k - 1]) {
+      const y1 = yc(k - 1), y2 = yc(k);
+      await fly([AX, y1], [AX + 44, (y1 + y2) / 2], [AX, y2], [cx, y1], [cx, (y1 + y2) / 2], [cx, y2], v, C_I1);
+    }
+    await land(k, v, C_I1);
+    lastWrite = 'V' + k;
+  }
+
+  /* e leaves its card and goes into V[idx] */
+  async function placeE(v) {
+    const k = S.idx;
+    if (cells[k]) {
+      const y = yc(k), up = y - Math.max(30, L.h * 1.3);
+      gsap.to(card, { opacity: 0.35, duration: 0.3 });
+      await fly([EX - 6, y], [(EX + V_X + CW) / 2, up], [V_X + CW + 6, y - 4], [EX + EW / 2, y], [(EX + cx) / 2, up - 10], [cx, y], v, C_E);
+    }
+    eDone = true;
+    phase = 'done';
+    await land(k, v, C_E);
+    lastWrite = 'V' + k;
+    gsap.to(card, { opacity: 0, duration: 0.3 });
+    drawDyn();
+    await placePointers(true);
+  }
+
+  async function setV(j, v) {
+    if (!S.V || !cells[j]) { if (S.V) S.V[j] = v; drawAll(); return; }
+    if (j === S.idx && !eDone && (phase === 'new' || phase === 'start')) { await placeE(v); return; }
+    if (phase === 'shift' && j > 0) { await copyDown(j, v); return; }
+    await land(j, v, INK);
+    lastWrite = 'V' + j;
+  }
+
+  /* a copy that wrote the same value is not an event (V[i] = V[i - 1] with equal values): it is shown when i moves on */
+  async function ensureCopy(k) {
+    if (lastWrite === 'V' + k || !S.V || k < 1 || k >= S.V.length) return;
+    await copyDown(k, S.V[k - 1]);
+  }
+  /* the same for e, if it was equal to the old copy in V[idx]: shown when the function ends */
+  async function ensureE() {
+    if (!eDone && phase === 'new' && S.V && S.idx != null && S.e != null) await placeE(S.e);
+  }
+
+  async function moveI(old, nw) {
+    if (iReady && phase === 'shift' && old != null && nw === old - 1) await ensureCopy(old);
+    S.i = nw; iReady = true;
+    const p = derivePhase();
+    if (p !== phase) { phase = p; restyle(); }
+    drawDyn();
+    await placePointers(true);
+  }
+
+  /* ------------------------------------ the scene ------------------------------------ */
+  return {
+    name: { it: 'Inserimento veloce in un vettore', en: 'Fast insertion into an array' },
+    description: {
+      it: "Il vettore V in verticale, come alla lavagna: le celle sovrallocate sono rosse e tratteggiate, la cella V[idx] è verde. Le frecce i e i - 1 risalgono dal fondo mentre gli elementi scendono di una cella; poi il nuovo elemento e entra in V[idx].",
+      en: 'The array V drawn upright, as on a board: the over-allocated cells are red and dashed, the cell V[idx] is green. The arrows i and i - 1 climb from the bottom while the elements move down one cell; then the new element e goes into V[idx].',
+    },
+    slots: {
+      V: { type: 'Integer[]', label: { it: 'Il vettore V (sovrallocato)', en: 'The array V (over-allocated)' } },
+      i: { type: 'Integer', label: { it: 'Indice del ciclo (i)', en: 'Index of the loop (i)' } },
+      idx: { type: 'Integer', label: { it: 'Posizione di inserimento (idx)', en: 'Insert position (idx)' } },
+      N: { type: 'Integer', label: { it: 'Elementi in uso di V (N)', en: 'Elements in use in V (N)' }, optional: true },
+      N2: { type: 'Integer', label: { it: 'Nuova dimensione (N2)', en: 'New size (N2)' }, optional: true },
+      e: { type: 'Integer', label: { it: 'Elemento da inserire (e)', en: 'Element to insert (e)' }, optional: true },
+    },
+    setup(stage) {
+      st = stage; T = TEXTS[stage.lang] || TEXTS.en;
+      stage.onSpeed((s) => gsap.globalTimeline.timeScale(s));
+      drawBoard();
+    },
+    reset(stage, values) {
+      gsap.globalTimeline.clear();
+      for (const k of Object.keys(S)) S[k] = copyOf(values[k] ?? null);
+      ended = false; eDone = false; lastWrite = null; nUsed = null; prevPanel = {}; prevCode = null;
+      iReady = S.i != null && S.N != null && S.i <= S.N && (S.i > 0 || S.idx === 0);
+      phase = derivePhase();
+      drawAll();
+    },
+    async update(stage, events) {
+      let dirty = false;
+      const flush = () => { if (dirty) { drawAll(); dirty = false; } };
+      for (const e of events) {
+        const s = e.slot;
+        if (e.kind === 'vanish') {
+          flush();
+          if (!ended) { await ensureE(); ended = true; phase = 'done'; st.clear(card); }
+          if (s === 'i') S.i = null;          // V and the other values stay drawn as they were at the end
+          restyle(); placePointers(false); drawDyn();
+          continue;
+        }
+        if (s === 'V') {
+          if (e.kind === 'set') { flush(); await setV(e.index, e.value); continue; }
+          if (e.kind === 'appear') { ended = false; eDone = false; iReady = false; lastWrite = null; nUsed = null; phase = 'start'; }
+          S.V = copyOf(e.kind === 'appear' ? e.value : e.after); // appear, change and the others: draw again
+          dirty = true;
+        } else if (s === 'i') {
+          if (e.kind === 'value') { flush(); await moveI(e.old, e.value); continue; }
+          // appear (i is initialized) or change: the pointers come at once
+          S.i = e.kind === 'appear' ? e.value : e.after;
+          iReady = S.i != null && S.N != null && S.i <= S.N && S.i !== 0;
+          if (dirty) continue;
+          phase = derivePhase(); restyle(); drawDyn();
+          await placePointers(true);
+        } else {
+          S[s] = e.kind === 'value' || e.kind === 'appear' ? e.value : e.after;
+          if (s === 'N') nUsed = null;
+          if (s === 'N' || s === 'idx' || s === 'e') dirty = true; else drawDyn();
+        }
+      }
+      flush();
+    },
+    stop() { gsap.globalTimeline.getChildren(true, true, false).forEach((t) => t.progress(1)); },
+  };
+}
+
+/* ================================================================================================================ */
+// Parte «Eliminazione da un vettore»: i vettori V e W disegnati in verticale, come alla lavagna. Si vede
+// eliminaElemento lavorare passo per passo: la copia degli elementi prima di idx (W[i] = V[i]), il salto di V[idx] con
+// gli elementi dopo che risalgono (W[i] = V[i + 1]) e la ricopiatura di W in V. Le frecce i e i + 1 seguono i cicli.
+function partElimina() {
+  /* the texts in the language of FlowLab (stage.lang): Italian and English; any other language takes English */
+  const TEXTS = {
+    it: {
+      title: 'eliminaElemento(V, N, idx)',
+      wait: 'In attesa della chiamata a eliminaElemento…',
+      noW: 'W non è ancora dichiarato',
+      cells: (n) => `(${n} celle)`,
+      vars: 'Variabili',
+      legendOver: ['cella non in uso', '(sovrallocata)'],
+      legendIdx: ["V[idx]: l'elemento", 'da eliminare'],
+      phases: {
+        start: ['N2 = N - 1', "W avrà un posto in meno: l'elemento in idx non verrà copiato"],
+        copy1: ['W[i] = V[i]', '1) Copio in W gli elementi che stanno prima di idx'],
+        shift: ['W[i] = V[i + 1]', '2) Salto V[idx]: gli elementi dopo idx risalgono di una posizione'],
+        back: ['V[i] = W[i]', '3) Ricopio W in V da idx in poi'],
+        done: ['✓ fine', "V[idx] è stato eliminato: V ha N - 1 elementi, l'ultima cella non è più in uso"],
+      },
+    },
+    en: {
+      title: 'eliminaElemento(V, N, idx)',
+      wait: 'Waiting for a call to eliminaElemento…',
+      noW: 'W is not declared yet',
+      cells: (n) => `(${n} cells)`,
+      vars: 'Variables',
+      legendOver: ['cell not in use', '(over-allocated)'],
+      legendIdx: ['V[idx]: the element', 'to delete'],
+      phases: {
+        start: ['N2 = N - 1', 'W will have one place less: the element at idx is not copied'],
+        copy1: ['W[i] = V[i]', '1) Copy into W the elements before idx'],
+        shift: ['W[i] = V[i + 1]', '2) Skip V[idx]: the elements after idx move up one place'],
+        back: ['V[i] = W[i]', '3) Copy W back into V from idx on'],
+        done: ['✓ done', 'V[idx] was deleted: V has N - 1 elements, the last cell is no longer in use'],
+      },
+    },
+  };
+  let T = TEXTS.en;
+  let st; // the stage, kept by setup
+
+  /* --------------------------- the look: a drawing on a white board --------------------------- */
+  const FONT = '"Patrick Hand", "Comic Sans MS", "Segoe Print", cursive';
+  const INK = '#222222', MUTED = '#8a8a8a';
+  const C_I = '#1565c0';     // i: blue
+  const C_I1 = '#e65100';    // i + 1: orange
+  const C_IDX = '#2e7d32', C_IDX_BG = '#e3f3e4'; // idx: green
+  const C_RED = '#c62828';   // cells not in use
+
+  /* where things are */
+  const V_X = 150, W_X = 430, CW = 80;  // the two columns of cells (left edge, width)
+  const TOP = 86, BOTTOM = 440;         // the rows of the cells
+  const PX = 652;                       // the panel of the variables
+
+  /* ------------------------------------ the state ------------------------------------ */
+  const S = { V: null, W: null, i: null, idx: null, N: null, N2: null }; // the values as the stage knows them
+  let phase = 'start';   // start | copy1 | shift | back | done : the part of eliminaElemento that is running
+  let ended = false;     // the function has returned
+  let nUsed = null;      // cells of V in use (null: take N)
+  let skipped = false;   // V[idx] has been skipped and not yet overwritten: it is struck through
+  let lastWrite = null;  // the last cell written ('W3', 'V5'): to see copies that did not change the value
+  let L = { h: 30, fs: 18, fi: 12 };    // the size of the rows
+  let cells = { V: [], W: [] };
+  let P = { V: null, W: null };         // the two pointers
+  let prevPanel = {}, prevCode = null;
+  let colV, colW, ptrs, dyn, fx;        // the layers
+
+  const copyOf = (v) => (Array.isArray(v) ? v.slice() : v);
+  const fmt = (v) => (v == null ? '' : String(v));
+  const usedV = () => (nUsed != null ? nUsed : S.N != null ? S.N : S.V ? S.V.length : 0);
+  const n2 = () => (S.N2 != null && !(S.N2 === 0 && S.N > 1) ? S.N2 : S.N != null ? S.N - 1 : null);
+  const yc = (k) => TOP + (k + 0.5) * L.h;              // the middle of row k
+  const center = (name, k) => [(name === 'V' ? V_X : W_X) + CW / 2, yc(k)];
+  const edge = (name, k) => (name === 'V' ? [V_X + CW + 64, yc(k)] : [W_X - 40, yc(k)]); // where the copy arrows start and end
+  const phaseColor = (p) => ({ copy1: C_I, shift: C_I1, back: C_I, done: C_IDX }[p] || INK);
+
+  function layout() {
+    const nV = S.V ? S.V.length : 0, nW = S.W ? S.W.length : 0;
+    const rows = Math.max(6, nV, nW + 1, (S.N || 0) + 1);
+    const h = Math.min(36, (BOTTOM - TOP) / rows);
+    L = { rows, h, fs: Math.max(10, Math.min(19, h * 0.6)), fi: Math.max(9, Math.min(14, h * 0.42)) };
+  }
+
+  /* ------------------------------------ static drawing ------------------------------------ */
+  function drawBoard() {
+    st.clear();
+    const css = st.el('style');
+    css.textContent = '@import url("https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap"); text { font-family: ' + FONT + '; }';
+    const defs = st.el('defs');
+    // a little wobble on the lines, as if drawn by hand
+    const f = st.el('filter', { id: 'rough', x: '-5%', y: '-5%', width: '110%', height: '110%' }, defs);
+    st.el('feTurbulence', { type: 'fractalNoise', baseFrequency: 0.035, numOctaves: 2, seed: 7, result: 'n' }, f);
+    st.el('feDisplacementMap', { in: 'SourceGraphic', in2: 'n', scale: 2.2 }, f);
+    // the light red hatching of the cells not in use
+    const hp = st.el('pattern', { id: 'hatch', width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
+    st.el('rect', { width: 8, height: 8, fill: '#fff7f7' }, hp);
+    st.el('line', { x1: 0, y1: 0, x2: 0, y2: 8, stroke: C_RED, 'stroke-width': 1.3, opacity: 0.35 }, hp);
+
+    st.el('rect', { x: 0, y: 0, width: 800, height: 450, fill: '#ffffff' });
+    st.el('text', { x: 18, y: 30, 'font-size': 23, fill: INK, text: T.title });
+    st.el('line', { x1: 18, y1: 37, x2: 290, y2: 37, stroke: INK, 'stroke-width': 1.5, filter: 'url(#rough)' });
+
+    // the panel of the variables, with the legend at the bottom
+    st.el('rect', { x: PX - 10, y: 80, width: 152, height: 360, rx: 8, fill: 'none', stroke: '#b5b5b5', 'stroke-width': 1.5, filter: 'url(#rough)' });
+    st.el('text', { x: PX + 2, y: 102, 'font-size': 17, fill: MUTED, text: T.vars });
+    const lg = st.el('g', { 'font-size': 13 });
+    st.el('rect', { x: PX, y: 312, width: 20, height: 16, fill: 'url(#hatch)', stroke: C_RED, 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }, lg);
+    st.el('text', { x: PX + 27, y: 319, fill: C_RED, text: T.legendOver[0] }, lg);
+    st.el('text', { x: PX + 27, y: 333, fill: C_RED, text: T.legendOver[1] }, lg);
+    st.el('rect', { x: PX, y: 348, width: 20, height: 16, fill: C_IDX_BG, stroke: C_IDX, 'stroke-width': 2.2 }, lg);
+    st.el('text', { x: PX + 27, y: 355, fill: C_IDX, text: T.legendIdx[0] }, lg);
+    st.el('text', { x: PX + 27, y: 369, fill: C_IDX, text: T.legendIdx[1] }, lg);
+    for (const [y, color, label] of [[392, C_I, 'i'], [414, C_I1, 'i + 1']]) {
+      st.el('line', { x1: PX, y1: y, x2: PX + 20, y2: y, stroke: color, 'stroke-width': 2.4, 'stroke-linecap': 'round' }, lg);
+      st.el('polyline', { points: `${PX + 13},${y - 5} ${PX + 20},${y} ${PX + 13},${y + 5}`, fill: 'none', stroke: color, 'stroke-width': 2.4, 'stroke-linecap': 'round' }, lg);
+      st.el('text', { x: PX + 27, y: y + 5, fill: color, 'font-size': 15, text: label }, lg);
+    }
+
+    colV = st.el('g'); colW = st.el('g'); dyn = st.el('g'); ptrs = st.el('g'); fx = st.el('g');
+  }
+
+  /* ------------------------------------ the cells ------------------------------------ */
+  function makeCell(parent, x, k, v, labX, anchor) {
+    const g = st.el('g', {}, parent), y = TOP + k * L.h;
+    const back = st.el('rect', { x, y, width: CW, height: L.h, fill: '#ffffff' }, g);
+    const box = st.el('rect', { x, y, width: CW, height: L.h, fill: 'none', 'stroke-linejoin': 'round', filter: 'url(#rough)' }, g);
+    const txt = st.el('text', { x: x + CW / 2, y: yc(k), 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': L.fs, text: fmt(v) }, g);
+    // the index of the cell: on the right of V, on the left of W (they face each other)
+    const lab = st.el('text', { x: labX, y: yc(k), 'text-anchor': anchor, 'dominant-baseline': 'central', 'font-size': L.fi, fill: MUTED, text: `[${k}]` }, g);
+    return { g, back, box, txt, lab, x, y, k };
+  }
+  /* V: black in use; red, dashed and hatched when not in use; green the cell idx. The element skipped in V[idx] is
+     grey and struck through until the copy back writes over it. W: always black */
+  function styleV(c) {
+    const k = c.k, over = k >= usedV(), isIdx = k === S.idx;
+    c.back.setAttribute('fill', isIdx ? C_IDX_BG : over ? 'url(#hatch)' : '#ffffff');
+    c.box.setAttribute('stroke', isIdx ? C_IDX : over ? C_RED : INK);
+    c.box.setAttribute('stroke-width', isIdx ? 3 : over ? 1.8 : 2);
+    if (over) c.box.setAttribute('stroke-dasharray', '6 4'); else c.box.removeAttribute('stroke-dasharray');
+    const stale = isIdx && skipped && !over;
+    c.txt.setAttribute('fill', stale ? MUTED : over ? C_RED : INK);
+    c.txt.setAttribute('text-decoration', stale ? 'line-through' : 'none');
+    c.lab.setAttribute('fill', over ? C_RED : MUTED);
+    c.over = over; c.isIdx = isIdx;
+  }
+  function styleW(c) {
+    c.box.setAttribute('stroke', INK); c.box.setAttribute('stroke-width', 2); c.txt.setAttribute('fill', INK);
+  }
+  function restyleV() {
+    cells.V.forEach(styleV);
+    // the red cells and the green one on top, so their borders are not covered by the neighbours
+    cells.V.filter((c) => c.over && !c.isIdx).forEach((c) => colV.appendChild(c.g));
+    cells.V.filter((c) => c.isIdx).forEach((c) => colV.appendChild(c.g));
+  }
+
+  function drawColumn(name) {
+    const layer = name === 'V' ? colV : colW, arr = S[name], x0 = name === 'V' ? V_X : W_X;
+    st.clear(layer); gsap.set(layer, { opacity: 1 });
+    cells[name] = [];
+    if (!arr) {
+      if (name === 'V') st.el('text', { x: 300, y: 250, 'text-anchor': 'middle', 'font-size': 20, fill: MUTED, text: T.wait }, layer);
+      else if (S.V && !ended) st.el('text', { x: x0 + CW / 2, y: TOP + 30, 'text-anchor': 'middle', 'font-size': 15, fill: MUTED, text: T.noW }, layer);
+      return;
+    }
+    arr.forEach((v, k) => {
+      const c = name === 'V' ? makeCell(layer, x0, k, v, x0 + CW + 8, 'start') : makeCell(layer, x0, k, v, x0 - 8, 'end');
+      cells[name].push(c);
+      if (name === 'W') styleW(c);
+    });
+    if (name === 'V') {
+      restyleV();
+      if (S.idx != null && S.idx >= 0 && S.idx < arr.length) {
+        st.el('text', { x: x0 + CW + 34, y: yc(S.idx), 'dominant-baseline': 'central', 'font-size': Math.max(12, L.fi + 2), 'font-weight': 700, fill: C_IDX, text: 'idx' }, layer);
+      }
+    }
+  }
+
+  /* ------------------------------------ the pointers i and i + 1 ------------------------------------ */
+  function pointer(side) {
+    const g = st.el('g', {}, ptrs), stroke = st.el('g', { filter: 'url(#rough)' }, g);
+    const left = side === 'left';
+    const x1 = left ? V_X - 46 : W_X + CW + 48, x2 = left ? V_X - 6 : W_X + CW + 6, d = left ? -1 : 1;
+    const line = st.el('line', { x1, y1: 0, x2, y2: 0, 'stroke-width': 2.6, 'stroke-linecap': 'round' }, stroke);
+    const head = st.el('polyline', { points: `${x2 + d * 10},-6 ${x2},0 ${x2 + d * 10},6`, fill: 'none', 'stroke-width': 2.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, stroke);
+    const txt = st.el('text', { x: left ? V_X - 52 : W_X + CW + 54, y: 0, 'text-anchor': left ? 'end' : 'start', 'dominant-baseline': 'central', 'font-size': 19, 'font-weight': 700 }, g);
+    return { g, line, head, txt };
+  }
+  function paint(p, color) { p.line.setAttribute('stroke', color); p.head.setAttribute('stroke', color); p.txt.setAttribute('fill', color); }
+
+  /* W is pointed by i; V by i (copy of the first part, copy back) or by i + 1 (while the elements after idx move up) */
+  function placePointers(animate) {
+    const plus = phase === 'shift';
+    const rowV = S.i == null ? null : plus ? S.i + 1 : S.i;
+    const needV = !!S.V && rowV != null && rowV >= 0 && rowV < S.V.length;
+    const needW = !!S.W && S.i != null && phase !== 'done' && S.i >= 0 && S.i <= S.W.length;
+    const moves = [];
+    for (const [key, side, need, row, label, color] of [
+      ['V', 'left', needV, rowV, plus ? `i + 1 = ${rowV}` : `i = ${rowV}`, plus ? C_I1 : C_I],
+      ['W', 'right', needW, S.i, `i = ${S.i}`, C_I],
+    ]) {
+      if (!need) { if (P[key]) { P[key].g.remove(); P[key] = null; } continue; }
+      const y = Math.min(yc(row), 446);
+      const fresh = !P[key];
+      if (fresh) P[key] = pointer(side);
+      P[key].txt.textContent = label; paint(P[key], color);
+      if (fresh) { gsap.set(P[key].g, { y }); if (animate) moves.push(gsap.from(P[key].g, { opacity: 0, x: side === 'left' ? -20 : 20, duration: 0.35 })); continue; }
+      if (animate) moves.push(gsap.to(P[key].g, { y, duration: 0.45, ease: 'power2.inOut' })); else gsap.set(P[key].g, { y });
+    }
+    return Promise.all(moves);
+  }
+  function drawPointers() { st.clear(ptrs); P = { V: null, W: null }; placePointers(false); }
+
+  /* ------------------------------ headers, instruction, panel ------------------------------ */
+  function drawDyn() {
+    st.clear(dyn);
+    for (const name of ['V', 'W']) {
+      if (!S[name]) continue;
+      const x = (name === 'V' ? V_X : W_X) + CW / 2;
+      st.el('text', { x: x - 6, y: 72, 'text-anchor': 'end', 'font-size': 26, 'font-weight': 700, fill: INK, 'dominant-baseline': 'central', text: name }, dyn);
+      st.el('text', { x: x + 2, y: 74, 'text-anchor': 'start', 'font-size': 14, fill: MUTED, 'dominant-baseline': 'central', text: T.cells(S[name].length) }, dyn);
+    }
+    // the instruction that is working now, in a box, and what it is for
+    const [code, desc] = !S.V && !ended ? ['', ''] : T.phases[phase];
+    const color = phaseColor(phase);
+    if (code) {
+      const box = st.el('rect', { x: 330, y: 10, width: 160, height: 32, rx: 6, fill: '#ffffff', stroke: color, 'stroke-width': 2, filter: 'url(#rough)' }, dyn);
+      const t = st.el('text', { x: 342, y: 27, 'font-size': 22, fill: color, 'dominant-baseline': 'central', 'font-weight': 700, text: code }, dyn);
+      const fit = () => { try { box.setAttribute('width', t.getComputedTextLength() + 24); } catch (_) { /* not drawn yet */ } };
+      fit(); if (document.fonts) document.fonts.ready.then(fit);
+      if (prevCode !== null && prevCode !== code) gsap.fromTo([box, t], { opacity: 0.2 }, { opacity: 1, duration: 0.35 });
+    }
+    prevCode = code;
+    st.el('text', { x: 18, y: 56, 'font-size': 15, fill: MUTED, text: desc }, dyn);
+
+    // the variables, each with its colour; a value that changed jumps a little
+    const rows = [['N', S.N, INK], ['N2', S.N2, INK], ['idx', S.idx, C_IDX], ['i', S.i, C_I]];
+    if (phase === 'shift' && S.i != null) rows.push(['i + 1', S.i + 1, C_I1]);
+    rows.forEach(([name, v, color], n) => {
+      const y = 132 + n * 28;
+      const t = st.el('text', { x: PX + 4, y, 'font-size': 20, 'dominant-baseline': 'central' }, dyn);
+      st.el('tspan', { fill: color, 'font-weight': 700, text: name }, t);
+      st.el('tspan', { fill: INK, text: ` = ${v == null ? '–' : v}` }, t);
+      if (prevPanel[name] !== undefined && prevPanel[name] !== v) gsap.fromTo(t, { scale: 1.3, transformOrigin: '0% 50%' }, { scale: 1, duration: 0.35, ease: 'back.out(2)' });
+    });
+    prevPanel = Object.fromEntries(rows.map(([name, v]) => [name, v]));
+  }
+
+  function drawAll() { layout(); drawColumn('V'); drawColumn('W'); drawPointers(); drawDyn(); st.clear(fx); }
+
+  /* ------------------------------------ the animations ------------------------------------ */
+  const bendOf = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 16 - Math.abs(q[1] - p[1]) * 0.1];
+
+  /* an arrow is drawn from a1 to a2, then the value flies from g1 to g2 along the same kind of curve */
+  async function fly(a1, a2, g1, g2, value, color) {
+    const c = bendOf(a1, a2);
+    const arrow = st.el('g', { filter: 'url(#rough)' }, fx);
+    const path = st.el('path', { d: `M${a1[0]} ${a1[1]} Q${c[0]} ${c[1]} ${a2[0]} ${a2[1]}`, fill: 'none', stroke: color, 'stroke-width': 2.2, 'stroke-linecap': 'round' }, arrow);
+    const len = path.getTotalLength();
+    const tip = path.getPointAtLength(len), tail = path.getPointAtLength(Math.max(0, len - 10));
+    const ang = Math.atan2(tip.y - tail.y, tip.x - tail.x);
+    const wing = (a) => `${tip.x - 11 * Math.cos(ang + a)},${tip.y - 11 * Math.sin(ang + a)}`;
+    const head = st.el('polyline', { points: `${wing(0.5)} ${tip.x},${tip.y} ${wing(-0.5)}`, fill: 'none', stroke: color, 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0 }, arrow);
+    path.style.strokeDasharray = len; path.style.strokeDashoffset = len;
+    await gsap.to(path, { strokeDashoffset: 0, duration: 0.35, ease: 'power1.inOut' });
+    head.setAttribute('opacity', 1);
+    const gc = bendOf(g1, g2), o = { t: 0 };
+    const ghost = st.el('text', { x: g1[0], y: g1[1], 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': L.fs + 4, 'font-weight': 700, fill: color, text: fmt(value) }, fx);
+    await gsap.to(o, {
+      t: 1, duration: 0.55, ease: 'power1.inOut',
+      onUpdate: () => {
+        const t = o.t, u = 1 - t;
+        ghost.setAttribute('x', u * u * g1[0] + 2 * u * t * gc[0] + t * t * g2[0]);
+        ghost.setAttribute('y', u * u * g1[1] + 2 * u * t * gc[1] + t * t * g2[1]);
+      },
+    });
+    ghost.remove();
+    gsap.to(arrow, { opacity: 0, duration: 0.35, onComplete: () => arrow.remove() });
+  }
+
+  /* the value lands in the cell: it is written, it jumps, the cell flashes */
+  async function land(name, k, v, color) {
+    if (S[name]) S[name][k] = v;
+    const c = cells[name][k];
+    if (!c) return;
+    c.txt.textContent = fmt(v);
+    if (name === 'V') { if (k === S.idx) skipped = false; restyleV(); }
+    const flash = st.el('rect', { x: c.x, y: c.y, width: CW, height: L.h, fill: color, opacity: 0.25 }, fx);
+    gsap.to(flash, { opacity: 0, duration: 0.45, onComplete: () => flash.remove() });
+    await gsap.fromTo(c.txt, { scale: 1.7, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.3, ease: 'back.out(2)' });
+  }
+
+  /* from[k1] is copied into to[k2] */
+  async function copy(from, k1, to, k2, v, color) {
+    if (cells[from][k1] && cells[to][k2]) await fly(edge(from, k1), edge(to, k2), center(from, k1), center(to, k2), v, color);
+    await land(to, k2, v, color);
+    lastWrite = to + k2;
+  }
+
+  function setPhase(p) {
+    if (phase === p) return;
+    phase = p;
+    if (p === 'shift') skipped = true;         // V[idx] is jumped over
+    restyleV(); drawDyn();
+  }
+  /* the first loop is over when i reaches idx: from there the elements after idx move up */
+  function refreshPhase() {
+    if ((phase === 'start' || phase === 'copy1') && S.W && S.i != null && S.idx != null && S.i >= S.idx) setPhase('shift');
+  }
+  function guessPhase() {
+    if (!S.V || !S.W) return 'start';
+    if (S.i == null || S.idx == null) return 'copy1';
+    if (S.W.some((x) => x == null)) return S.i < S.idx ? 'copy1' : 'shift';
+    return S.i >= S.W.length ? 'shift' : 'back';
+  }
+
+  /* the function is over: the last cell of V keeps an old copy, but it is no longer in use */
+  async function finish() {
+    const last = n2();
+    phase = 'done'; skipped = false;
+    if (last != null && last >= 0 && last < usedV()) {
+      nUsed = last;
+      restyleV();
+      const c = cells.V[last];
+      if (c) {
+        const flash = st.el('rect', { x: c.x, y: c.y, width: CW, height: L.h, fill: C_RED, opacity: 0.3 }, fx);
+        await gsap.to(flash, { opacity: 0, duration: 0.6, onComplete: () => flash.remove() });
+      }
+    } else restyleV();
+  }
+
+  async function setW(j, v) {
+    if (!S.W || !cells.W[j]) { if (S.W) S.W[j] = v; drawAll(); return; }
+    if (S.idx != null && j >= S.idx) {
+      if (phase !== 'shift') { setPhase('shift'); await placePointers(true); }
+      await copy('V', j + 1, 'W', j, v, C_I1);
+    } else {
+      if (phase !== 'copy1') { setPhase('copy1'); await placePointers(true); }
+      await copy('V', j, 'W', j, v, C_I);
+    }
+  }
+
+  async function setV(j, v) {
+    if (!S.V || !cells.V[j]) { if (S.V) S.V[j] = v; drawAll(); return; }
+    if (phase !== 'back') { setPhase('back'); await placePointers(true); }
+    if (S.W && cells.W[j]) await copy('W', j, 'V', j, v, C_I); else { await land('V', j, v, C_I); lastWrite = 'V' + j; }
+  }
+
+  /* a copy that wrote the same value is not an event (V[i] = W[i] with V[i] already equal): it is shown when i moves on */
+  async function ensureCopy(k) {
+    let m = null;
+    if (phase === 'copy1') m = ['V', k, 'W', k, C_I];
+    else if (phase === 'shift') m = ['V', k + 1, 'W', k, C_I1];
+    else if (phase === 'back') m = ['W', k, 'V', k, C_I];
+    if (!m) return;
+    const [from, k1, to, k2, color] = m;
+    if (lastWrite === to + k2 || !S[from] || !S[to] || k1 < 0 || k1 >= S[from].length || k2 >= S[to].length) return;
+    await copy(from, k1, to, k2, S[from][k1], color);
+  }
+
+  async function moveI(old, nw) {
+    if (old != null && nw === old + 1) await ensureCopy(old);
+    S.i = nw;
+    if (phase === 'shift' && old != null && nw != null && nw < old) setPhase('back'); // i = idx again: the copy back starts
+    refreshPhase();
+    drawDyn();
+    await placePointers(true);
+  }
+
+  /* ------------------------------------ the scene ------------------------------------ */
+  return {
+    name: { it: 'Eliminazione da un vettore', en: 'Deletion from an array' },
+    description: {
+      it: "I vettori V e W in verticale, come alla lavagna: la cella V[idx] da eliminare è verde, le celle non in uso sono rosse e tratteggiate. Le frecce i e i + 1 seguono i cicli di eliminaElemento: V[idx] viene saltato e gli elementi dopo risalgono.",
+      en: 'The arrays V and W drawn upright, as on a board: the cell V[idx] to delete is green, the cells not in use are red and dashed. The arrows i and i + 1 follow the loops of eliminaElemento: V[idx] is skipped and the elements after it move up.',
+    },
+    slots: {
+      V: { type: 'Integer[]', label: { it: 'Il vettore V (sovrallocato)', en: 'The array V (over-allocated)' } },
+      W: { type: 'Integer[]', label: { it: 'Il vettore di appoggio W', en: 'The helper array W' } },
+      i: { type: 'Integer', label: { it: 'Indice dei cicli (i)', en: 'Index of the loops (i)' } },
+      idx: { type: 'Integer', label: { it: "Posizione dell'elemento da eliminare (idx)", en: 'Position of the element to delete (idx)' } },
+      N: { type: 'Integer', label: { it: 'Elementi in uso di V (N)', en: 'Elements in use in V (N)' }, optional: true },
+      N2: { type: 'Integer', label: { it: 'Nuova dimensione (N2)', en: 'New size (N2)' }, optional: true },
+    },
+    setup(stage) {
+      st = stage; T = TEXTS[stage.lang] || TEXTS.en;
+      stage.onSpeed((s) => gsap.globalTimeline.timeScale(s));
+      drawBoard();
+    },
+    reset(stage, values) {
+      gsap.globalTimeline.clear();
+      for (const k of Object.keys(S)) S[k] = copyOf(values[k] ?? null);
+      ended = false; lastWrite = null; nUsed = null; prevPanel = {}; prevCode = null;
+      phase = guessPhase();
+      skipped = phase === 'shift';
+      drawAll();
+    },
+    async update(stage, events) {
+      let dirty = false;
+      const flush = () => { if (dirty) { drawAll(); dirty = false; } };
+      for (const e of events) {
+        const s = e.slot;
+        if (e.kind === 'vanish') {
+          flush();
+          if (!ended && (s === 'V' || s === 'W' || s === 'i')) { ended = true; await finish(); }
+          if (s === 'W') { await gsap.to(colW, { opacity: 0, duration: 0.4 }); S.W = null; cells.W = []; st.clear(colW); gsap.set(colW, { opacity: 1 }); }
+          if (s === 'i') { await gsap.to(ptrs, { opacity: 0, duration: 0.3 }); S.i = null; gsap.set(ptrs, { opacity: 1 }); }
+          drawPointers(); drawDyn();   // V and the values stay drawn as they were at the end
+          continue;
+        }
+        if (s === 'V' || s === 'W') {
+          if (e.kind === 'set') { flush(); await (s === 'V' ? setV(e.index, e.value) : setW(e.index, e.value)); continue; }
+          if (e.kind === 'appear' && s === 'V') { ended = false; phase = 'start'; lastWrite = null; nUsed = null; skipped = false; }
+          if (e.kind === 'appear' && s === 'W') { phase = 'copy1'; lastWrite = null; }
+          S[s] = copyOf(e.kind === 'appear' ? e.value : e.after); // appear, change and the others: draw again
+          if (s === 'W') refreshPhase();
+          dirty = true;
+        } else if (s === 'i') {
+          if (e.kind === 'value' && S.i != null) { flush(); await moveI(e.old, e.value); continue; }
+          // appear (i is initialized) or change: the pointers come at once
+          S.i = e.kind === 'appear' || e.kind === 'value' ? e.value : e.after;
+          refreshPhase();
+          if (dirty) continue;
+          drawDyn(); await placePointers(true);
+        } else {
+          S[s] = e.kind === 'value' || e.kind === 'appear' ? e.value : e.after;
+          if (s === 'N') nUsed = null;
+          if (s === 'N' || s === 'idx') dirty = true; else drawDyn();
+        }
+      }
+      flush();
+    },
+    stop() { gsap.globalTimeline.getChildren(true, true, false).forEach((t) => t.progress(1)); },
+  };
+}
+
+/* ================================================================================================================ */
+// Parte «Eliminazione veloce da un vettore»: il vettore V disegnato in verticale, come alla lavagna. Si vede
+// eliminaElementoFast lavorare solo su V: dall'alto ogni elemento dopo idx risale di una cella (V[i] = V[i + 1]) e copre
+// V[idx]; alla fine l'ultima cella resta con una vecchia copia e non è più in uso. Le frecce i e i + 1 seguono il ciclo.
+function partEliminaFast() {
+  /* the texts in the language of FlowLab (stage.lang): Italian and English; any other language takes English */
+  const TEXTS = {
+    it: {
+      title: 'eliminaElementoFast(V, N, idx)',
+      wait: 'In attesa della chiamata a eliminaElementoFast…',
+      cells: (n) => `(${n} celle)`,
+      vars: 'Variabili',
+      legendOver: ['cella non in uso', '(sovrallocata)'],
+      legendIdx: ["V[idx]: l'elemento", 'da eliminare'],
+      phases: {
+        start: ['N2 = N - 1', "Si lavora solo su V: l'elemento in idx verrà coperto"],
+        shift: ['V[i] = V[i + 1]', "1) Dall'alto, ogni elemento dopo idx risale di una cella e copre V[idx]"],
+        done: ['✓ fine', "V[idx] è stato coperto: l'ultima cella ha una vecchia copia e non è più in uso"],
+      },
+    },
+    en: {
+      title: 'eliminaElementoFast(V, N, idx)',
+      wait: 'Waiting for a call to eliminaElementoFast…',
+      cells: (n) => `(${n} cells)`,
+      vars: 'Variables',
+      legendOver: ['cell not in use', '(over-allocated)'],
+      legendIdx: ['V[idx]: the element', 'to delete'],
+      phases: {
+        start: ['N2 = N - 1', 'Only V is used: the element at idx will be covered'],
+        shift: ['V[i] = V[i + 1]', '1) From the top, each element after idx moves up one cell and covers V[idx]'],
+        done: ['✓ done', 'V[idx] was covered: the last cell holds an old copy and is no longer in use'],
+      },
+    },
+  };
+  let T = TEXTS.en;
+  let st; // the stage, kept by setup
+
+  /* --------------------------- the look: a drawing on a white board --------------------------- */
+  const FONT = '"Patrick Hand", "Comic Sans MS", "Segoe Print", cursive';
+  const INK = '#222222', MUTED = '#8a8a8a';
+  const C_I = '#1565c0';     // i: blue
+  const C_I1 = '#e65100';    // i + 1: orange
+  const C_IDX = '#2e7d32', C_IDX_BG = '#e3f3e4'; // idx: green
+  const C_RED = '#c62828';   // cells not in use
+
+  /* where things are */
+  const V_X = 220, CW = 90;             // the column of the cells (left edge, width)
+  const IX = V_X + CW + 8;              // the indexes [k]
+  const IDXX = V_X + CW + 40;           // the label idx
+  const AX = V_X + CW + 76;             // where the arrows of the copies start and end
+  const TOP = 86, BOTTOM = 440;         // the rows of the cells
+  const PX = 652;                       // the panel of the variables
+
+  /* ------------------------------------ the state ------------------------------------ */
+  const S = { V: null, i: null, idx: null, N: null, N2: null }; // the values as the stage knows them
+  let phase = 'start';   // start | shift | done : the part of eliminaElementoFast that is running
+  let ended = false;     // the function has returned
+  let covered = false;   // V[idx] has been overwritten by the element after it
+  let nUsed = null;      // cells of V in use (null: take N)
+  let lastWrite = null;  // the last cell written ('V5'): to see copies that did not change the value
+  let L = { h: 30, fs: 18, fi: 12, fp: 19 };   // the size of the rows
+  let cells = [];
+  let P = { i: null, ip1: null };       // the two pointers
+  let prevPanel = {}, prevCode = null;
+  let col, ptrs, dyn, fx;               // the layers
+
+  const copyOf = (v) => (Array.isArray(v) ? v.slice() : v);
+  const fmt = (v) => (v == null ? '' : String(v));
+  const usedV = () => (nUsed != null ? nUsed : S.N != null ? S.N : S.V ? S.V.length : 0);
+  const n2 = () => (S.N2 != null && !(S.N2 === 0 && S.N > 1) ? S.N2 : S.N != null ? S.N - 1 : null);
+  const yc = (k) => TOP + (k + 0.5) * L.h;              // the middle of row k
+  const cx = V_X + CW / 2;                               // the middle of the column
+  const phaseColor = (p) => ({ shift: C_I1, done: C_IDX }[p] || INK);
+
+  function layout() {
+    const nV = S.V ? S.V.length : 0;
+    const rows = Math.max(6, nV, (S.N || 0) + 1);
+    const h = Math.min(36, (BOTTOM - TOP) / rows);
+    L = { rows, h, fs: Math.max(10, Math.min(19, h * 0.6)), fi: Math.max(9, Math.min(14, h * 0.42)), fp: Math.max(11, Math.min(19, h * 0.62)) };
+  }
+  function derivePhase() {
+    if (ended) return 'done';
+    if (!S.V || S.i == null || S.idx == null) return 'start';
+    const last = n2();
+    if (last != null && S.i >= last && S.i >= S.idx) return 'done';   // the loop is over (i = N2)
+    if (S.i >= S.idx) return 'shift';
+    return 'start';
+  }
+
+  /* ------------------------------------ static drawing ------------------------------------ */
+  function drawBoard() {
+    st.clear();
+    const css = st.el('style');
+    css.textContent = '@import url("https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap"); text { font-family: ' + FONT + '; }';
+    const defs = st.el('defs');
+    // a little wobble on the lines, as if drawn by hand
+    const f = st.el('filter', { id: 'rough', x: '-5%', y: '-5%', width: '110%', height: '110%' }, defs);
+    st.el('feTurbulence', { type: 'fractalNoise', baseFrequency: 0.035, numOctaves: 2, seed: 7, result: 'n' }, f);
+    st.el('feDisplacementMap', { in: 'SourceGraphic', in2: 'n', scale: 2.2 }, f);
+    // the light red hatching of the cells not in use
+    const hp = st.el('pattern', { id: 'hatch', width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
+    st.el('rect', { width: 8, height: 8, fill: '#fff7f7' }, hp);
+    st.el('line', { x1: 0, y1: 0, x2: 0, y2: 8, stroke: C_RED, 'stroke-width': 1.3, opacity: 0.35 }, hp);
+
+    st.el('rect', { x: 0, y: 0, width: 800, height: 450, fill: '#ffffff' });
+    st.el('text', { x: 18, y: 30, 'font-size': 23, fill: INK, text: T.title });
+    st.el('line', { x1: 18, y1: 37, x2: 330, y2: 37, stroke: INK, 'stroke-width': 1.5, filter: 'url(#rough)' });
+
+    // the panel of the variables, with the legend at the bottom
+    st.el('rect', { x: PX - 10, y: 80, width: 152, height: 360, rx: 8, fill: 'none', stroke: '#b5b5b5', 'stroke-width': 1.5, filter: 'url(#rough)' });
+    st.el('text', { x: PX + 2, y: 102, 'font-size': 17, fill: MUTED, text: T.vars });
+    const lg = st.el('g', { 'font-size': 13 });
+    st.el('rect', { x: PX, y: 312, width: 20, height: 16, fill: 'url(#hatch)', stroke: C_RED, 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }, lg);
+    st.el('text', { x: PX + 27, y: 319, fill: C_RED, text: T.legendOver[0] }, lg);
+    st.el('text', { x: PX + 27, y: 333, fill: C_RED, text: T.legendOver[1] }, lg);
+    st.el('rect', { x: PX, y: 348, width: 20, height: 16, fill: C_IDX_BG, stroke: C_IDX, 'stroke-width': 2.2 }, lg);
+    st.el('text', { x: PX + 27, y: 355, fill: C_IDX, text: T.legendIdx[0] }, lg);
+    st.el('text', { x: PX + 27, y: 369, fill: C_IDX, text: T.legendIdx[1] }, lg);
+    for (const [y, color, label] of [[392, C_I, 'i'], [414, C_I1, 'i + 1']]) {
+      st.el('line', { x1: PX, y1: y, x2: PX + 20, y2: y, stroke: color, 'stroke-width': 2.4, 'stroke-linecap': 'round' }, lg);
+      st.el('polyline', { points: `${PX + 13},${y - 5} ${PX + 20},${y} ${PX + 13},${y + 5}`, fill: 'none', stroke: color, 'stroke-width': 2.4, 'stroke-linecap': 'round' }, lg);
+      st.el('text', { x: PX + 27, y: y + 5, fill: color, 'font-size': 15, text: label }, lg);
+    }
+
+    col = st.el('g'); dyn = st.el('g'); ptrs = st.el('g'); fx = st.el('g');
+  }
+
+  /* ------------------------------------ the cells ------------------------------------ */
+  /* black in use; red, dashed and hatched when not in use; green the cell idx. The element to delete in V[idx] is grey
+     and struck through while the loop runs, until the element after it covers it */
+  function styleCell(c) {
+    const k = c.k, over = k >= usedV(), isIdx = k === S.idx;
+    c.back.setAttribute('fill', isIdx ? C_IDX_BG : over ? 'url(#hatch)' : '#ffffff');
+    c.box.setAttribute('stroke', isIdx ? C_IDX : over ? C_RED : INK);
+    c.box.setAttribute('stroke-width', isIdx ? 3 : over ? 1.8 : 2);
+    if (over) c.box.setAttribute('stroke-dasharray', '6 4'); else c.box.removeAttribute('stroke-dasharray');
+    const stale = isIdx && phase === 'shift' && !covered && !over;
+    c.txt.setAttribute('fill', stale ? MUTED : over ? C_RED : INK);
+    c.txt.setAttribute('text-decoration', stale ? 'line-through' : 'none');
+    c.lab.setAttribute('fill', over ? C_RED : MUTED);
+    c.over = over; c.isIdx = isIdx;
+  }
+  function restyle() {
+    cells.forEach(styleCell);
+    // the red cells and the green one on top, so their borders are not covered by the neighbours
+    cells.filter((c) => c.over && !c.isIdx).forEach((c) => col.appendChild(c.g));
+    cells.filter((c) => c.isIdx).forEach((c) => col.appendChild(c.g));
+  }
+
+  function drawColumn() {
+    st.clear(col); cells = [];
+    if (!S.V) {
+      if (!ended) st.el('text', { x: 330, y: 250, 'text-anchor': 'middle', 'font-size': 20, fill: MUTED, text: T.wait }, col);
+      return;
+    }
+    S.V.forEach((v, k) => {
+      const g = st.el('g', {}, col), y = TOP + k * L.h;
+      const back = st.el('rect', { x: V_X, y, width: CW, height: L.h }, g);
+      const box = st.el('rect', { x: V_X, y, width: CW, height: L.h, fill: 'none', 'stroke-linejoin': 'round', filter: 'url(#rough)' }, g);
+      const txt = st.el('text', { x: cx, y: yc(k), 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': L.fs, text: fmt(v) }, g);
+      const lab = st.el('text', { x: IX, y: yc(k), 'dominant-baseline': 'central', 'font-size': L.fi, text: `[${k}]` }, g);
+      cells.push({ g, back, box, txt, lab, k, y });
+    });
+    restyle();
+    if (S.idx != null && S.idx >= 0 && S.idx < S.V.length) {
+      st.el('text', { x: IDXX, y: yc(S.idx), 'dominant-baseline': 'central', 'font-size': Math.max(12, L.fi + 2), 'font-weight': 700, fill: C_IDX, text: 'idx' }, col);
+    }
+  }
+
+  /* ------------------------------------ the pointers i and i + 1 ------------------------------------ */
+  function pointer(color) {
+    const g = st.el('g', {}, ptrs), stroke = st.el('g', { filter: 'url(#rough)' }, g);
+    const x1 = V_X - 46, x2 = V_X - 6;
+    st.el('line', { x1, y1: 0, x2, y2: 0, stroke: color, 'stroke-width': 2.6, 'stroke-linecap': 'round' }, stroke);
+    st.el('polyline', { points: `${x2 - 10},-6 ${x2},0 ${x2 - 10},6`, fill: 'none', stroke: color, 'stroke-width': 2.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, stroke);
+    const txt = st.el('text', { x: V_X - 52, y: 0, 'text-anchor': 'end', 'dominant-baseline': 'central', 'font-size': L.fp, 'font-weight': 700, fill: color }, g);
+    return { g, txt };
+  }
+  /* i points to the cell that receives the copy, i + 1 to the cell that gives it. They are there as soon as i has a
+     value; at the end i stays on N2 (the loop is over) and i + 1 goes away */
+  function placePointers(animate) {
+    const needI = !!S.V && S.i != null && S.i >= 0 && S.i < S.V.length;
+    const needP = needI && phase !== 'done' && S.i + 1 < S.V.length;
+    const moves = [];
+    for (const [key, need, row, label, color] of [
+      ['i', needI, S.i, `i = ${S.i}`, C_I],
+      ['ip1', needP, S.i + 1, `i + 1 = ${S.i + 1}`, C_I1],
+    ]) {
+      if (!need) { if (P[key]) { P[key].g.remove(); P[key] = null; } continue; }
+      const y = Math.min(yc(row), 446);
+      if (!P[key]) {
+        P[key] = pointer(color); P[key].txt.textContent = label;
+        gsap.set(P[key].g, { y });
+        if (animate) moves.push(gsap.from(P[key].g, { opacity: 0, x: -20, duration: 0.35 }));
+        continue;
+      }
+      P[key].txt.textContent = label;
+      if (animate) moves.push(gsap.to(P[key].g, { y, duration: 0.45, ease: 'power2.inOut' })); else gsap.set(P[key].g, { y });
+    }
+    return Promise.all(moves);
+  }
+  function drawPointers() { st.clear(ptrs); P = { i: null, ip1: null }; placePointers(false); }
+
+  /* ------------------------------ headers, instruction, panel ------------------------------ */
+  function drawDyn() {
+    st.clear(dyn);
+    if (S.V) {
+      st.el('text', { x: cx - 6, y: 72, 'text-anchor': 'end', 'font-size': 26, 'font-weight': 700, fill: INK, 'dominant-baseline': 'central', text: 'V' }, dyn);
+      st.el('text', { x: cx + 2, y: 74, 'text-anchor': 'start', 'font-size': 14, fill: MUTED, 'dominant-baseline': 'central', text: T.cells(S.V.length) }, dyn);
+    }
+    // the instruction that is working now, in a box, and what it is for
+    const [code, desc] = !S.V && !ended ? ['', ''] : T.phases[phase];
+    const color = phaseColor(phase);
+    if (code) {
+      const box = st.el('rect', { x: 370, y: 10, width: 160, height: 32, rx: 6, fill: '#ffffff', stroke: color, 'stroke-width': 2, filter: 'url(#rough)' }, dyn);
+      const t = st.el('text', { x: 382, y: 27, 'font-size': 22, fill: color, 'dominant-baseline': 'central', 'font-weight': 700, text: code }, dyn);
+      const fit = () => { try { box.setAttribute('width', t.getComputedTextLength() + 24); } catch (_) { /* not drawn yet */ } };
+      fit(); if (document.fonts) document.fonts.ready.then(fit);
+      if (prevCode !== null && prevCode !== code) gsap.fromTo([box, t], { opacity: 0.2 }, { opacity: 1, duration: 0.35 });
+    }
+    prevCode = code;
+    st.el('text', { x: 18, y: 56, 'font-size': 15, fill: MUTED, text: desc }, dyn);
+
+    // the variables, each with its colour; a value that changed jumps a little
+    const rows = [['N', S.N, INK], ['N2', S.N2, INK], ['idx', S.idx, C_IDX], ['i', S.i, C_I]];
+    if (phase !== 'done' && S.i != null && S.V && S.i + 1 < S.V.length) rows.push(['i + 1', S.i + 1, C_I1]);
+    rows.forEach(([name, v, color], n) => {
+      const y = 132 + n * 28;
+      const t = st.el('text', { x: PX + 4, y, 'font-size': 20, 'dominant-baseline': 'central' }, dyn);
+      st.el('tspan', { fill: color, 'font-weight': 700, text: name }, t);
+      st.el('tspan', { fill: INK, text: ` = ${v == null ? '–' : v}` }, t);
+      if (prevPanel[name] !== undefined && prevPanel[name] !== v) gsap.fromTo(t, { scale: 1.3, transformOrigin: '0% 50%' }, { scale: 1, duration: 0.35, ease: 'back.out(2)' });
+    });
+    prevPanel = Object.fromEntries(rows.map(([name, v]) => [name, v]));
+  }
+
+  function drawAll() { layout(); drawColumn(); drawPointers(); drawDyn(); st.clear(fx); }
+
+  /* ------------------------------------ the animations ------------------------------------ */
+  /* an arrow is drawn from a1 to a2 (bent towards ac), then the value flies from g1 to g2 (bent towards gc) */
+  async function fly(a1, ac, a2, g1, gc, g2, value, color) {
+    const arrow = st.el('g', { filter: 'url(#rough)' }, fx);
+    const path = st.el('path', { d: `M${a1[0]} ${a1[1]} Q${ac[0]} ${ac[1]} ${a2[0]} ${a2[1]}`, fill: 'none', stroke: color, 'stroke-width': 2.2, 'stroke-linecap': 'round' }, arrow);
+    const len = path.getTotalLength();
+    const tip = path.getPointAtLength(len), tail = path.getPointAtLength(Math.max(0, len - 10));
+    const ang = Math.atan2(tip.y - tail.y, tip.x - tail.x);
+    const wing = (a) => `${tip.x - 11 * Math.cos(ang + a)},${tip.y - 11 * Math.sin(ang + a)}`;
+    const head = st.el('polyline', { points: `${wing(0.5)} ${tip.x},${tip.y} ${wing(-0.5)}`, fill: 'none', stroke: color, 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0 }, arrow);
+    path.style.strokeDasharray = len; path.style.strokeDashoffset = len;
+    await gsap.to(path, { strokeDashoffset: 0, duration: 0.3, ease: 'power1.inOut' });
+    head.setAttribute('opacity', 1);
+    const o = { t: 0 };
+    const ghost = st.el('text', { x: g1[0], y: g1[1], 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': L.fs + 4, 'font-weight': 700, fill: color, text: fmt(value) }, fx);
+    await gsap.to(o, {
+      t: 1, duration: 0.5, ease: 'power1.inOut',
+      onUpdate: () => {
+        const t = o.t, u = 1 - t;
+        ghost.setAttribute('x', u * u * g1[0] + 2 * u * t * gc[0] + t * t * g2[0]);
+        ghost.setAttribute('y', u * u * g1[1] + 2 * u * t * gc[1] + t * t * g2[1]);
+      },
+    });
+    ghost.remove();
+    gsap.to(arrow, { opacity: 0, duration: 0.35, onComplete: () => arrow.remove() });
+  }
+
+  /* the value lands in the cell: it is written, it jumps, the cell flashes */
+  async function land(k, v, color) {
+    if (S.V) S.V[k] = v;
+    const c = cells[k];
+    if (!c) return;
+    c.txt.textContent = fmt(v);
+    if (k === S.idx) covered = true;
+    restyle();
+    const flash = st.el('rect', { x: V_X, y: c.y, width: CW, height: L.h, fill: color, opacity: 0.25 }, fx);
+    gsap.to(flash, { opacity: 0, duration: 0.45, onComplete: () => flash.remove() });
+    await gsap.fromTo(c.txt, { scale: 1.7, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.3, ease: 'back.out(2)' });
+  }
+
+  /* V[k + 1] goes up into V[k]: an arc on the right, the value slides up one cell */
+  async function copyUp(k, v) {
+    if (cells[k] && cells[k + 1]) {
+      const y1 = yc(k + 1), y2 = yc(k);
+      await fly([AX, y1], [AX + 44, (y1 + y2) / 2], [AX, y2], [cx, y1], [cx, (y1 + y2) / 2], [cx, y2], v, C_I1);
+    }
+    await land(k, v, C_I1);
+    lastWrite = 'V' + k;
+  }
+
+  /* the loop is over: the last cell keeps an old copy, but it is no longer in use (it turns red) */
+  async function enterDone() {
+    phase = 'done';
+    const last = n2();
+    if (last != null && last >= 0 && last < usedV()) {
+      nUsed = last;
+      restyle();
+      const c = cells[last];
+      if (c) {
+        const flash = st.el('rect', { x: V_X, y: c.y, width: CW, height: L.h, fill: C_RED, opacity: 0.3 }, fx);
+        await gsap.to(flash, { opacity: 0, duration: 0.6, onComplete: () => flash.remove() });
+      }
+    } else restyle();
+  }
+
+  async function setV(j, v) {
+    if (!S.V || !cells[j]) { if (S.V) S.V[j] = v; drawAll(); return; }
+    if (phase !== 'shift' && S.idx != null && j >= S.idx) { phase = 'shift'; restyle(); drawDyn(); }
+    if (phase === 'shift' && j + 1 < S.V.length) { await copyUp(j, v); return; }
+    await land(j, v, INK);
+    lastWrite = 'V' + j;
+  }
+
+  /* a copy that wrote the same value is not an event (V[i] = V[i + 1] with equal values): it is shown when i moves on */
+  async function ensureCopy(k) {
+    if (lastWrite === 'V' + k || !S.V || k < 0 || k + 1 >= S.V.length) return;
+    await copyUp(k, S.V[k + 1]);
+  }
+
+  async function moveI(old, nw) {
+    if (phase === 'shift' && old != null && nw === old + 1) await ensureCopy(old);
+    S.i = nw;
+    await settle(true);
+  }
+  /* the phase follows i: start (before idx), shift (the loop), done (i = N2) */
+  async function settle(animate) {
+    const p = derivePhase();
+    if (p !== phase) {
+      if (p === 'done') await enterDone();
+      else { phase = p; restyle(); }
+    }
+    drawDyn();
+    await placePointers(animate);
+  }
+
+  /* ------------------------------------ the scene ------------------------------------ */
+  return {
+    name: { it: 'Eliminazione veloce da un vettore', en: 'Fast deletion from an array' },
+    description: {
+      it: "Il vettore V in verticale, come alla lavagna: la cella V[idx] da eliminare è verde, le celle non in uso sono rosse e tratteggiate. Le frecce i e i + 1 scendono da idx mentre gli elementi risalgono di una cella e coprono V[idx]; alla fine l'ultima cella non è più in uso.",
+      en: 'The array V drawn upright, as on a board: the cell V[idx] to delete is green, the cells not in use are red and dashed. The arrows i and i + 1 go down from idx while the elements move up one cell and cover V[idx]; at the end the last cell is no longer in use.',
+    },
+    slots: {
+      V: { type: 'Integer[]', label: { it: 'Il vettore V (sovrallocato)', en: 'The array V (over-allocated)' } },
+      i: { type: 'Integer', label: { it: 'Indice del ciclo (i)', en: 'Index of the loop (i)' } },
+      idx: { type: 'Integer', label: { it: "Posizione dell'elemento da eliminare (idx)", en: 'Position of the element to delete (idx)' } },
+      N: { type: 'Integer', label: { it: 'Elementi in uso di V (N)', en: 'Elements in use in V (N)' }, optional: true },
+      N2: { type: 'Integer', label: { it: 'Nuova dimensione (N2)', en: 'New size (N2)' }, optional: true },
+    },
+    setup(stage) {
+      st = stage; T = TEXTS[stage.lang] || TEXTS.en;
+      stage.onSpeed((s) => gsap.globalTimeline.timeScale(s));
+      drawBoard();
+    },
+    reset(stage, values) {
+      gsap.globalTimeline.clear();
+      for (const k of Object.keys(S)) S[k] = copyOf(values[k] ?? null);
+      ended = false; lastWrite = null; nUsed = null; prevPanel = {}; prevCode = null;
+      covered = S.i != null && S.idx != null && S.i > S.idx;
+      phase = derivePhase();
+      if (phase === 'done' && n2() != null) nUsed = n2();
+      drawAll();
+    },
+    async update(stage, events) {
+      let dirty = false;
+      const flush = () => { if (dirty) { drawAll(); dirty = false; } };
+      for (const e of events) {
+        const s = e.slot;
+        if (e.kind === 'vanish') {
+          flush();
+          if (!ended) { if (phase !== 'done') await enterDone(); ended = true; }
+          if (s === 'i') S.i = null;          // V and the other values stay drawn as they were at the end
+          restyle(); placePointers(false); drawDyn();
+          continue;
+        }
+        if (s === 'V') {
+          if (e.kind === 'set') { flush(); await setV(e.index, e.value); continue; }
+          if (e.kind === 'appear') { ended = false; covered = false; lastWrite = null; nUsed = null; phase = 'start'; }
+          S.V = copyOf(e.kind === 'appear' ? e.value : e.after); // appear, change and the others: draw again
+          dirty = true;
+        } else if (s === 'i') {
+          if (e.kind === 'value' && S.i != null) { flush(); await moveI(e.old, e.value); continue; }
+          // appear (i is initialized) or change: the pointers come at once
+          S.i = e.kind === 'appear' || e.kind === 'value' ? e.value : e.after;
+          if (dirty) { phase = derivePhase(); continue; }
+          await settle(true);
+        } else {
+          S[s] = e.kind === 'value' || e.kind === 'appear' ? e.value : e.after;
+          if (s === 'N') nUsed = null;
+          if (s === 'N' || s === 'idx') dirty = true; else drawDyn();
+        }
+      }
+      flush();
+      if (S.V && !ended && derivePhase() !== phase) await settle(false);
+    },
+    stop() { gsap.globalTimeline.getChildren(true, true, false).forEach((t) => t.progress(1)); },
+  };
+}
+/* ================================================================================================================ */
+
+/* ------------------------------------ the director ------------------------------------ */
+/* the texts of the director (the parts have their own) */
+const TEXTS = {
+  it: {
+    title: 'Operazioni sui vettori',
+    wait: 'In attesa della chiamata a una di queste funzioni:',
+    notBound: '(variabili non collegate)',
+    what: {
+      ins: 'inserisce con il vettore di appoggio W',
+      insFast: 'inserisce lavorando solo su V',
+      del: 'elimina con il vettore di appoggio W',
+      delFast: 'elimina lavorando solo su V',
+    },
+  },
+  en: {
+    title: 'Array operations',
+    wait: 'Waiting for a call to one of these functions:',
+    notBound: '(variables not bound)',
+    what: {
+      ins: 'inserts with the helper array W',
+      insFast: 'inserts working only on V',
+      del: 'deletes with the helper array W',
+      delFast: 'deletes working only on V',
+    },
+  },
+};
+let T = TEXTS.en;
+let st;              // the stage, kept by setup
+let active = null;   // the part on the stage now
+
+/* the four parts: the prefix of their slots, the function they follow, their scene */
+const PARTS = [
+  { key: 'ins', fn: 'inserisciElemento', scene: partInserisci() },
+  { key: 'insFast', fn: 'inserisciElementoFast', scene: partInserisciFast() },
+  { key: 'del', fn: 'eliminaElemento', scene: partElimina() },
+  { key: 'delFast', fn: 'eliminaElementoFast', scene: partEliminaFast() },
+];
+const partOf = (slot) => PARTS.find((p) => slot.startsWith(p.key + '_'));
+const nameIn = (slot) => slot.slice(slot.indexOf('_') + 1);       // 'ins_V' → 'V'
+
+/* the values of one part, with the names of its own slots ('V', 'i', …) */
+function valuesOf(p, values) {
+  const out = {};
+  for (const name of Object.keys(p.scene.slots)) out[name] = values ? values[`${p.key}_${name}`] ?? null : null;
+  return out;
+}
+const running = (p, values) => Object.values(valuesOf(p, values)).some((v) => v != null);
+
+/* the slots of the scene: those of each part, with its prefix and the name of its function in the label */
+const SLOTS = {};
+for (const p of PARTS) {
+  for (const [name, s] of Object.entries(p.scene.slots)) {
+    SLOTS[`${p.key}_${name}`] = {
+      type: s.type,
+      label: { it: `${p.fn}: ${s.label.it}`, en: `${p.fn}: ${s.label.en}` },
+      optional: true,      // each function can be left out
+    };
+  }
+}
+
+/* no function is running: the list of the four, on the board */
+function drawIdle() {
+  st.clear();
+  const css = st.el('style');
+  css.textContent = '@import url("https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap"); text { font-family: "Patrick Hand", "Comic Sans MS", "Segoe Print", cursive; }';
+  st.el('rect', { x: 0, y: 0, width: 800, height: 450, fill: '#ffffff' });
+  st.el('text', { x: 400, y: 90, 'text-anchor': 'middle', 'font-size': 34, fill: '#222222', text: T.title });
+  st.el('line', { x1: 250, y1: 102, x2: 550, y2: 102, stroke: '#222222', 'stroke-width': 1.5 });
+  st.el('text', { x: 400, y: 150, 'text-anchor': 'middle', 'font-size': 19, fill: '#8a8a8a', text: T.wait });
+  const bound = st.bound || [];
+  PARTS.forEach((p, n) => {
+    const y = 205 + n * 52, on = bound.some((s) => s.startsWith(p.key + '_'));
+    st.el('text', { x: 170, y, 'font-size': 24, 'font-weight': 700, fill: on ? '#1565c0' : '#b5b5b5', text: `${p.fn}()` });
+    st.el('text', { x: 172, y: y + 21, 'font-size': 15, fill: on ? '#8a8a8a' : '#b5b5b5', text: on ? T.what[p.key] : `${T.what[p.key]}  ${T.notBound}` });
+  });
+}
+
+/* a part comes on the stage: it draws its board and the state of its function */
+function activate(p, values) {
+  active = p;
+  gsap.globalTimeline.clear();
+  p.scene.setup(Object.assign(Object.create(st), { onSpeed() {} }));   // the speed is followed by the director
+  p.scene.reset(st, valuesOf(p, values));
+}
+
+export default {
+  name: { it: 'Operazioni sui vettori', en: 'Array operations' },
+  description: {
+    it: 'Una scena per inserisciElemento, inserisciElementoFast, eliminaElemento ed eliminaElementoFast: quando una funzione parte, si vede la sua parte con i vettori in verticale, le frecce degli indici e i valori che si spostano.',
+    en: 'One scene for inserisciElemento, inserisciElementoFast, eliminaElemento and eliminaElementoFast: when a function starts, its part is shown with the arrays upright, the arrows of the indexes and the values that move.',
+  },
+  slots: SLOTS,
+  setup(stage) {
+    st = stage; T = TEXTS[stage.lang] || TEXTS.en;
+    stage.onSpeed((s) => gsap.globalTimeline.timeScale(s));
+    drawIdle();
+  },
+  reset(stage, values) {
+    // the function that is running now, if there is one (otherwise the list of the four)
+    const p = PARTS.find((q) => running(q, values));
+    if (p) activate(p, values);
+    else { active = null; gsap.globalTimeline.clear(); drawIdle(); }
+  },
+  async update(stage, events, values) {
+    // the events, part by part, with the names of the slots of the part
+    let n = 0;
+    while (n < events.length) {
+      const p = partOf(events[n].slot);
+      const group = [];
+      while (n < events.length && partOf(events[n].slot) === p) {
+        group.push({ ...events[n], slot: nameIn(events[n].slot) });
+        n++;
+      }
+      if (!p) continue;
+      if (p !== active) {
+        // another function has started: its part comes on the stage (from an empty state, the events draw it)
+        if (!group.some((e) => e.kind === 'appear')) continue;
+        activate(p, null);
+        await gsap.fromTo(st.svg, { opacity: 0.2 }, { opacity: 1, duration: 0.35 });
+      }
+      await p.scene.update(stage, group, valuesOf(p, values));
+    }
+  },
+  stop(stage) { if (active && active.scene.stop) active.scene.stop(stage); },
+};
