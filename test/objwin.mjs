@@ -46,8 +46,8 @@ await page.screenshot({ path: 'test/objwin2.png' });
 const n0 = await page.locator('svg.wlinks .wlink').count();
 await page.locator('.ovwin', { has: page.locator('.fwin-title', { hasText: 'Cerchio#1' }) }).locator('.fwin-head .iconbtn').click(); await wait(100);
 console.log('connettori prima e dopo la chiusura:', n0, '→', await page.locator('svg.wlinks .wlink').count());
-// nuovo avvio: le finestre indicano l'esecuzione precedente
+// nuovo avvio: le finestre degli oggetti delle variabili passano ai nuovi oggetti, le altre si chiudono
 await page.click('#runBtn'); await wait(300);
-console.log('dopo un nuovo avvio:', await page.locator('.ovwin .av-state').first().textContent());
+console.log('dopo un nuovo avvio:', await page.locator('.ovwin .fwin-title').allTextContents());
 console.log('ERR', errs);
 await browser.close();

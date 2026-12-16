@@ -214,11 +214,20 @@ const ArrayView = (() => {
       this.clamp();
     }
     close() { this.win.remove(); viewers.delete(this.key); }
+    /* a new run: the window stays where it is, empty (same size), until the variable is declared again */
+    wait() {
+      const n = this.dims.reduce((a, b) => a * b, 1);
+      const ph = { name: this.cell.name, type: this.cell.type, dims: this.dims.slice(), items: new Array(n) };
+      this.cell = ph; this.waiting = true; this.live = false;
+      this.snapshot = null; this.changed = new Set(); this.focus = null;
+      this.update(true);
+      this.waiting = true;
+    }
 
     /* ---- data ---- */
     bind(cell) {
       if (cell === this.cell) return;
-      this.cell = cell;
+      this.cell = cell; this.waiting = false;
       this.dims = dimsOf(cell).slice();
       const N = this.dims.length;
       this.lead = new Array(Math.max(0, N - 3)).fill(0);
@@ -349,7 +358,7 @@ const ArrayView = (() => {
       if (this.snapshot && big && this.cell.lastWrite != null) changed.add(this.cell.lastWrite);
       this.snapshot = cur;
       this.changed = changed;
-      this.stateEl.textContent = this.live ? '' : L('win.notRunning');
+      this.stateEl.textContent = this.waiting ? L('win.waitingForTheDeclaration') : this.live ? '' : L('win.notRunning');
       if (changed.size) {
         // the cell to frame: the last one written, if it is among those changed
         const target = changed.has(this.cell.lastWrite) ? this.cell.lastWrite : [...changed].pop();
@@ -428,7 +437,7 @@ const ArrayView = (() => {
      The contained objects open in turn, the arrays in the viewer. */
   class ObjWin {
     constructor(obj, src) {
-      this.obj = obj; this.key = 'obj:' + obj.uid; this.snap = null; this.stale = false; this.src = src || null;
+      this.obj = obj; this.key = 'obj:' + obj.uid; this.snap = null; this.waiting = false; this.src = src || null;
       const close = h('button', { class: 'iconbtn', type: 'button', title: L('win.close'), 'aria-label': L('win.closeTheObjectWindow'), html: ICON_X, onclick: () => this.close() });
       this.titleEl = h('span', { class: 'fwin-title' });
       this.stateEl = h('span', { class: 'av-state' });
@@ -440,11 +449,21 @@ const ArrayView = (() => {
       this.update();
     }
     close() { this.win.remove(); objWins.delete(this.key); }
+    /* a new run: the object of the previous run no longer exists; the window waits, empty, for the new object of its
+       variable (relink puts it in its place) */
+    wait() {
+      this.waiting = true;
+      this.titleEl.textContent = this.titleEl.textContent.replace(/#\d+$/, '');
+      this.stateEl.textContent = '';
+      this.body.innerHTML = '';
+      this.body.append(h('p', { class: 'muted ov-wait' }, L('win.waitingForTheNewObject')));
+    }
     update() {
+      if (this.waiting) return;
       const o = this.obj;
       this.titleEl.textContent = `${o.cls.name}#${o.id}`;
       this.win.setAttribute('aria-label', L('win.object', { name: o.cls.name, id: o.id }));
-      this.stateEl.textContent = this.stale ? L('win.previousRun') : (o.cls.parent ? L('win.inheritsFrom', { name: o.cls.name, parent: o.cls.parent }) : '');
+      this.stateEl.textContent = (o.cls.parent ? L('win.inheritsFrom', { name: o.cls.name, parent: o.cls.parent }) : '');
       const cur = new Map();
       const tb = h('tbody');
       const owners = new Set([...o.fields.values()].map((c) => c.owner));
@@ -480,6 +499,8 @@ const ArrayView = (() => {
   function openObject(obj, src) {
     const key = 'obj:' + obj.uid;
     let w = objWins.get(key);
+    // the numbers of the objects start again at each run: a window with the same key can be of an object of a previous run
+    if (w && w.obj !== obj) { w.obj = obj; w.snap = null; w.waiting = false; }
     if (w) { w.raise(); w.update(); }
     else { w = new ObjWin(obj, src); objWins.set(key, w); }
     if (src) { w.src = src; startLinks(); }
@@ -508,8 +529,19 @@ const ArrayView = (() => {
   function relink() {
     let any = false;
     for (const w of [...objWins.values()]) {
-      if (w.stale || !w.src || !w.src.sel || !w.win.isConnected) continue;
+      if (!w.src || !w.src.sel || !w.win.isConnected) continue;
       const el = document.querySelector(w.src.sel);
+      // waiting (new run): the variable points to an object again → its window takes the place of this one
+      if (w.waiting) {
+        if (!el || !el.dataset.uid || el.tagName !== 'BUTTON') continue;
+        const box = { left: w.win.style.left, top: w.win.style.top, width: w.win.style.width, height: w.win.style.height };
+        w.close();
+        el.click();
+        const nw = objWins.get('obj:' + el.dataset.uid);
+        if (nw) Object.assign(nw.win.style, box);
+        any = true;
+        continue;
+      }
       if (!el || el.dataset.uid === String(w.obj.uid)) continue;
       any = true;
       // the new object opens in place of the previous one, which moves down (with those it touches);
@@ -522,10 +554,15 @@ const ArrayView = (() => {
     }
     if (any) startLinks();
   }
-  /* a new run: the windows of the objects and of the contained arrays refer to the previous execution */
-  function markStale() {
-    for (const w of objWins.values()) { w.stale = true; w.update(); }
-    for (const v of viewers.values()) if (v.fixed) { v.live = false; v.update(); }
+  /* a new run: nothing of the previous one stays in view. The windows of the arrays of the variables empty and fill
+     again when the variable is declared; the windows of the objects opened from a variable empty and follow the new
+     object of that variable; the others (objects reached from other objects or from cells, arrays inside objects)
+     close, as their objects do not exist in the new run */
+  function reset() {
+    for (const w of [...objWins.values()]) {
+      if (w.src && w.src.sel && w.src.sel.startsWith('#varsBody')) w.wait(); else w.close();
+    }
+    for (const v of [...viewers.values()]) { if (v.fixed) v.close(); else v.wait(); }
   }
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -549,5 +586,5 @@ const ArrayView = (() => {
       else v.update();
     }
   }
-  return { configure, open, openObject, domSrc, markStale, refresh, relink, get count() { return allCount(); } };
+  return { configure, open, openObject, domSrc, reset, refresh, relink, get count() { return allCount(); } };
 })();

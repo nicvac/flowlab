@@ -2562,7 +2562,8 @@
     run.mode = mode;
     run.steps = 0; run.curId = null; run.errId = null; run.pending = undefined; run.mainFrame = null; run.viewFrame = null; run.prevVals = new Map();
     run.trail = null; clearTrail();
-    ArrayView.markStale();
+    // nothing of the previous run stays in view: the windows of the values empty (the variables fill them again)
+    ArrayView.reset();
     conClear(); flushStreams();
     conWrite(`▶ ${st.prog.attrs.name || L('model.program')}`, true, 'sys');
     // runs a copy, so the changes to the diagram do not touch the execution
@@ -2573,6 +2574,7 @@
     if (stageHook) stageHook.start(run.interp);
     // the Code tab, if in view, stays: it follows the running block
     if (!paneVisible('console') && !paneVisible('vars') && !paneVisible('code')) showPane('console');
+    renderVars();
     if (mode === 'run') { run.state = 'running'; setStatus('running', L('ui.running')); pump(); }
     else { run.state = 'paused'; stepOnce(); }
   }
@@ -3004,7 +3006,9 @@
     run.state = 'done';
     const inp = $('#conInput'); inp.disabled = true; $('#conSend').disabled = true; $('#conForm').classList.remove('waiting'); $('#conPrompt').textContent = '›';
     conWrite(L('ui.executionStopped'), true, 'sys');
-    run.curId = null; decorate(); clearTrail();
+    run.curId = null; run.curFrame = null; run.viewFrame = null; decorate(); clearTrail();
+    // the values at the moment of the stop (Instant: the panel was redrawn only now and then)
+    renderVars();
     setStatus('done', L('ui.stopped'));
   }
   function onRunBtn() {
