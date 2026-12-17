@@ -41,7 +41,7 @@ const withIcon = exs.filter((x) => x[1]).map((x) => x[0]);
 ok('esempi con l\'icona dello stage: ' + withIcon.join(', '), withIcon.length === 4 && exs.length > 10 && withIcon.some((t) => /bolle/i.test(t)) && withIcon.some((t) => /Euclide/i.test(t)));
 await page.keyboard.press('Escape'); await page.mouse.click(600, 600); await page.waitForTimeout(100);
 // an example with its stages: the window is there, collapsed: nothing loaded, the program runs as without stages
-await page.evaluate(() => FlowLab.loadExample('bubble_sort')); await wait(300);
+await page.evaluate(() => (FlowLab.loadExample('bubble_sort'), FlowLab.instant())); await wait(300);
 let w = await win();
 ok(`esempio con i suoi stage: ${w.opts.join(' / ')}, ridotta, senza iframe`, w.min && !w.iframe && w.opts.join('|') === 'La fila dei pinguini' && !(await page.evaluate(() => FlowLab.stage.isOpen())));
 await speed0();
@@ -76,7 +76,7 @@ ok('Annulla non tocca gli stage', (await fprgStages()) === x);
 
 // the same program opened from a file: its stages are not at hand, the window asks for them
 const xml = await page.evaluate(() => FlowLab.serialize());
-await page.evaluate((t) => { FlowLab.state.dirty = false; FlowLab.loadText(t, 'ordina.fprg'); }, xml); await wait(300);
+await page.evaluate((t) => { FlowLab.state.dirty = false; (FlowLab.loadText(t, 'ordina.fprg'), FlowLab.instant()); }, xml); await wait(300);
 w = await win();
 ok(`aperto da file: stesso stage, ridotto (${w.opts.join(' / ')})`, w.min && w.sel === '0' && w.opts.length === 1);
 await expand(); await wait(300);
@@ -105,7 +105,7 @@ await wait(300); await expand(); await ready();
 ok('da indirizzo: lo stage accanto al programma scaricato da solo (' + (await page.evaluate(() => FlowLab.stage.info().name)) + ')', (await page.evaluate(() => FlowLab.stage.info().name)) === 'La fila dei pinguini');
 
 // a stage whose variables are not in the program: the dialog to bind them, and the bindings go in the .fprg
-await page.evaluate(() => { FlowLab.state.dirty = false; FlowLab.loadExample('gcd'); }); await wait(300);
+await page.evaluate(() => { FlowLab.state.dirty = false; (FlowLab.loadExample('gcd'), FlowLab.instant()); }); await wait(300);
 await page.click('#fileBtn'); await wait(100); await page.click('#pop button:has-text("Stage")'); await wait(100);
 const items = await page.$$eval('#pop .ctxmenu button', (bs) => bs.map((b) => b.textContent));
 ok('menu File › Stage: ' + items.join(' | '), items.some((t) => /Collega file di stage/.test(t)) && items.some((t) => /indirizzo web/.test(t)) && items.some((t) => /Mostra lo stage/.test(t)) && items.some((t) => /Scollega/.test(t)));
@@ -137,9 +137,9 @@ await page.click('.stagewin button[aria-label="Scollega lo stage dal programma"]
 await page.click('.stagewin button[aria-label="Scollega lo stage dal programma"]'); await wait(200);
 ok('tutti scollegati: niente finestra, niente stage nel .fprg', !(await page.locator('.stagewin').count()) && !(await fprgStages()) && !(await page.evaluate(() => FlowLab.stage.isOpen())));
 // a program without stages after one with stages: the window goes away
-await page.evaluate(() => { FlowLab.state.dirty = false; FlowLab.loadExample('factorial'); }); await wait(300);
+await page.evaluate(() => { FlowLab.state.dirty = false; (FlowLab.loadExample('factorial'), FlowLab.instant()); }); await wait(300);
 const hadWin = !!(await win());
-await page.evaluate(() => { FlowLab.state.dirty = false; FlowLab.loadExample('even_odd'); }); await wait(300);
+await page.evaluate(() => { FlowLab.state.dirty = false; (FlowLab.loadExample('even_odd'), FlowLab.instant()); }); await wait(300);
 ok('programma senza stage: la finestra se ne va', hadWin && !(await win()));
 console.log('ERR', errs);
 await browser.close();

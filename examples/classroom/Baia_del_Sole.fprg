@@ -24,6 +24,7 @@
             <attribute name="velocita" type="Integer" array="False" size="" visibility="private" static="False" init=""/>
         </class>
     </flowlab-classes>
+    <flowlab-options speed="instant" stage-speed="1" hidden="ArrayList;Collections;Comparator;Auto"/>
     <flowlab-stages active="0" collapsed="False">
         <stage file="Baia_del_Sole.flstage">
             <bind slot="garage" variable="BaiaDelSole.Main.garage"/>

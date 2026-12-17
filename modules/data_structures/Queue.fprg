@@ -20,6 +20,7 @@
             <attribute name="next" type="Node&lt;T&gt;" array="False" size="" visibility="public" static="False" init=""/>
         </class>
     </flowlab-classes>
+    <flowlab-options speed="medium"/>
     <function name="Main" type="None" variable="" flowlab-class="QueueTest" flowlab-visibility="public" flowlab-static="True">
         <parameters/>
         <body>

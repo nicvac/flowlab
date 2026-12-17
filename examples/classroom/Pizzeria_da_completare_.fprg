@@ -6,6 +6,7 @@
         <attribute name="about" value="File di partenza: funzioni di ricerca generiche gia' implementate; da completare visualizzaVettore e il main."/>
         <attribute name="saved" value="2026-11-20 12:00:00 PM"/>
     </attributes>
+    <flowlab-options speed="medium" hidden="ricercaTotaleEqual;ricercaTotaleLess;ricercaTotaleGreater;ricercaTotale;ricercaParzialeEqual;ricercaParzialeLess;ricercaParzialeGreater;ricercaParziale"/>
     <function name="Main" type="None" variable="">
         <parameters/>
         <body>

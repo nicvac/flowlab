@@ -500,6 +500,10 @@ if (require.main === module) {
   for (const m of MODULES) {
     const p = m.make();
     p.attrs.created = stamp;
+    p.speed = 'medium'; // opened as a program: the default speed (no stage)
+    // the classes of the other modules it uses: their execution is not shown (as when they are imported)
+    const deps = (p.classes || []).filter((c) => c.module).map((c) => c.name);
+    if (deps.length) p.hidden = deps;
     const xml = M.serializeFprg(p)
       .replace(/<attribute name="saved" value="[^"]*"\/>/, '<attribute name="saved" value="2026-11-17 08:00:00 AM"/>')
       .replace(/<attribute name="edited" value="[^"]*"\/>/, `<attribute name="edited" value="${stamp}"/>`);

@@ -23,7 +23,7 @@ async function useStage(title) {
   if (await page.evaluate(() => document.querySelector('.stagewin').classList.contains('min'))) await page.click('.stagewin .minbtn');
   await page.waitForFunction((t) => FlowLab.stage.info() && FlowLab.stage.info().ready && FlowLab.stage.info().name === t, title, { timeout: 15000 });
 }
-await page.evaluate(() => FlowLab.loadExample('bubble_sort')); await wait(200);
+await page.evaluate(() => (FlowLab.loadExample('bubble_sort'), FlowLab.instant())); await wait(200);
 await speed(0);
 
 // with the stage of the penguins at 1×, and a hurried user: Step pressed every 120 ms (and sometimes after 700 ms)

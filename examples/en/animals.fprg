@@ -16,6 +16,7 @@
         <class name="Dog" parent="Animal" x="220" y="290"/>
         <class name="Cat" parent="Animal" x="470" y="290"/>
     </flowlab-classes>
+    <flowlab-options speed="medium"/>
     <function name="Main" type="None" variable="" flowlab-class="Animals" flowlab-visibility="public" flowlab-static="True">
         <parameters/>
         <body>

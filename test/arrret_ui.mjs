@@ -9,7 +9,7 @@ const wait = (ms = 150) => page.waitForTimeout(ms);
 const ok = (name, cond) => console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`);
 const out = async () => (await page.innerText('#conOut')).split('\n').filter((l) => l && !/^(Programma|▶|■|Esecuzione)/.test(l)).join(' | ');
 
-await page.evaluate(() => FlowLab.loadExample('times_table')); await wait(200);
+await page.evaluate(() => (FlowLab.loadExample('times_table'), FlowLab.instant())); await wait(200);
 await page.click('#funcAdd'); await wait(200);
 await page.fill('#f_fname', 'quadrati');
 await page.click('.modal button:has-text("+ Aggiungi parametro")'); await wait(80);
@@ -42,7 +42,7 @@ await page.click('#runBtn'); await wait(500);
 ok('uso sbagliato: ' + (await out()).split(' | ').pop(), /restituisce un array: si usa in un'assegnazione a un array/.test(await out()));
 const xml = await page.evaluate(() => FlowLab.serialize());
 ok('nel file: flowlab-returns', /flowlab-returns="q:Integer\[\]"/.test(xml));
-await page.evaluate((x) => FlowLab.loadText(x, 'a.fprg'), xml); await wait(200);
+await page.evaluate((x) => (FlowLab.loadText(x, 'a.fprg'), FlowLab.instant()), xml); await wait(200);
 ok('riaperto: ' + JSON.stringify(await page.evaluate(() => ModelLib.rets(FlowLab.state.prog.functions.find((x) => x.name === 'quadrati')))), await page.evaluate(() => ModelLib.rets(FlowLab.state.prog.functions.find((x) => x.name === 'quadrati'))[0].array === true));
 const java = await page.evaluate(() => CodeGen.generate(FlowLab.state.prog, 'java'));
 ok('Java: ' + (java.match(/public static int\[\] quadrati\(int n\)/) || ['?'])[0], /public static int\[\] quadrati\(int n\)/.test(java));

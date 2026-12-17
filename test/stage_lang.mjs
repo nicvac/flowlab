@@ -17,7 +17,7 @@ async function session(lang) {
 }
 const texts = (page) => page.frames().find((f) => f !== page.mainFrame() && f.url() === 'about:srcdoc').evaluate(() => [...document.querySelectorAll('text')].map((t) => t.textContent).filter((x) => /[A-Za-z!]/.test(x)));
 async function play(page, ex, i, inputs) {
-  await page.evaluate((x) => { FlowLab.state.dirty = false; FlowLab.loadExample(x); }, ex); await page.waitForTimeout(300);
+  await page.evaluate((x) => { FlowLab.state.dirty = false; (FlowLab.loadExample(x), FlowLab.instant()); }, ex); await page.waitForTimeout(300);
   await page.evaluate(() => { const s = document.querySelector('#speed'); s.value = 3; s.dispatchEvent(new Event('input')); });
   const names = await page.$$eval('.stagewin .stage-sel option', (o) => o.map((x) => x.textContent));
   await page.selectOption('.stagewin .stage-sel', String(i)); await page.waitForTimeout(100);

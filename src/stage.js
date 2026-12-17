@@ -614,8 +614,16 @@ window.FlowLabStage = (host) => {
     document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
 
+  /* the speed of the animations set by the program that is opened (its default speed) */
+  function setSpeed(v) {
+    const i = SPEEDS.indexOf(v); if (i < 0) return;
+    host.store.set('stageSpeed', i);
+    if (!win) return;
+    win.speed.value = String(i);
+    win.speed.dispatchEvent(new Event('input'));
+  }
   return {
-    mount, unmount, bindDialog, save,
+    mount, unmount, bindDialog, save, setSpeed,
     isOpen: () => !!cur,
     info: () => (cur ? { name: cur.info.name, bindings: Object.assign({}, cur.bindings), ready: cur.ready, text: cur.text, file: cur.entry.file } : null),
   };

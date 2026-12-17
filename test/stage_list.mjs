@@ -9,7 +9,7 @@ await page.goto('file://' + process.cwd() + '/dist/FlowLab.html'); await page.wa
 await page.evaluate(() => { localStorage.clear(); const s = document.querySelector('#speed'); s.value = 3; s.dispatchEvent(new Event('input')); });
 const wait = (ms = 150) => page.waitForTimeout(ms);
 const ok = (name, cond) => console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`);
-await page.evaluate(() => FlowLab.loadExample('times_table')); await wait(200);
+await page.evaluate(() => (FlowLab.loadExample('times_table'), FlowLab.instant())); await wait(200);
 await page.keyboard.press('Control+i'); await wait(250);
 await page.evaluate(() => document.querySelectorAll('.modal details').forEach((d) => { d.open = true; })); await wait(100);
 await page.locator('.modsrc .modrow').filter({ has: page.locator('strong', { hasText: new RegExp('^' + 'ArrayList' + '$') }) }).locator('button').click(); await wait(300);

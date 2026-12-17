@@ -11,7 +11,7 @@ page.on('pageerror', (e) => errs.push(e.message));
 if (fs.existsSync(GSAP)) await page.route('https://cdn.jsdelivr.net/npm/gsap@3.12.5/**', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(GSAP, new URL(r.request().url()).pathname.split('/gsap@3.12.5/')[1])) }));
 await page.goto('file://' + process.cwd() + '/dist/FlowLab.html'); await page.waitForTimeout(300);
 await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(400);
-await page.evaluate(() => FlowLab.loadExample('guess_number')); await page.waitForTimeout(300);
+await page.evaluate(() => (FlowLab.loadExample('guess_number'), FlowLab.instant())); await page.waitForTimeout(300);
 await page.evaluate(() => { Math.random = () => 0.36; const s = document.querySelector('#speed'); s.value = 3; s.dispatchEvent(new Event('input')); });
 await page.selectOption('.stagewin .stage-sel', '1'); await page.waitForTimeout(100); await page.click('.stagewin .minbtn');
 await page.waitForFunction(() => FlowLab.stage.info() && FlowLab.stage.info().ready);

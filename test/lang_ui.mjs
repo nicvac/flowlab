@@ -18,7 +18,7 @@ ok('suggerimento: ' + await page.locator('.hint-add').textContent(), /Click an a
 const inputs = { grade_average: ['2', '7', '8'], even_odd: ['7'], times_table: ['3'], gcd: ['12', '18'], guess_number: [], factorial: ['5'] };
 const ids = await page.evaluate(() => Examples.list.map((e) => e.id));
 for (const id of ids) {
-  await page.evaluate((x) => { const s = document.querySelector('#speed'); s.value = 3; s.dispatchEvent(new Event('input')); FlowLab.loadExample(x); }, id); await wait(150);
+  await page.evaluate((x) => { const s = document.querySelector('#speed'); s.value = 3; s.dispatchEvent(new Event('input')); (FlowLab.loadExample(x), FlowLab.instant()); }, id); await wait(150);
   if (id === 'indovina') { await page.evaluate(() => { Math.random = () => 0.41; }); }
   await page.click('#runBtn'); await wait(250);
   for (const v of id === 'guess_number' ? ['42'] : inputs[id] || []) { await page.evaluate((x) => FlowLab.submitInput(x), v); await wait(120); }
@@ -27,14 +27,14 @@ for (const id of ids) {
   ok(`${id}: ${o.slice(0, 150)}`, !/Error|Errore/.test(o) && !/[àèìòù]/.test(o.replace(/€/g, '')));
 }
 // nomi in inglese nel diagramma delle classi
-await page.evaluate(() => FlowLab.loadExample('shapes')); await wait(200);
+await page.evaluate(() => (FlowLab.loadExample('shapes'), FlowLab.instant())); await wait(200);
 await page.evaluate(() => FlowLab.showUml()); await wait(150);
 const names = await page.locator('.ubox .uname').allTextContents();
 ok('classi: ' + names.join(', '), names.includes('Shape') && names.includes('Rectangle') && names.includes('Drawing'));
 ok('stereotipi: ' + (await page.locator('.ustereo').allTextContents()).join(', '), (await page.locator('.ustereo').allTextContents()).includes('«main»'));
 
 // 3. diagramma di flusso: etichette e tipi
-await page.evaluate(() => FlowLab.loadExample('grade_average')); await wait(200);
+await page.evaluate(() => (FlowLab.loadExample('grade_average'), FlowLab.instant())); await wait(200);
 const labels = await page.locator('#chart .labels text, #chart text.blabel').allTextContents();
 const chartText = await page.locator('#chart svg').textContent();
 ok('etichette: ' + [...new Set(labels)].join(', '), labels.includes('True') && labels.includes('False') && labels.includes('Repeat'));
@@ -50,7 +50,7 @@ await page.click('#runBtn'); await wait(400);
 ok('errore: ' + await out(), /The variable "a" has no value yet/.test(await out()));
 
 // 5. shortcuts of the blocks from the language file: W adds a While in English
-await page.evaluate(() => FlowLab.loadExample('grade_average')); await wait(200);
+await page.evaluate(() => (FlowLab.loadExample('grade_average'), FlowLab.instant())); await wait(200);
 await page.locator('#chart .shape[data-kind=declare]').first().click(); await wait(60);
 await page.keyboard.press('w'); await wait(200);
 ok('W: ' + await page.locator('.modal h2').textContent(), /While/.test(await page.locator('.modal h2').textContent()));

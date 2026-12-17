@@ -12,7 +12,7 @@ const ok = (name, cond) => console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`);
 const out = async () => (await page.innerText('#conOut')).split('\n').filter((l) => l && !/^(Programma|▶|■|Esecuzione)/.test(l)).join(' | ');
 
 // programma nuovo, vista funzioni: Ctrl+I apre la libreria
-await page.evaluate(() => FlowLab.loadExample('times_table')); await wait(200);
+await page.evaluate(() => (FlowLab.loadExample('times_table'), FlowLab.instant())); await wait(200);
 await page.keyboard.press('Control+i'); await wait(200);
 await page.evaluate(() => document.querySelectorAll('.modal details').forEach((d) => { d.open = true; })); await page.waitForTimeout(100);
 await page.waitForFunction(() => ![...document.querySelectorAll('.modsrc')].some((d) => /Caricamento/.test(d.innerText)), null, { timeout: 30000 });
@@ -60,7 +60,7 @@ await page.screenshot({ path: 'test/mod3_method.png' });
 // salvataggio e riapertura
 const xml = await page.evaluate(() => FlowLab.serialize());
 ok('nel file: module e tparams', /module="ArrayList"/.test(xml) && /tparams="T"/.test(xml) && /ArrayList&lt;Integer&gt;/.test(xml));
-await page.evaluate((x) => FlowLab.loadText(x, 'prova.fprg'), xml); await wait(250);
+await page.evaluate((x) => (FlowLab.loadText(x, 'prova.fprg'), FlowLab.instant()), xml); await wait(250);
 await page.click('#runBtn'); await wait(500);
 ok('dopo la riapertura: ' + await out(), (await out()).includes('Elementi: 12, ultimo: 24'));
 
@@ -88,7 +88,7 @@ await page.locator('.modsrc .modrow').filter({ has: page.locator('strong', { has
 ok('Queue: ' + (await page.locator('.umod .umodlab').allTextContents()).join(', '), (await page.locator('.umod').count()) === 2);
 await page.screenshot({ path: 'test/mod4_two.png' });
 // moduli di sole funzioni (Sorting, Search) in un programma a funzioni: la vista non cambia
-await page.evaluate(() => { FlowLab.loadExample('times_table'); FlowLab.setView('functions'); }); await wait(200);
+await page.evaluate(() => { (FlowLab.loadExample('times_table'), FlowLab.instant()); FlowLab.setView('functions'); }); await wait(200);
 for (const id of ['Sorting', 'Search']) {
   await page.keyboard.press('Control+i'); await wait(150);
   await page.evaluate(() => document.querySelectorAll('.modal details').forEach((d) => { d.open = true; })); await page.waitForTimeout(100);

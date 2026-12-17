@@ -23,7 +23,7 @@ async function useStage(title) {
   await page.waitForFunction((t) => FlowLab.stage.info() && FlowLab.stage.info().ready && FlowLab.stage.info().name === t, title, { timeout: 15000 });
 }
 async function open(ex, title) {
-  await page.evaluate((x) => FlowLab.loadExample(x), ex); await wait(200);
+  await page.evaluate((x) => (FlowLab.loadExample(x), FlowLab.instant()), ex); await wait(200);
   await page.evaluate(() => { const s = document.querySelector('#speed'); s.value = 3; s.dispatchEvent(new Event('input')); });
   await useStage(title); await wait(200);
   await page.locator('.stagewin .stage-speed').fill('7'); await page.locator('.stagewin .stage-speed').dispatchEvent('input');

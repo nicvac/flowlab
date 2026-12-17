@@ -18,7 +18,7 @@ const importMod = async (name) => {
 
 // a program with a class Parola, then the module Strings
 await page.evaluate(() => {
-  FlowLab.loadExample('times_table');
+  (FlowLab.loadExample('times_table'), FlowLab.instant());
 });
 await wait(200);
 await page.evaluate(() => {

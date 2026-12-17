@@ -11,7 +11,7 @@ const wait = (ms = 150) => page.waitForTimeout(ms);
 const ok = (name, cond) => console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`);
 const out = async () => (await page.innerText('#conOut')).split('\n').filter((l) => l && !/^(Programma|▶|■|Esecuzione)/.test(l)).join(' | ');
 
-await page.evaluate(() => FlowLab.loadExample('times_table')); await wait(200);
+await page.evaluate(() => (FlowLab.loadExample('times_table'), FlowLab.instant())); await wait(200);
 await page.keyboard.press('Control+i'); await wait(200);
 await page.waitForFunction(() => ![...document.querySelectorAll('.modsrc')].some((d) => /Caricamento/.test(d.innerText)), null, { timeout: 30000 });
 await page.evaluate(() => document.querySelectorAll('.modal details').forEach((d) => { d.open = true; })); await wait(100);

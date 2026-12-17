@@ -4,7 +4,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ locale: 'it-IT', viewport: { width: 1366, height: 820 } });
 const errs = []; page.on('pageerror', (e) => errs.push(e.message));
 await page.goto('file://' + process.cwd() + '/dist/FlowLab.html'); await page.waitForTimeout(300);
-await page.evaluate(() => { localStorage.clear(); FlowLab.loadExample('shapes'); });
+await page.evaluate(() => { localStorage.clear(); (FlowLab.loadExample('shapes'), FlowLab.instant()); });
 for (const speed of [0, 3]) {
   await page.evaluate((v) => { const s = document.querySelector('#speed'); s.value = 3 - v; s.dispatchEvent(new Event('input')); FlowLab.setTab('vars'); }, speed);
   await page.click('#runBtn');

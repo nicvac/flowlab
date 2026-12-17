@@ -16,6 +16,7 @@
             <attribute name="contiAperti" type="Integer" array="False" size="" visibility="public" static="True" init="0"/>
         </class>
     </flowlab-classes>
+    <flowlab-options speed="medium" hidden="ContoBancario.getSaldo"/>
     <function name="Main" type="None" variable="" flowlab-class="ContoInBanca" flowlab-visibility="public" flowlab-static="True">
         <parameters/>
         <body>

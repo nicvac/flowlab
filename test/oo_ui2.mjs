@@ -10,7 +10,7 @@ const wait = (ms = 120) => page.waitForTimeout(ms);
 const out = async () => (await page.innerText('#conOut')).split('\n').slice(1, -1).join(' | ');
 const head = (name) => page.locator(`.ubox:has(.uname:text-is("${name}")) .uhit.head`);
 
-await page.evaluate(() => (FlowLab.loadExample('shapes'), FlowLab.showUml())); await wait(250);
+await page.evaluate(() => ((FlowLab.loadExample('shapes'), FlowLab.instant()), FlowLab.showUml())); await wait(250);
 await page.click('#runBtn'); await wait(300);
 const before = await out();
 await page.evaluate(() => FlowLab.showUml()); await wait(100);
@@ -71,13 +71,13 @@ const x2 = await page.evaluate(() => FlowLab.serialize());
 await page.evaluate(() => { FlowLab.setView('functions'); }); await wait(80);
 console.log('vista funzioni rifiutata:', await page.locator('.modal').count() === 1);
 await page.click('.modal footer .btn.primary'); await wait(60);
-await page.evaluate((x) => FlowLab.loadText(x, 'prova.fprg'), x2); await wait(200);
+await page.evaluate((x) => (FlowLab.loadText(x, 'prova.fprg'), FlowLab.instant()), x2); await wait(200);
 console.log('formato:', ext.join(', '), '· riaperto in vista', await page.evaluate(() => FlowLab.state.view), '· classi', await page.locator('.uname').count());
 await page.click('#runBtn'); await wait(300);
 console.log('esecuzione dopo riapertura uguale:', (await out()) === before);
 
 // proprietà del programma: la classe predefinita segue il nome
-await page.evaluate(() => FlowLab.loadExample('times_table')); await wait(100);
+await page.evaluate(() => (FlowLab.loadExample('times_table'), FlowLab.instant())); await wait(100);
 await page.click('#viewOo'); await wait(100);
 await page.click('#progName'); await wait(80);
 await page.fill('#f_pname', 'Tabelline della scuola'); await page.press('#f_pname', 'Enter'); await wait(120);

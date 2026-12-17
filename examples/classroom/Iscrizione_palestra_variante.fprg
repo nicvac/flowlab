@@ -6,6 +6,7 @@
         <attribute name="about" value="Dati etaAnni, numMesi (da leggere in input), calcola e visualizza il costo di iscrizione (€), con validazione dei mesi e sconto fedeltà."/>
         <attribute name="saved" value="2026-11-06 02:00:00 PM"/>
     </attributes>
+    <flowlab-options speed="medium"/>
     <function name="Main" type="None" variable="">
         <parameters/>
         <body>

@@ -12,7 +12,7 @@ const wait = (ms = 150) => page.waitForTimeout(ms);
 const ok = (name, cond) => console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`);
 const out = async () => (await page.innerText('#conOut')).split('\n').filter((l) => l && !/^(▶|■)/.test(l)).join(' | ');
 
-await page.evaluate(() => FlowLab.loadExample('bubble_sort')); await wait(200);
+await page.evaluate(() => (FlowLab.loadExample('bubble_sort'), FlowLab.instant())); await wait(200);
 // pulsante nella barra
 ok('pulsante: ' + await page.locator('#modBtn').getAttribute('title'), (await page.locator('#modBtn .lbl').textContent()) === 'Importa modulo');
 await page.click('#modBtn'); await wait(300);
@@ -35,7 +35,7 @@ await page.screenshot({ path: 'test/modgh1.png' });
 ok('salvata tra le raccolte', (await page.evaluate(() => JSON.parse(localStorage.getItem('flowlab:moduleSources')))).length === 2);
 // modulo di sole funzioni (bolle: Ordina, Stampa) in un programma a funzioni
 await page.keyboard.press('Escape'); await wait(100);
-await page.evaluate(() => FlowLab.loadExample('min_max')); await wait(150);
+await page.evaluate(() => (FlowLab.loadExample('min_max'), FlowLab.instant())); await wait(150);
 await page.click('#modBtn'); await wait(300);
 await page.evaluate(() => document.querySelectorAll('.modal details').forEach((d) => { d.open = true; })); await page.waitForTimeout(100);
 await page.waitForFunction(() => document.querySelectorAll('.modsrc').length === 2 && !/Caricamento/.test(document.querySelectorAll('.modsrc')[1].innerText), null, { timeout: 30000 });
@@ -67,7 +67,7 @@ ok('F2 bloccato', (await page.locator('.modal').count()) === 0);
 // salvataggio e riapertura: resta un programma a funzioni con il modulo
 const xml = await page.evaluate(() => FlowLab.serialize());
 ok('nel file: flowlab-module, nessuna classe', /flowlab-module="Sorting a bolle"/.test(xml) && !/flowlab-classes/.test(xml));
-await page.evaluate((x) => FlowLab.loadText(x, 'p.fprg'), xml); await wait(200);
+await page.evaluate((x) => (FlowLab.loadText(x, 'p.fprg'), FlowLab.instant()), xml); await wait(200);
 ok('riaperto in vista ' + await page.evaluate(() => FlowLab.state.view), (await page.evaluate(() => FlowLab.state.view)) === 'functions');
 // moduli nel programma: rimozione dal dialogo
 await page.click('#modBtn'); await wait(200);

@@ -8,6 +8,7 @@
         <attribute name="created" value="Zmxvd2xhYjtleGFtcGxlczsyMDI2LTExLTE3IDA4OjAwOjAwIFBNOzE="/>
         <attribute name="edited" value="Zmxvd2xhYjtleGFtcGxlczsyMDI2LTExLTE3IDA4OjAwOjAwIFBNOzE="/>
     </attributes>
+    <flowlab-options speed="medium"/>
     <function name="Main" type="None" variable="">
         <parameters/>
         <body>

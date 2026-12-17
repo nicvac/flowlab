@@ -370,7 +370,7 @@
       const c = isOO() ? M.classOf(st.prog, f) : null;
       // a newly opened diagram is always extended
       if (st.compactFid !== f.id) { st.compact = false; st.compactFid = f.id; }
-      const out = renderer.func(f, st.expanded, Object.assign(isOO() ? { owner: c ? c.name : '', isMain: st.fi === 0 } : {}, { compact: !!st.compact, folded: st.folded }));
+      const out = renderer.func(f, st.expanded, Object.assign(isOO() ? { owner: c ? c.name : '', isMain: st.fi === 0 } : {}, { compact: !!st.compact, folded: st.folded, quiet: M.isQuiet(st.prog, f) }));
       st.ins = out.ins;
       st.edges = out.edges;
       holder.innerHTML = vsvg(out.svg);
@@ -458,11 +458,11 @@
     const lk = link && link.from === 'code' ? link.ids : null;
     // during the cursor's trip the starting block stays lit
     // during an animation of the stage the block that made it stays lit
-    const litId = run.stageHold || (run.hold ? run.holdFrom : run.curId);
+    const litId = (run.quietAt && run.state === 'running' ? run.quietAt : null) || run.stageHold || (run.hold ? run.holdFrom : run.curId);
     const on = run.state !== 'idle' && run.state !== 'done';
     // a block that must be seen (the one running, an error, the selection, the blocks of a line of the code) is never folded
     // (once for each of them: a region folded afterwards stays folded)
-    const must = [on ? litId : null, on ? run.curId : null, run.errId, ...selIds(), ...(lk ? [...lk] : [])].filter(Boolean), mk = must.join('|');
+    const must = [on ? litId : null, on && !(run.quietAt && run.state === 'running') ? run.curId : null, run.errId, ...selIds(), ...(lk ? [...lk] : [])].filter(Boolean), mk = must.join('|');
     if (skipReveal) { skipReveal = false; lastReveal = mk; }
     if (mk !== lastReveal) { lastReveal = mk; if (st.folded.size && unfoldFor(must)) { render(); return; } }
     for (const v of views) {
@@ -552,6 +552,8 @@
      then those of each imported module, in a group of the module (data-mod) that the menu shows collapsed */
   function fillFuncOptions(sel) {
     sel.innerHTML = '';
+    // a function whose execution is not shown (Execution settings): the menu shows the icon of the instant speed
+    const qmark = (o, f) => { if (M.isQuiet(st.prog, f)) o.dataset.quiet = '1'; return o; };
     const modGroup = (name) => h('optgroup', { label: L('ui.moduleGroup', { name }), 'data-mod': name });
     if (isOO()) {
       sel.append(h('option', { value: 'uml', selected: st.uml }, '▦ Classi (UML)'));
@@ -565,7 +567,7 @@
         for (const f of [...ms.filter((x) => x.ctor), ...ms.filter((x) => !x.ctor)]) {
           const i = st.prog.functions.indexOf(f);
           const sig = i === 0 ? L('ui.mainStart') : f.ctor ? L('ui.newConstructor', { name: c.name, list: f.params.map((p) => p.name).join(', ') }) : `${f.name}${tplTxt(f)}(${f.params.map((p) => p.name).join(', ')})${f.abstract ? L('ui.abstract') : ''}`;
-          const o = h('option', { value: i, selected: !st.uml && i === st.fi }, sig + (f.module ? L('ui.module3') + f.module.name : ''));
+          const o = qmark(h('option', { value: i, selected: !st.uml && i === st.fi }, sig + (f.module ? L('ui.module3') + f.module.name : '')), f);
           if (f.module && !c.module) {
             // a function of a module of functions: in the group of the module
             o.dataset.short = sig;
@@ -581,7 +583,7 @@
       // the functions of the modules with only functions: outside the classes
       for (const f of M.globalFuncs(st.prog)) {
         const i = st.prog.functions.indexOf(f), sig = `${f.name}${tplTxt(f)}(${f.params.map((p) => p.name).join(', ')})`;
-        const o = h('option', { value: i, selected: !st.uml && i === st.fi, 'data-short': sig }, sig + L('ui.module3') + f.module.name);
+        const o = qmark(h('option', { value: i, selected: !st.uml && i === st.fi, 'data-short': sig }, sig + L('ui.module3') + f.module.name), f);
         const l = modList(f.module.name);
         let g = l.find((x) => !x.dataset.cls);
         if (!g) { g = h('optgroup', { label: L('ui.moduleGroup', { name: f.module.name }), 'data-mod': f.module.name }); l.unshift(g); }
@@ -593,7 +595,7 @@
     const groups = new Map();
     st.prog.functions.forEach((f, i) => {
       const sig = i === 0 ? L('ui.mainStart') : `${f.name}${tplTxt(f)}(${f.params.map((p) => p.name).join(', ')})`;
-      const o = h('option', { value: i, selected: i === st.fi }, sig + (f.module ? L('ui.module3') + f.module.name : ''));
+      const o = qmark(h('option', { value: i, selected: i === st.fi }, sig + (f.module ? L('ui.module3') + f.module.name : '')), f);
       if (!f.module) { sel.append(o); return; }
       o.dataset.short = sig;
       if (!groups.has(f.module.name)) groups.set(f.module.name, modGroup(f.module.name));
@@ -605,13 +607,18 @@
   const modOpen = new Set();
   function funcMenu(sel) {
     const box = h('div', { class: 'ctxmenu fmenu', role: 'menu' });
+    if (sel.querySelector('option[data-quiet]')) box.classList.add('hasquiet');
     box.style.minWidth = sel.getBoundingClientRect().width + 'px';
     const cur = sel.selectedOptions[0];
     const curMod = cur && cur.parentElement.dataset && cur.parentElement.dataset.mod;
     if (curMod) modOpen.add(curMod);
     const item = (o, cls) => h('button', { type: 'button', role: 'menuitemradio', class: 'fitem' + (cls ? ' ' + cls : ''), 'aria-checked': String(o === cur),
       onclick: () => { closePop(); if (sel.value !== o.value) { sel.value = o.value; sel.dispatchEvent(new Event('change')); } sel.focus({ preventScroll: true }); } },
-    h('span', { class: 'fcheck', 'aria-hidden': 'true' }, o === cur ? '✓' : ''), h('span', { class: 'ftxt' }, o.dataset.short || o.textContent));
+    h('span', { class: 'fcheck', 'aria-hidden': 'true' }, o === cur ? '✓' : ''),
+    // its execution is not shown with Run (Execution settings)
+    // (a column of its own, so the names stay aligned)
+    h('span', o.dataset.quiet ? { class: 'fquiet qico', title: L('chart.executionNotShown'), html: ICON_FAST } : { class: 'fquiet', 'aria-hidden': 'true' }),
+    h('span', { class: 'ftxt' }, o.dataset.short || o.textContent));
     const build = (focusMod) => {
       box.innerHTML = '';
       const kids = [...sel.children];
@@ -1671,10 +1678,13 @@
           const target = isNew ? M.makeFunction(name, { params }) : f;
           // (a copy just made: its calls to itself follow its new name)
           if (!isNew && opts && opts.selfCalls && target.name !== name) renameCalls(target.body, target.name, name);
+          const oldKey = isNew ? null : M.quietKey(st.prog, target);
           Object.assign(target, { name, params });
           if (tps.length) target.tparams = tps; else delete target.tparams;
           if (clsGen) applyGen(cls, clsGen);
           if (oo) Object.assign(target, { cls: cls.id, visibility: visW ? visW._get() : 'public', static: isStatic || target === st.prog.functions[0], ctor, abstract: isAbs });
+          // not shown: the setting follows the new name
+          if (oldKey) M.renameQuiet(st.prog, oldKey, M.quietKey(st.prog, target));
           // a returned attribute is written as it is declared (the languages are case-sensitive)
           for (const r of rets) { const a = attrOf(r.name); if (a) { r.name = a.attr.name; r.type = a.attr.type; } }
           if (isAbs && !cls.abstract) { cls.abstract = true; setTimeout(() => toast(L('ui.hasBecomeAnAbstractClassIt', { name: cls.name })), 0); }
@@ -1796,6 +1806,7 @@
   function renameClass(c, nu) {
     const old = c.name, lo = old.toLowerCase();
     if (old === nu) return;
+    M.renameQuietClass(st.prog, old, nu);
     const T = (t) => { const g = E.splitType(t); return E.joinType(g.base.toLowerCase() === lo ? nu : g.base, g.args.map(T)); };
     for (const k of st.prog.classes) {
       if ((k.parent || '').toLowerCase() === lo) k.parent = nu;
@@ -2041,12 +2052,95 @@
     else if (row) st.usel = { cls: box.dataset.cls, kind: row.dataset.kind, i: row.dataset.i != null ? +row.dataset.i : undefined, fid: row.dataset.fid };
     else st.usel = { cls: box.dataset.cls, kind: 'class' };
   }
+  /* Execution settings: the speeds when the file is opened and the functions whose execution is shown (saved in the
+     file, <flowlab-options speed stage-speed hidden>) */
+  function execSettings() {
+    const prog = st.prog;
+    const none = ['', L('ui.notSetTheOneOfThe')];
+    const sp = field({ key: 'pspeed', label: L('ui.speedOfTheProgram'), type: 'select', options: [none, ...M.SPEED_KEYS.map((k, i) => [k, SPEEDS[i].label])] }, prog.speed || '');
+    const ss = field({ key: 'pstagespeed', label: L('ui.speedOfTheAnimationsOfThe'), type: 'select', options: [none, ...M.STAGE_SPEEDS.map((v) => [String(v), String(v).replace('.', I18n.lang === 'it' ? ',' : '.') + '×'])] }, prog.stageSpeed ? String(prog.stageSpeed) : '');
+    const cur = h('button', { type: 'button', class: 'btn', onclick: () => {
+      sp._input.value = M.SPEED_KEYS[st.speed];
+      const si = +store.get('stageSpeed', 3); ss._input.value = String(M.STAGE_SPEEDS[si >= 0 && si < M.STAGE_SPEEDS.length ? si : 3]);
+    } }, L('ui.useTheCurrentSpeeds'));
+    const speeds = h('fieldset', { class: 'fields speeds' }, h('legend', null, L('ui.speedsWhenTheFileIsOpened')), h('p', { class: 'hint' }, L('ui.theSlidersTakeThemWhenThe')), sp, ss, cur);
+    // the tree: modules, classes, methods and functions; a box checked = its execution is shown
+    const hidden = new Set(prog.hidden || []);
+    const main = prog.functions[0], mc = M.hasClasses(prog) ? M.mainClass(prog) : null;
+    const sig = (f) => (f.ctor ? `new ${f.name}(…)` : `${f.name}(…)`);
+    const leafOf = (fs) => {
+      // one leaf for each key (the overloads together)
+      const out = new Map();
+      for (const f of fs) { if (f === main) continue; const k = M.quietKey(prog, f); if (!out.has(k)) out.set(k, { key: k, label: sig(f) }); }
+      return [...out.values()];
+    };
+    const classNode = (c) => ({ label: (c.module ? '' : L('ui.class2')) + M.classTitle(c), cls: c.name, leaves: leafOf(M.membersOf(prog, c)) });
+    const groups = [];
+    if (mc) {
+      const own = prog.classes.filter((c) => !c.module);
+      const mf = leafOf(M.membersOf(prog, mc).filter((f) => !f.module));
+      if (mf.length) groups.push({ label: L('ui.class2') + M.classTitle(mc), leaves: mf });
+      for (const c of own) if (c !== mc) { const n = classNode(c); if (n.leaves.length) groups.push(n); }
+    } else {
+      const fs = leafOf(prog.functions.filter((f) => !f.module));
+      if (fs.length) groups.push({ label: L('ui.functionsOfTheProgram'), leaves: fs });
+    }
+    const mods = new Map();
+    for (const c of prog.classes || []) if (c.module) { if (!mods.has(c.module.name)) mods.set(c.module.name, []); mods.get(c.module.name).push(classNode(c)); }
+    for (const f of prog.functions) if (f.module && (!f.cls || !mc || M.classById(prog, f.cls) === mc || !M.classById(prog, f.cls).module)) {
+      const name = f.module.name; if (!mods.has(name)) mods.set(name, []);
+      const l = mods.get(name); let g = l.find((x) => x.funcs); if (!g) { g = { label: L('ui.functionsOfTheModule'), funcs: true, leaves: [] }; l.push(g); }
+      if (!g.leaves.some((x) => x.key === M.quietKey(prog, f))) g.leaves.push({ key: M.quietKey(prog, f), label: sig(f) });
+    }
+    const boxes = [];
+    const isOff = (leaf, cls) => hidden.has(leaf.key) || (cls && hidden.has(cls));
+    const mk = (label, cls, extra) => { const cb = h('input', { type: 'checkbox' }); const lab = h('label', { class: 'ex-row' + (extra ? ' ' + extra : '') }, cb, h('span', null, label)); return { cb, lab }; };
+    const syncUp = [];
+    const leafRows = (n) => n.leaves.map((lf) => { const r = mk(lf.label, null, 'mono'); r.cb.checked = !isOff(lf, n.cls); r.cb.dataset.key = lf.key; boxes.push({ cb: r.cb, leaf: lf, node: n }); return h('li', null, r.lab); });
+    const parentOf = (label, kids, cbs) => {
+      const r = mk(label, null, 'strong');
+      const upd = () => { const on = cbs().filter((c) => c.checked).length, all = cbs().length; r.cb.checked = on === all; r.cb.indeterminate = on > 0 && on < all; };
+      r.cb.addEventListener('change', () => { cbs().forEach((c) => { c.checked = r.cb.checked; }); syncUp.forEach((f) => f()); });
+      syncUp.push(upd);
+      return h('li', null, r.lab, h('ul', null, kids));
+    };
+    const nodeEl = (n) => { const ul = leafRows(n); const cbs = () => boxes.filter((b) => b.node === n).map((b) => b.cb); return parentOf(n.label, ul, cbs); };
+    const top = [];
+    for (const g of groups) top.push(nodeEl(g));
+    for (const [name, nodes] of mods) {
+      const kids = nodes.map(nodeEl);
+      top.push(parentOf(L('ui.moduleGroup2', { name }), kids, () => boxes.filter((b) => nodes.includes(b.node)).map((b) => b.cb)));
+    }
+    const tree = h('div', { class: 'ex-tree' }, top.length ? h('ul', null, top) : h('p', { class: 'muted' }, L('ui.theProgramHasOnlyTheMain')));
+    tree.addEventListener('change', (e) => { if (e.target.dataset.key) syncUp.forEach((f) => f()); });
+    syncUp.forEach((f) => f());
+    const shown = h('fieldset', { class: 'fields speeds' }, h('legend', null, L('ui.executionShown')), h('p', { class: 'hint', html: L('ui.withRunTheFunctionsNotChecked', { icon: '<span class="qico">' + ICON_FAST + '</span>' }) }), tree);
+    openModal({ title: L('ui.executionSettings'), wide: true, body: h('div', { class: 'fields' }, speeds, shown), okText: L('ui.save'), onOk: () => {
+      if (isRunning()) return L('ui.stopTheProgramBeforeEditingIt');
+      const v1 = sp._get(), v2 = parseFloat(ss._get());
+      // a class all off: its key (also its methods added later); otherwise the methods one by one
+      const out = [];
+      const byNode = new Map(); for (const b of boxes) { if (!byNode.has(b.node)) byNode.set(b.node, []); byNode.get(b.node).push(b); }
+      for (const [n, bs] of byNode) {
+        if (n.cls && bs.every((b) => !b.cb.checked)) out.push(n.cls);
+        else for (const b of bs) if (!b.cb.checked) out.push(b.leaf.key);
+      }
+      mutate(() => {
+        if (v1) prog.speed = v1; else delete prog.speed;
+        if (v2) prog.stageSpeed = v2; else delete prog.stageSpeed;
+        if (out.length) prog.hidden = out; else delete prog.hidden;
+      });
+      return true;
+    } });
+  }
   function editProgram() {
     const a = st.prog.attrs;
     const n = field({ key: 'pname', label: L('ui.programName'), type: 'plain' }, a.name);
     const au = field({ key: 'pauth', label: L('ui.authors'), type: 'plain' }, a.authors);
     const ab = field({ key: 'pabout', label: L('ui.description'), type: 'textarea', hint: L('ui.ifTheProgramIsUsedAs') }, a.about);
-    openModal({ title: L('ui.programProperties2'), body: h('div', { class: 'fields' }, n, au, ab), okText: L('ui.save'), onOk: () => {
+    // speeds and functions shown: in their own window
+    const ex = h('button', { type: 'button', class: 'btn', onclick: () => execSettings() }, L('ui.executionSettings') + '…');
+    openModal({ title: L('ui.programProperties2'), body: h('div', { class: 'fields' }, n, au, ab, h('div', { class: 'propex' }, ex)), okText: L('ui.save'), onOk: () => {
       if (isRunning()) return L('ui.stopTheProgramBeforeEditingIt');
       mutate(() => {
         // the default class takes the name of the program
@@ -2571,6 +2665,8 @@
     run.interp = new Interpreter(prog, env);
     run.gen = run.interp.run();
     run.stageWait = null; run.stageNext = null; run.stageHold = null;
+    // the functions whose execution is not shown (Execution settings)
+    run.quiet = new Set(st.prog.functions.filter((f) => M.isQuiet(st.prog, f)).map((f) => f.id)); run.quietAt = null;
     if (stageHook) stageHook.start(run.interp);
     // the Code tab, if in view, stays: it follows the running block
     if (!paneVisible('console') && !paneVisible('vars') && !paneVisible('code')) showPane('console');
@@ -2594,8 +2690,10 @@
     if (ev.type === 'stmt') {
       const prevId = run.curId, prevFrame = run.curFrame, lastHere = ev.frame._last;
       run.steps++; run.curId = ev.stmt.id; run.curFrame = ev.frame;
+      // inside a function whose execution is not shown (Run): the block of the call stays lit
+      run.quietAt = quietCall();
       // the program enters a folded region: it opens (before the cursor looks for its path)
-      if (st.folded.size && unfoldFor([ev.stmt.id])) render();
+      if (!run.quietAt && st.folded.size && unfoldFor([ev.stmt.id])) render();
       // path for the cursor: from the last block run in this same call
       run.trail = { from: ev.frame._last || null, to: ev.stmt.id, frame: ev.frame, branch: ev.frame._branch || null, step: run.steps, exc: ev.exc || null };
       ev.frame._last = ev.stmt.id;
@@ -2633,6 +2731,14 @@
     run.stageNext = tok;
     run.stageWait.then(() => { if (run.stageNext === tok && !run.stageWait) { run.stageNext = null; run.stageHold = null; fn(); } });
   }
+  /* with Run, the execution of the functions set as not shown (Execution settings) is not followed: the block of the
+     call, in the last function shown, stays lit until they return; Step goes into them; a breakpoint stops in them */
+  function quietCall() {
+    if (!run.quiet || !run.quiet.size || run.mode !== 'run' || run.fast || run.state !== 'running' || !run.interp) return null;
+    const s = run.interp.stack;
+    for (let i = 1; i < s.length; i++) if (run.quiet.has(s[i].func.id)) return s[i - 1]._last || null;
+    return null;
+  }
   function pump() {
     run.timer = null;
     if (run.state !== 'running') return;
@@ -2645,10 +2751,15 @@
       // an animation of the stage: the cursor stays on the block that changed the variables until the animation ends
       if (run.stageWait) {
         afterStage(() => {
-          showCurrent();
-          if (run.state === 'running') { if (ms > 0) run.timer = setTimeout(pump, ms); else pump(); }
+          if (run.quietAt) decorate(); else showCurrent();
+          if (run.state === 'running') { if (ms > 0 && !run.quietAt) run.timer = setTimeout(pump, ms); else pump(); }
         });
         return;
+      }
+      // in a function not shown: on without waiting (giving way to the page now and then)
+      if (run.quietAt) {
+        if (performance.now() - t0 > 16) { decorate(); run.timer = setTimeout(pump, 0); return; }
+        continue;
       }
       if (ms > 0) { showCurrent(); run.timer = setTimeout(pump, ms); return; }
       if (performance.now() - t0 > 16) {
@@ -3768,6 +3879,21 @@
     const saved = await download(name, xml, 'application/xml');
     if (saved) { st.fileName = saved; st.dirty = false; autosave(); }
   }
+  /* the slider shows SPEEDS from the slowest to the instant one (to the right faster) */
+  const speedPos = (i) => SPEEDS.length - 1 - i;
+  /* the default speeds of the program that is opened (<flowlab-options speed stage-speed>): the sliders take them;
+     what the user then chooses by hand stays (it is not saved in the file) */
+  function applyDefaultSpeeds(prog) {
+    const i = M.SPEED_KEYS.indexOf(prog.speed);
+    if (i >= 0) {
+      st.speed = i; store.set('speed', i);
+      const sp = $('#speed'); sp.value = speedPos(i); $('#speedVal').textContent = SPEEDS[i].label; fitBar();
+    }
+    if (prog.stageSpeed) {
+      if (stageMod) stageMod.setSpeed(prog.stageSpeed);
+      else store.set('stageSpeed', M.STAGE_SPEEDS.indexOf(prog.stageSpeed));
+    }
+  }
   /* keepUndo: the previous program stays recoverable with Undo */
   function loadText(text, name, keepUndo) {
     let prog;
@@ -3778,6 +3904,7 @@
     st.excPos = new Map(); st.fmodPos = new Map();
     st.undo = before ? [before] : []; st.redo = []; st.prog = prog; st.fi = 0; st.sel = null; st.fileName = name || null; st.dirty = false; st.sourceUrl = null; st.fileHandle = null; st.stageBase = null;
     run.errId = null; run.mainFrame = null;
+    applyDefaultSpeeds(prog);
     startView();
     render(); renderVars();
     // the stages named by the program (after openUrl has set the address the program comes from)
@@ -3926,6 +4053,8 @@
           nf.module = { name, src };
           st.prog.functions.push(nf);
         }
+        // a module imported now: its execution is not shown (Execution settings)
+        if (!oldF.length) st.prog.hidden = [...new Set([...(st.prog.hidden || []), ...funcs.map((f) => f.name)])];
         st.fi = Math.max(0, st.prog.functions.indexOf(cur));
       });
       toast(oldF.length ? L('ui.moduleUpdated', { name }) : L('ui.moduleImported', { name, list: funcs.map((f) => f.name + '()').join(', ') }), 'ok');
@@ -3964,6 +4093,8 @@
         st.prog.classes.push(nc);
         for (const f of (parts.depFuncs || []).filter((g) => g.cls === c.id)) { const nf = cloneFunc(f); nf.cls = nc.id; st.prog.functions.push(nf); }
       }
+      // a module imported now (and the classes it needs): its execution is not shown (Execution settings)
+      if (!oldC.length) st.prog.hidden = [...new Set([...(st.prog.hidden || []), ...classes.map((c) => c.name), ...added])];
       st.view = 'objects'; store.set('view', 'objects');
       st.uml = true; st.usel = null;
     });
@@ -4198,6 +4329,7 @@
       st.prog = ex.make(); st.fi = 0; st.sel = null; st.usel = null; st.undo = []; st.redo = []; st.fileName = null; st.dirty = false; run.mainFrame = null; run.errId = null;
       // the stages of the examples are in the page, as if they were in the folder of the example
       st.sourceUrl = null; st.stageBase = 'example:' + Examples.lang;
+      applyDefaultSpeeds(st.prog);
       startView();
       conClear(); render(); renderVars(); setTimeout(fitIfLarge, 0);
       syncStages();
@@ -4472,6 +4604,7 @@
       { label: L('ui.downloadSourceCode'), key: 'Ctrl+Shift+S', do: downloadCode, hidden: codeOff() },
       '-',
       { label: L('ui.programProperties'), key: 'Alt+Enter', do: editProgram },
+      { label: L('ui.executionSettings') + '…', do: execSettings },
       '-',
       // the language item also says "Language" in English, so anyone can find it
       { label: `🌐 ${L('ui.language')}: ${I18n.name}${I18n.lang === 'en' ? '' : ' (Language)'}…`, do: languageDialog },
@@ -4898,9 +5031,8 @@
     $('#stopBtn').addEventListener('click', stopRun);
     const sp = $('#speed');
     // to the right faster (as the slider of the stages): the slider shows SPEEDS from the slowest to the instant one
-    const toPos = (i) => SPEEDS.length - 1 - i;
-    sp.value = toPos(st.speed); $('#speedVal').textContent = SPEEDS[st.speed].label;
-    sp.addEventListener('input', () => { st.speed = toPos(+sp.value); store.set('speed', st.speed); $('#speedVal').textContent = SPEEDS[st.speed].label; });
+    sp.value = speedPos(st.speed); $('#speedVal').textContent = SPEEDS[st.speed].label;
+    sp.addEventListener('input', () => { st.speed = speedPos(+sp.value); store.set('speed', st.speed); $('#speedVal').textContent = SPEEDS[st.speed].label; fitBar(); });
     $('#zoomIn').addEventListener('click', () => { focusView(MAIN); zoomAt(MAIN, st.zoom * 1.15); });
     $('#zoomOut').addEventListener('click', () => { focusView(MAIN); zoomAt(MAIN, st.zoom / 1.15); });
     $('#panBtn').addEventListener('click', () => setHand(!handTool));
@@ -4989,7 +5121,6 @@
     // theme
     const theme = store.get('theme', null);
     if (theme) document.documentElement.dataset.theme = theme;
-    $('#speed').addEventListener('input', () => fitBar());
     $('#themeBtn').addEventListener('click', toggleTheme);
     $('#moreBtn').addEventListener('click', (e) => moreMenu(e.currentTarget));
     if (window.ResizeObserver) new ResizeObserver(() => fitBar()).observe($('.bar'));
@@ -5056,7 +5187,9 @@
       try { const u = new URL(location.href); u.searchParams.delete('url'); u.searchParams.delete('fprg'); history.replaceState(null, '', u.href); } catch (e) { /* ignore */ }
     });
     // minimal API for the automatic tests
-    window.FlowLab = { openStage, get stage() { return stageMod; }, get state() { return st; }, run, loadText, serialize: () => M.serializeFprg(st.prog), render, setTab, submitInput, setView, showUml, showFunc, openView, get views() { return views; }, focusView, openUrl, rawUrl, loadExample: (id) => { st.dirty = false; loadExample(id); } };
+    window.FlowLab = { openStage, get stage() { return stageMod; }, get state() { return st; }, run, loadText, serialize: () => M.serializeFprg(st.prog), render, setTab, submitInput, setView, showUml, showFunc, openView, get views() { return views; }, focusView, openUrl, rawUrl, loadExample: (id) => { st.dirty = false; loadExample(id); },
+      // (for the tests) the program slider at Instant, as moved by hand
+      instant: () => { const sp = $('#speed'); sp.value = sp.max; sp.dispatchEvent(new Event('input')); } };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

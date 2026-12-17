@@ -36,6 +36,19 @@ https://nicvac.github.io/flowlab/dist/FlowLab.html?url=https://github.com/user/r
 - `code=off` in the address hides the code for every program opened in that page (it stays in the address, also after reloading), and every program saved there keeps the option.
 - The option in the `.fprg` (`<flowlab-options code="off"/>`, a FlowLab extension) hides the code only for that program: another program without it shows the code again. To show it again for that program, remove the line from the file.
 
+### Execution settings
+
+*File → Execution settings…* (also from *Program properties*) sets, for the program, how it is run when the file is opened. They are saved in the file as a FlowLab extension, ignored by the other programs that read `.fprg` files:
+
+```xml
+<flowlab-options speed="instant" stage-speed="1" hidden="caricaRandom;visualizzaVettore;Auto"/>
+```
+
+- **Speeds when the file is opened** (`speed`: `instant`, `fast`, `medium` or `slow`; `stage-speed`: the multiplier of the stage, `0.25` … `4`): when the file is opened the two sliders take these values; if the user then moves them, the choice stays but it is not saved in the file. *Not set*: the speed the user chose stays.
+- **Execution shown** (`hidden`): a tree with the functions of the program, its classes with their methods and the imported modules. With *Run*, a function not checked is run (same results) without following it, as with *Step over*: the block of the call stays lit until it returns. With *Step* you go into it anyway, and a breakpoint inside it stops the program. Its start in the diagram and its name in the menu of the functions show the icon of the instant speed. A module imported is not shown, until you check it. The keys: `f` a function (also a static method of the class of the program), `Class` all the methods of a class, `Class.m` a method (the overloads together).
+
+The examples run at *Medium*, the ones with a stage at *Instant* with the animations at 1×; the functions already written for the student (filling an array with random values, printing it, the generic searches, the classes given ready) are not shown.
+
 ## Features
 
 - **Editor:** click an arrow to add a block, double-click to edit it, drag to move it; several blocks are selected with Shift+click (from the selected one to the clicked one, also Shift+↑/↓), Ctrl+click (one more or one less), a rectangle drawn with the mouse on the empty sheet (with Shift or Ctrl it adds) or Ctrl+A, and copied, cut, pasted, duplicated, deleted or moved together; undo/redo, several functions with parameters and arrays; a function or a method can be duplicated (button next to the list of the diagrams, Shift+D) to make a variant of it: the copy gets a free name (`average2`), its calls to itself call the copy, and its dialog opens to rename it. The body of a loop, each branch of an If and each part of a Try can be **folded** like in the editors (the small − at its start; a click on the dashed box, or +, opens it; − and + also on the selected blocks or, without a selection, on the whole diagram): only for the session, and a folded part opens by itself when the program runs into it. The image of the diagram (SVG, PNG) is exported as it is on the sheet, the PDF always unfolded.

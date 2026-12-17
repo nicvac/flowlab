@@ -6,6 +6,7 @@
         <attribute name="about" value="Carica i vettori X e Y con valori casuali da 1 a 10 e visualizza la media di entrambi, usando le funzioni caricaRandom e calcolaMedia."/>
         <attribute name="saved" value="2026-10-30 08:00:00 PM"/>
     </attributes>
+    <flowlab-options speed="medium" hidden="caricaRandom"/>
     <function name="Main" type="None" variable="">
         <parameters/>
         <body>

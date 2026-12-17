@@ -8,6 +8,7 @@
         <attribute name="created" value="Zmxvd2xhYjticm93c2VyOzIwMjYtMTEtMjggMDE6MzE6MTMgUE07MQ=="/>
         <attribute name="edited" value="Zmxvd2xhYjticm93c2VyOzIwMjYtMTEtMjggMDE6MzE6MTMgUE07MQ=="/>
     </attributes>
+    <flowlab-options speed="medium" hidden="ricercaTotaleEqual;ricercaTotaleLess;ricercaTotaleGreater;ricercaTotale;ricercaParzialeEqual;ricercaParzialeLess;ricercaParzialeGreater;ricercaParziale"/>
     <function name="Main" type="None" variable="">
         <parameters/>
         <body>

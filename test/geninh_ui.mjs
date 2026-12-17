@@ -13,7 +13,7 @@ const ok = (name, cond) => console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`);
 const out = async () => (await page.innerText('#conOut')).split('\n').filter((l) => l && !/^(Programma|▶|■|Esecuzione)/.test(l)).join(' | ');
 const cls = () => page.evaluate(() => FlowLab.state.prog.classes.map((c) => ModelLib.classTitle(c) + (c.parent ? ' > ' + ModelLib.parentTitle(c) : '')).join('; '));
 
-await page.evaluate((x) => FlowLab.loadText(x, 'geninh.fprg'), fs.readFileSync('test/out/geninh.fprg', 'utf8')); await wait(300);
+await page.evaluate((x) => (FlowLab.loadText(x, 'geninh.fprg'), FlowLab.instant()), fs.readFileSync('test/out/geninh.fprg', 'utf8')); await wait(300);
 ok('dal file: ' + await cls(), /Pila<T> > Lista<T>/.test(await cls()) && /ListaInteri > Lista<Integer>/.test(await cls()) && /Coppia<K, V> > Lista<V>/.test(await cls()));
 await page.click('#runBtn'); await wait(800);
 ok('esecuzione: ' + await out(), (await out()) === 'cb 1 lista di 1 | somma 7 su 2, primo 3 | q 8 2 | q 3 5 | k 1.5 2.25 max 2.25 5');

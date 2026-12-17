@@ -558,6 +558,8 @@ class Renderer {
     const W = Math.ceil(lw + R + M * 2), Hh = Math.ceil(R_.H * 2 + B.h + M * 2);
     const cx = Math.round(M + lw), y0 = M;
     this.shape('start:' + f.id, '', 'term', 'term', cx, y0, sw, R_.H, sig, isMain ? L('chart.startOfTheProgramDoubleClick') : f.ctor ? L('chart.constructorOfDoubleClickToEdit', { name: f.name }) : L('chart.startOfDoubleClickToEdit', { name: f.name, text: o.owner ? L('chart.theMethod') : L('chart.theFunction') }));
+    // its execution is not shown with Run (Execution settings): the icon of the instant speed beside the start
+    if (o.quiet) this.sh.push(`<g class="quiet-mark" transform="translate(${cx + sw / 2 + 6} ${y0 + R_.H / 2 - 10}) scale(0.84)"><title>${esc(L('chart.executionNotShown'))}</title><rect width="24" height="24" fill="transparent"/>${FAST_PATHS}</g>`);
     const tail = B.draw(cx, y0 + R_.H, { node: 'start:' + f.id, pts: [[cx, y0 + R_.H]] });
     this.edge(tail.node, 'end:' + f.id, tail.pts, tail.tag);
     this.shape('end:' + f.id, '', 'term', 'term', cx, y0 + R_.H + B.h, ew, R_.H, endText, rsl.length ? L('chart.returns', { text: o.owner ? L('run.theMethod') : L('run.theFunction'), list: rsl.map((x) => `${x.name}: ${ExprLib.typeName(x.type)}`).join(', ') }) : (f.ctor ? L('chart.endOfTheConstructorTheObject') : L('chart.end2', { text: o.owner ? L('chart.ofTheMethod') : L('chart.ofTheFunction') })));
@@ -595,4 +597,6 @@ function foldPath(body, id) {
   return out;
 }
 
-const RenderLib = { Renderer, caption, KIND_IT, textW, fitText: fit, R_, foldRegions, foldPath, countBlocks };
+/* the icon of the instant speed (a function whose execution is not shown) */
+const FAST_PATHS = '<path d="M5 18c0-4 3-7 7.5-7 1.8 0 3 .5 4 1.3"/><path d="M16.5 12.3c1.5-.3 3 .4 3.5 1.7.4 1-.3 2-1.3 2H17M12.5 11C12 8 12.5 4.5 14 3.5c1 1.5.8 4.5-.3 7.7M15 11.2c.8-2.7 2.5-5.4 4-5.7.4 1.8-1 4.5-2.8 6.4"/><path d="M5 18h10.5a2.5 2.5 0 0 0 2.5-2M8 18l-1.5 2M13 18l1 2M5 18c-1.3 0-2-.8-2-1.8"/><circle cx="18" cy="13.6" r=".5"/>';
+const RenderLib = { FAST_PATHS, Renderer, caption, KIND_IT, textW, fitText: fit, R_, foldRegions, foldPath, countBlocks };

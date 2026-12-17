@@ -16,6 +16,7 @@
             <attribute name="consegne" type="Integer" array="False" size="" visibility="private" static="False" init=""/>
         </class>
     </flowlab-classes>
+    <flowlab-options speed="instant" stage-speed="1" hidden="Furgone;svuotaGarage;ricercaTotaleEqual;ricercaTotaleLess;ricercaTotaleGreater;ricercaTotale;ricercaParzialeEqual;ricercaParzialeLess;ricercaParzialeGreater;ricercaParziale;inserisciElemento"/>
     <flowlab-stages active="0" collapsed="False">
         <stage file="Baia_del_Sole_vettori_v2.flstage">
             <bind slot="nomi" variable="BaiaDelSole.Main.nomi"/>

@@ -202,6 +202,39 @@ function unwrapClasses(prog) {
 /* usable types: the four base ones and, in the Objects view, the classes */
 const typeList = (prog) => ['Integer', 'Real', 'String', 'Boolean', ...(hasClasses(prog) ? prog.classes.map((c) => c.name) : [])];
 
+/* default speeds of a program (<flowlab-options speed stage-speed>): the steps of the two sliders */
+const SPEED_KEYS = ['instant', 'fast', 'medium', 'slow'];
+const STAGE_SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4];
+/* Functions whose execution is not shown (prog.hidden): with Run they are run without following them (as with Step
+   over); with Step one goes into them. The keys: "f" a function (also a static method of the class of the program),
+   "Class" all the methods of a class, "Class.m" a method (the overloads share the key) */
+function quietKey(prog, f) {
+  const c = f.cls && prog.classes ? classById(prog, f.cls) : null;
+  return c && c !== mainClass(prog) ? c.name + '.' + f.name : f.name;
+}
+function isQuiet(prog, f) {
+  if (!prog.hidden || !prog.hidden.length || f === prog.functions[0]) return false;
+  const c = f.cls && prog.classes ? classById(prog, f.cls) : null;
+  return (c && c !== mainClass(prog) && prog.hidden.includes(c.name)) || prog.hidden.includes(quietKey(prog, f));
+}
+/* the keys that still name something of the program (a function or a class deleted leaves no trace in the file) */
+function quietList(prog) {
+  if (!prog.hidden || !prog.hidden.length) return [];
+  const keys = new Set(prog.functions.slice(1).map((f) => quietKey(prog, f)));
+  for (const c of prog.classes || []) if (c !== mainClass(prog)) keys.add(c.name);
+  return [...new Set(prog.hidden)].filter((k) => keys.has(k));
+}
+/* a function or a class renamed: its key follows it */
+function renameQuiet(prog, oldKey, newKey) {
+  if (!prog.hidden || oldKey === newKey || !prog.hidden.includes(oldKey)) return;
+  // (another overload keeps the old name: it stays hidden too)
+  const still = prog.functions.slice(1).some((f) => quietKey(prog, f) === oldKey);
+  prog.hidden = [...prog.hidden.filter((k) => still || k !== oldKey), newKey];
+}
+function renameQuietClass(prog, old, nu) {
+  if (!prog.hidden) return;
+  prog.hidden = prog.hidden.map((k) => (k === old ? nu : k.startsWith(old + '.') ? nu + '.' + (k.slice(old.length + 1) === old ? nu : k.slice(old.length + 1)) : k));
+}
 function newProgram() {
   return {
     attrs: { name: '', authors: '', about: '', created: '', edited: '' },
@@ -295,6 +328,16 @@ function parseFprg(text) {
   // FlowLab extension: the generated code hidden (for an exercise): <flowlab-options code="off"/>
   const opEl = [...root.children].find((el) => el.nodeName.toLowerCase() === 'flowlab-options');
   if (opEl && String(opEl.getAttribute('code') || '').toLowerCase() === 'off') prog.codeOff = true;
+  // FlowLab extension: the speeds set when the file is opened (the user can then change them; they are not saved)
+  if (opEl) {
+    const sp = String(opEl.getAttribute('speed') || '').trim().toLowerCase();
+    if (SPEED_KEYS.includes(sp)) prog.speed = sp;
+    const ss = parseFloat(opEl.getAttribute('stage-speed'));
+    if (STAGE_SPEEDS.includes(ss)) prog.stageSpeed = ss;
+    // the functions and classes whose execution is not shown: "f;Class;Class.method"
+    const hd = String(opEl.getAttribute('hidden') || '').split(';').map((x) => x.trim()).filter(Boolean);
+    if (hd.length) prog.hidden = hd;
+  }
   for (const el of root.children) {
     const tag = el.nodeName.toLowerCase();
     if (tag === 'attributes') {
@@ -530,7 +573,9 @@ function serializeFprg(prog) {
     }
     L.push('    </flowlab-classes>');
   }
-  if (prog.codeOff) L.push('    <flowlab-options code="off"/>');
+  const hidden = quietList(prog);
+  const opts = (prog.codeOff ? ' code="off"' : '') + (prog.speed ? ` speed="${prog.speed}"` : '') + (prog.stageSpeed ? ` stage-speed="${prog.stageSpeed}"` : '') + (hidden.length ? ` hidden="${xmlEsc(hidden.join(';'))}"` : '');
+  if (opts) L.push(`    <flowlab-options${opts}/>`);
   if (prog.stages && prog.stages.list.length) {
     L.push(`    <flowlab-stages active="${prog.stages.active || 0}" collapsed="${TF(!!prog.stages.collapsed)}">`);
     for (const x of prog.stages.list) {
@@ -696,5 +741,5 @@ function isIncomplete(s) {
   }
 }
 
-const ModelLib = { parentTitle, substT, chainMap, isGlobalFunc, globalFuncs, FPRG_ROOT, KINDS, EXCEPTIONS, EXC_CLASSES, excClass, isExcClass, childArrays, makeCatch, VISIBILITY, VIS_IT, makeClass, isTypeParam, classTitle, modulesOf, isModuleFunc, moduleOfFunc, makeAttribute, hasClasses, classById, classByName, classOf, mainClass, membersOf, chainOf, isSubclass, defaultClassName, wrapInClass, isTrivialOO, isPlainOO, missingAbstract, unwrapClasses, typeList, extendedFeatures, rets, setRets, fgExpr, newId, makeStmt, makeFunction, newProgram, cloneStmt, reId, walk, findStmt, parseFprg, serializeFprg, isIncomplete, normType };
+const ModelLib = { SPEED_KEYS, STAGE_SPEEDS, quietKey, isQuiet, quietList, renameQuiet, renameQuietClass, parentTitle, substT, chainMap, isGlobalFunc, globalFuncs, FPRG_ROOT, KINDS, EXCEPTIONS, EXC_CLASSES, excClass, isExcClass, childArrays, makeCatch, VISIBILITY, VIS_IT, makeClass, isTypeParam, classTitle, modulesOf, isModuleFunc, moduleOfFunc, makeAttribute, hasClasses, classById, classByName, classOf, mainClass, membersOf, chainOf, isSubclass, defaultClassName, wrapInClass, isTrivialOO, isPlainOO, missingAbstract, unwrapClasses, typeList, extendedFeatures, rets, setRets, fgExpr, newId, makeStmt, makeFunction, newProgram, cloneStmt, reId, walk, findStmt, parseFprg, serializeFprg, isIncomplete, normType };
 if (typeof module !== 'undefined') module.exports = ModelLib;

@@ -13,7 +13,7 @@ await page.evaluate(() => { localStorage.clear(); const s = document.querySelect
 const wait = (ms = 150) => page.waitForTimeout(ms);
 const ok = (name, cond) => console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`);
 const out = async () => (await page.innerText('#conOut')).split('\n').filter((l) => l && !/^(▶|■)/.test(l)).join(' | ');
-const load = async (f) => { await page.evaluate((x) => FlowLab.loadText(x, 'p.fprg'), fs.readFileSync(f, 'utf8')); await wait(250); };
+const load = async (f) => { await page.evaluate((x) => (FlowLab.loadText(x, 'p.fprg'), FlowLab.instant()), fs.readFileSync(f, 'utf8')); await wait(250); };
 
 // 1. programma con Try/Catch/Finally (vista Funzioni)
 await load('test/out/excfun.fprg');
@@ -37,7 +37,7 @@ ok('passo passo su Catch e Finally: ' + [...seen].filter((x) => /catch|finally/.
 ok('errori: ' + errs.length, errs.length === 0);
 
 // 2. un Try nuovo dalla tastiera (T) dopo il blocco selezionato
-await page.evaluate(() => FlowLab.loadExample('grade_average')); await wait(200);
+await page.evaluate(() => (FlowLab.loadExample('grade_average'), FlowLab.instant())); await wait(200);
 await page.locator('#chart .shape[data-kind=declare]').first().click(); await wait(60);
 await page.keyboard.press('t'); await wait(200);
 ok('dialogo del Try: ' + await page.locator('.modal h2').textContent(), (await page.locator('.modal h2').textContent()) === 'Nuovo blocco: Try' && (await page.locator('.modal .catchrow').count()) === 1);

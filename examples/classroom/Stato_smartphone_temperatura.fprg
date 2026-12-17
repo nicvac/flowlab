@@ -6,6 +6,7 @@
         <attribute name="about" value="Data temperaturaC (da leggere in input), calcola e visualizza lo stato dello smartphone (Autoprotezione, Alarm, Warning, Normale)."/>
         <attribute name="saved" value="2026-12-09 10:00:00 AM"/>
     </attributes>
+    <flowlab-options speed="medium"/>
     <function name="Main" type="None" variable="">
         <parameters/>
         <body>

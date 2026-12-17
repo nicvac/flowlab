@@ -17,6 +17,7 @@
             <attribute name="missing" type="Integer" array="False" size="" visibility="public" static="False" init=""/>
         </class>
     </flowlab-classes>
+    <flowlab-options speed="medium"/>
     <function name="Main" type="None" variable="" flowlab-class="AccountWithdrawals" flowlab-visibility="public" flowlab-static="True">
         <parameters/>
         <body>

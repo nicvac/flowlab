@@ -8,6 +8,7 @@
         <attribute name="created" value="Zmxvd2xhYjtleGFtcGxlczsyMDI2LTExLTE3IDA4OjAwOjAwIFBNOzE="/>
         <attribute name="edited" value="Zmxvd2xhYjtleGFtcGxlczsyMDI2LTExLTE3IDA4OjAwOjAwIFBNOzE="/>
     </attributes>
+    <flowlab-options speed="instant" stage-speed="1"/>
     <flowlab-stages active="0" collapsed="True">
         <stage file="guess_number_ice.flstage">
             <bind slot="segreto" variable="Main.segreto"/>

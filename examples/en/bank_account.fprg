@@ -16,6 +16,7 @@
             <attribute name="openAccounts" type="Integer" array="False" size="" visibility="public" static="True" init="0"/>
         </class>
     </flowlab-classes>
+    <flowlab-options speed="medium" hidden="BankAccount.getBalance"/>
     <function name="Main" type="None" variable="" flowlab-class="BankAccounts" flowlab-visibility="public" flowlab-static="True">
         <parameters/>
         <body>

@@ -13,7 +13,9 @@ const kinds = () => page.evaluate(() => FlowLab.state.prog.functions[FlowLab.sta
 const ok = (name, cond) => console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`);
 
 // programma nuovo: i tasti aggiungono i blocchi in fondo
-await page.evaluate(() => FlowLab.loadExample('times_table')); await wait(200);
+await page.evaluate(() => (FlowLab.loadExample('times_table'), FlowLab.instant())); await wait(200);
+// (the example opens at its default speed: Instant for the test)
+await page.evaluate(() => { const s = document.querySelector('#speed'); s.value = 3; s.dispatchEvent(new Event('input')); });
 await page.evaluate(() => { FlowLab.state.prog.functions[0].body = []; FlowLab.state.sel = null; FlowLab.render(); });
 await page.locator('#canvasWrap').click({ position: { x: 5, y: 5 } }); await wait(60);
 await key('d'); ok('D apre Dichiara', (await title()) === 'Nuovo blocco: Dichiarazione');
@@ -44,13 +46,13 @@ await cancel();
 
 // funzioni: N, F2, Pag↓
 await key('n'); ok('N: nuova funzione', (await title()) === 'Nuova funzione'); await cancel();
-await page.evaluate(() => FlowLab.loadExample('factorial')); await wait(200);
+await page.evaluate(() => (FlowLab.loadExample('factorial'), FlowLab.instant())); await wait(200);
 await key('PageDown'); ok('Pag↓: diagramma successivo', (await page.evaluate(() => FlowLab.state.fi)) === 1);
 await key('F2'); ok('F2: modifica la funzione', /Modifica/.test(await title())); await cancel();
 await key('PageUp'); ok('Pag↑: torna a Inizio', (await page.evaluate(() => FlowLab.state.fi)) === 0);
 
 // diagramma delle classi
-await page.evaluate(() => { FlowLab.loadExample('shapes'); FlowLab.showUml(); }); await wait(200);
+await page.evaluate(() => { (FlowLab.loadExample('shapes'), FlowLab.instant()); FlowLab.showUml(); }); await wait(200);
 await key('a'); ok('A senza classe selezionata: avviso', (await page.locator('.toast').textContent()).includes('Seleziona'));
 await page.locator('.ubox:has(.uname:text-is("Cerchio")) .uhit.head').click(); await wait(80);
 await key('a'); ok('A: nuovo attributo', /attributo/i.test(await title())); await cancel();
@@ -65,7 +67,7 @@ await key('Enter'); ok('Invio su un metodo: apre il diagramma', (await page.eval
 await key('u'); ok('U: torna al diagramma delle classi', (await page.evaluate(() => FlowLab.state.uml)) === true);
 
 // vista e schede
-await page.evaluate(() => FlowLab.loadExample('times_table')); await wait(200);
+await page.evaluate(() => (FlowLab.loadExample('times_table'), FlowLab.instant())); await wait(200);
 await key('Control+Alt+o'); ok('Ctrl+Alt+O: vista Oggetti', (await page.evaluate(() => FlowLab.state.view)) === 'objects');
 await key('Control+Alt+f'); ok('Ctrl+Alt+F: vista Funzioni', (await page.evaluate(() => FlowLab.state.view)) === 'functions');
 await key('Alt+3'); ok('Alt+3: scheda Codice', (await page.locator('.tabw:has([aria-selected=true])').getAttribute('data-tab')) === 'code');

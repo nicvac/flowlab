@@ -4,7 +4,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ locale: 'it-IT', viewport: { width: 1440, height: 900 } });
 const errs = []; page.on('pageerror', (e) => errs.push(e.message));
 await page.goto('file://' + process.cwd() + '/dist/FlowLab.html'); await page.waitForTimeout(300);
-await page.evaluate(() => { localStorage.clear(); const s = document.querySelector('#speed'); s.value = 3; s.dispatchEvent(new Event('input')); FlowLab.loadExample('times_table'); });
+await page.evaluate(() => { localStorage.clear(); const s = document.querySelector('#speed'); s.value = 3; s.dispatchEvent(new Event('input')); (FlowLab.loadExample('times_table'), FlowLab.instant()); });
 const wait = (ms = 150) => page.waitForTimeout(ms);
 const ok = (name, cond) => console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`);
 const out = async () => (await page.innerText('#conOut')).split('\n').filter((l) => l && !/^(▶|■)/.test(l));
@@ -67,7 +67,7 @@ ok('non nel file', !/bpmark|breakpoint-mark/.test(await page.evaluate(() => Flow
 // 4. another program: marks cleared
 await page.click('#stopBtn').catch(() => {}); await wait(100);
 await page.locator(outBlock).last().click(); await page.keyboard.press('F9'); await wait(80);
-await page.evaluate(() => FlowLab.loadExample('gcd')); await wait(200);
+await page.evaluate(() => (FlowLab.loadExample('gcd'), FlowLab.instant())); await wait(200);
 ok('altro programma: nessun segno', (await page.locator('#chart .bpmark').count()) === 0);
 await page.screenshot({ path: 'test/bpmarks.png' });
 console.log('ERR', errs);

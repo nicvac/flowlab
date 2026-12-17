@@ -8,6 +8,7 @@
         <attribute name="created" value="Zmxvd2xhYjticm93c2VyOzIwMjYtMTEtMjggMDM6MTc6MjYgUE07MQ=="/>
         <attribute name="edited" value="Zmxvd2xhYjticm93c2VyOzIwMjYtMTEtMzAgMDc6NTQ6MjUgUE07MQ=="/>
     </attributes>
+    <flowlab-options speed="instant" stage-speed="1" hidden="azzeraVettore;visualizzaVettore"/>
     <flowlab-stages active="0" collapsed="False">
         <stage file="Operazioni_vettori_menu_inserisci_insfast.flstage">
             <bind slot="V" variable="inserisciElementoFast.V"/>

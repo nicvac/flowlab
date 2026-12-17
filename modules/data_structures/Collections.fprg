@@ -19,6 +19,7 @@
             <attribute name="count" type="Integer" array="False" size="" visibility="private" static="False" init="0"/>
         </class>
     </flowlab-classes>
+    <flowlab-options speed="medium" hidden="ArrayList"/>
     <function name="Main" type="None" variable="" flowlab-class="CollectionsTest" flowlab-visibility="public" flowlab-static="True">
         <parameters/>
         <body>

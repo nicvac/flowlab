@@ -11,7 +11,7 @@ const ok = (name, cond) => console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`);
 const out = async () => (await page.innerText('#conOut')).split('\n').filter((l) => l && !/^(▶|■)/.test(l)).join(' | ');
 
 // 1. classe Scatola<T> con i dialoghi: il Tipo Generico nasce dall'attributo
-await page.evaluate(() => FlowLab.loadExample('times_table')); await wait(150);
+await page.evaluate(() => (FlowLab.loadExample('times_table'), FlowLab.instant())); await wait(150);
 await page.click('#viewOo'); await wait(150);
 await page.keyboard.press('n'); await wait(120);
 ok('nessun campo per i tipi nel dialogo della classe', (await page.locator('#f_ctp').count()) === 0);

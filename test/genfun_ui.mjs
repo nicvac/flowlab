@@ -9,7 +9,7 @@ const wait = (ms = 150) => page.waitForTimeout(ms);
 const ok = (name, cond) => console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`);
 const out = async () => (await page.innerText('#conOut')).split('\n').filter((l) => l && !/^(Programma|▶|■|Esecuzione)/.test(l)).join(' | ');
 
-await page.evaluate(() => FlowLab.loadExample('times_table')); await wait(200);
+await page.evaluate(() => (FlowLab.loadExample('times_table'), FlowLab.instant())); await wait(200);
 await page.click('#funcAdd'); await wait(200);
 await page.fill('#f_fname', 'massimo');
 ok('nessun campo per i tipi', (await page.locator('#f_ftp').count()) === 0);
@@ -61,7 +61,7 @@ ok('Java: firma generica', /public static <T extends Comparable<T>> T massimo\(T
 // salvataggio e riapertura
 const xml = await page.evaluate(() => FlowLab.serialize());
 ok('nel file: flowlab-tparams', /flowlab-tparams="T"/.test(xml) && /<parameter name="v" type="T" array="True"/.test(xml));
-await page.evaluate((x) => FlowLab.loadText(x, 'gen.fprg'), xml); await wait(250);
+await page.evaluate((x) => (FlowLab.loadText(x, 'gen.fprg'), FlowLab.instant()), xml); await wait(250);
 await page.click('#runBtn'); await wait(500);
 ok('dopo la riapertura: ' + await out(), (await out()).includes('9 uva'));
 // se nessun parametro usa più T, il valore restituito non può essere T
@@ -74,7 +74,7 @@ ok('errore: ' + await page.locator('.modal .formerr').textContent(), /deve compa
 await page.keyboard.press('Escape'); await wait(80);
 
 // vista Oggetti: solo i metodi statici possono essere generici
-await page.evaluate(() => { FlowLab.loadExample('times_table'); FlowLab.setView('objects'); }); await wait(250);
+await page.evaluate(() => { (FlowLab.loadExample('times_table'), FlowLab.instant()); FlowLab.setView('objects'); }); await wait(250);
 const objs = await page.evaluate(() => FlowLab.state.prog.classes && FlowLab.state.prog.classes.length);
 if (objs) {
   await page.evaluate(() => FlowLab.showUml()); await wait(150);

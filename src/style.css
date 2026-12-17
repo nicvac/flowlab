@@ -473,6 +473,26 @@ table.vars .avlink:hover, table.vars .avlink:focus-visible { color: var(--ink); 
 .formerr:not(:empty) { padding-top: 6px; }
 .fields { display: flex; flex-direction: column; gap: 12px; padding-bottom: 6px; }
 .fields .row { display: flex; gap: 10px; flex-wrap: wrap; }
+.fields fieldset.speeds { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px 12px; margin: 0; gap: 10px; }
+.fields fieldset.speeds legend { padding: 0 6px; font-weight: 600; font-size: 13px; }
+.fields fieldset.speeds .hint { margin: 0; font-size: 12.5px; color: var(--muted); }
+.fields fieldset.speeds > .btn { align-self: flex-start; }
+/* Execution settings: the tree of the functions shown */
+.ex-tree { max-height: 340px; overflow: auto; border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; background: var(--paper); }
+.ex-tree ul { list-style: none; margin: 0; padding-left: 20px; }
+.ex-tree > ul { padding-left: 0; }
+.ex-tree li { margin: 1px 0; }
+.ex-row { display: flex; align-items: center; gap: 7px; cursor: pointer; padding: 2px 0; font-size: 13.5px; }
+.ex-row.strong { font-weight: 600; }
+.ex-row.mono span { font-family: var(--mono, ui-monospace, monospace); font-size: 12.5px; }
+.propex { display: flex; }
+/* the icon of the instant speed: a function whose execution is not shown */
+.qico { display: inline-flex; align-items: center; color: var(--accent); vertical-align: middle; }
+.fmenu .fquiet { display: inline-flex; width: 18px; min-width: 18px; flex: none; }
+.fmenu:not(.hasquiet) .fquiet { display: none; }
+.fmenu .fquiet svg { width: 17px; height: 17px; }
+.qico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.quiet-mark path, .quiet-mark circle { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .fields .row > .field { flex: 1 1 120px; min-width: 0; }
 .field { display: flex; flex-direction: column; gap: 4px; }
 .field[hidden] { display: none; }
@@ -867,12 +887,12 @@ body.hasviews:not(.auxactive) #canvasWrap { box-shadow: inset 0 0 0 2px var(--ac
 .langitem.on { border-color: var(--accent); background: var(--accent-soft); }
 /* menu of the diagram selector: the program first, then a group for each imported module (+ to open it) */
 .fmenu { max-height: min(70vh, 560px); overflow: auto; gap: 1px; }
-.fmenu button { justify-content: flex-start; gap: 8px; padding: 6px 10px; color: var(--ink); font: inherit; }
-.fmenu .fcheck { width: 1em; flex: none; color: var(--accent); font-weight: 700; }
+.fmenu button { justify-content: flex-start; gap: 0; padding: 6px 8px 6px 2px; color: var(--ink); font: inherit; }
+/* the tick at the far left, then the icon of the functions not shown, then the name: no spaces between them */
+.fmenu button.fmod { gap: 6px; padding-left: 4px; }
+.fmenu .fcheck { width: 14px; flex: none; text-align: center; color: var(--accent); font-weight: 700; }
 .fmenu .ftxt { white-space: nowrap; }
-.fmenu .fin { padding-left: 26px; }
-.fmenu .fgroup { padding: 7px 10px 3px; font-size: 12px; font-weight: 700; color: var(--muted); }
-.fmenu .fgroup.fin { padding-left: 30px; }
+.fmenu .fgroup { padding: 7px 8px 3px 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
 .fmenu .fmod { margin-top: 4px; border-top: 1px solid var(--line-soft); border-radius: 0 0 6px 6px; padding-top: 8px; color: var(--muted); font-weight: 700; font-size: 13px; }
 .fmenu .fplus { width: 1em; height: 1em; flex: none; display: inline-grid; place-items: center; border: 1px solid var(--line); border-radius: 4px; font-size: 12px; line-height: 1; color: var(--ink); }
 .fmenu .fcount { margin-left: auto; font-weight: 400; font-size: 11.5px; color: var(--faint); }
