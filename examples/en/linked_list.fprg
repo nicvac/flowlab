@@ -1,88 +1,418 @@
 <?xml version="1.0"?>
 <flowgorithm fileversion="4.2">
     <attributes>
-        <attribute name="name" value="Linked list"/>
-        <attribute name="authors" value="FlowLab examples"/>
-        <attribute name="about" value="Each Node contains a value and the reference to the next node (null at the end). Open the Variables tab and run with Step to follow the references."/>
-        <attribute name="saved" value="2026-11-17 08:00:00 PM"/>
-        <attribute name="created" value="Zmxvd2xhYjtleGFtcGxlczsyMDI2LTExLTE3IDA4OjAwOjAwIFBNOzE="/>
-        <attribute name="edited" value="Zmxvd2xhYjtleGFtcGxlczsyMDI2LTExLTE3IDA4OjAwOjAwIFBNOzE="/>
+        <attribute name="name" value="List"/>
+        <attribute name="authors" value="FlowLab"/>
+        <attribute name="about" value="The linked list of the lesson «Let's build a linked list» (github.com/nicvac-teach/Lezione_List02_Java, in Italian): Node&lt;T&gt; and List&lt;T&gt; with head, all the methods of the lesson and their costs. The Main tries them one at a time; the stage shows nodes and pointers and explains the method running. The code is the one of the lesson: where a method returns from inside a loop, the flowchart uses a variable (found, removed) that stops the loop."/>
+        <attribute name="saved" value="2026-12-17 08:00:00 AM"/>
+        <attribute name="created" value="Zmxvd2xhYjtsZXNzb25zOzIwMjYtMTItMTcgMDg6MDA6MDAgQU07MQ=="/>
+        <attribute name="edited" value="Zmxvd2xhYjticm93c2VyOzIwMjYtMTItMTcgMTE6NTA6NDAgQU07MQ=="/>
     </attributes>
     <flowlab-classes>
-        <class name="LinkedList" parent="" x="40" y="60"/>
-        <class name="Node" parent="" x="420" y="300">
-            <attribute name="value" type="Integer" array="False" size="" visibility="public" static="False" init=""/>
-            <attribute name="next" type="Node" array="False" size="" visibility="public" static="False" init=""/>
+        <class name="ListLesson" parent="" x="600" y="40"/>
+        <class name="Node" parent="" tparams="T" x="40" y="40">
+            <attribute name="data" type="T" array="False" size="" visibility="public" static="False" init=""/>
+            <attribute name="next" type="Node&lt;T&gt;" array="False" size="" visibility="public" static="False" init=""/>
         </class>
-        <class name="List" parent="" x="420" y="40">
-            <attribute name="head" type="Node" array="False" size="" visibility="private" static="False" init=""/>
-            <attribute name="length" type="Integer" array="False" size="" visibility="private" static="False" init="0"/>
+        <class name="List" parent="" tparams="T" x="40" y="250">
+            <attribute name="head" type="Node&lt;T&gt;" array="False" size="" visibility="private" static="False" init=""/>
         </class>
     </flowlab-classes>
-    <flowlab-options speed="medium"/>
-    <function name="Main" type="None" variable="" flowlab-class="LinkedList" flowlab-visibility="public" flowlab-static="True">
+    <flowlab-options speed="instant" stage-speed="1" hidden="Node.Node;List.toString"/>
+    <flowlab-stages active="0" collapsed="False">
+        <stage file="nodes.flstage">
+            <bind slot="struttura" variable="ListLesson.Main.list"/>
+            <bind slot="altra" variable="List.concat.otherList"/>
+            <bind slot="nuovo" variable="List.*.newNode"/>
+            <bind slot="corrente" variable="List.*.current"/>
+            <bind slot="metodi" variable="List.*"/>
+            <bind slot="precedente" variable="List.*.previous"/>
+        </stage>
+    </flowlab-stages>
+    <function name="Main" type="None" variable="" flowlab-class="ListLesson" flowlab-visibility="public" flowlab-static="True">
         <parameters/>
         <body>
-            <declare name="list" type="List" array="False" size=""/>
-            <declare name="i" type="Integer" array="False" size=""/>
-            <assign variable="list" expression="new List()"/>
-            <for variable="i" start="1" end="5" direction="inc" step="1">
-                <call expression="list.addFirst(i * i)"/>
-            </for>
-            <call expression="list.print()"/>
-            <output expression="&quot;Contains 9? &quot; &amp; list.contains(9) &amp; &quot; · contains 10? &quot; &amp; list.contains(10)" newline="True"/>
+            <comment text="Test of the methods of the list, one at a time (look at the stage)"/>
+            <declare name="list" type="List&lt;Integer&gt;" array="False" size=""/>
+            <declare name="other" type="List&lt;Integer&gt;" array="False" size=""/>
+            <assign variable="list" expression="new List&lt;Integer&gt;()"/>
+            <output expression="&quot;isEmpty(): &quot; &amp; list.isEmpty()" newline="True"/>
+            <call expression="list.addFirst(20)"/>
+            <call expression="list.addFirst(10)"/>
+            <output expression="list" newline="True"/>
+            <call expression="list.addLast(40)"/>
+            <output expression="list" newline="True"/>
+            <call expression="list.addAt(30, 2)"/>
+            <output expression="list" newline="True"/>
+            <output expression="&quot;getFirst(): &quot; &amp; list.getFirst()" newline="True"/>
+            <output expression="&quot;getLast(): &quot; &amp; list.getLast()" newline="True"/>
+            <output expression="&quot;get(1): &quot; &amp; list.get(1)" newline="True"/>
+            <output expression="&quot;size(): &quot; &amp; list.size()" newline="True"/>
+            <output expression="&quot;contains(30): &quot; &amp; list.contains(30)" newline="True"/>
+            <output expression="&quot;indexOf(40): &quot; &amp; list.indexOf(40)" newline="True"/>
+            <output expression="&quot;remove(30): &quot; &amp; list.remove(30)" newline="True"/>
+            <output expression="list" newline="True"/>
+            <output expression="&quot;removeAt(0): &quot; &amp; list.removeAt(0)" newline="True"/>
+            <output expression="list" newline="True"/>
+            <assign variable="other" expression="new List&lt;Integer&gt;()"/>
+            <call expression="other.addLast(50)"/>
+            <call expression="other.addLast(60)"/>
+            <call expression="list.concat(other)"/>
+            <output expression="list" newline="True"/>
+            <comment text="A position past the end: the exception of the lesson"/>
+            <try>
+                <body>
+                    <call expression="list.addAt(99, 10)"/>
+                </body>
+                <catch type="IndexOutOfRange" variable="e">
+                    <output expression="e.message" newline="True"/>
+                </catch>
+            </try>
         </body>
     </function>
     <function name="Node" type="None" variable="" flowlab-class="Node" flowlab-visibility="public" flowlab-static="False" flowlab-ctor="True">
         <parameters>
-            <parameter name="v" type="Integer" array="False"/>
-            <parameter name="after" type="Node" array="False"/>
+            <parameter name="d" type="T" array="False"/>
         </parameters>
         <body>
-            <assign variable="value" expression="v"/>
-            <assign variable="next" expression="after"/>
+            <assign variable="data" expression="d"/>
+            <assign variable="next" expression="null"/>
+        </body>
+    </function>
+    <function name="List" type="None" variable="" flowlab-class="List" flowlab-visibility="public" flowlab-static="False" flowlab-ctor="True">
+        <parameters/>
+        <body>
+            <assign variable="head" expression="null"/>
+        </body>
+    </function>
+    <function name="isEmpty" type="Boolean" variable="empty" flowlab-class="List" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="empty" type="Boolean" array="False" size=""/>
+            <assign variable="empty" expression="head = null"/>
         </body>
     </function>
     <function name="addFirst" type="None" variable="" flowlab-class="List" flowlab-visibility="public" flowlab-static="False">
         <parameters>
-            <parameter name="v" type="Integer" array="False"/>
+            <parameter name="data" type="T" array="False"/>
         </parameters>
         <body>
-            <assign variable="head" expression="new Node(v, head)"/>
-            <assign variable="length" expression="length + 1"/>
+            <declare name="newNode" type="Node&lt;T&gt;" array="False" size=""/>
+            <assign variable="newNode" expression="new Node&lt;T&gt;(data)"/>
+            <assign variable="newNode.next" expression="head"/>
+            <assign variable="head" expression="newNode"/>
+        </body>
+    </function>
+    <function name="addLast" type="None" variable="" flowlab-class="List" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="data" type="T" array="False"/>
+        </parameters>
+        <body>
+            <declare name="newNode" type="Node&lt;T&gt;" array="False" size=""/>
+            <declare name="current" type="Node&lt;T&gt;" array="False" size=""/>
+            <assign variable="newNode" expression="new Node&lt;T&gt;(data)"/>
+            <if expression="head = null">
+                <then>
+                    <assign variable="head" expression="newNode"/>
+                </then>
+                <else>
+                    <assign variable="current" expression="head"/>
+                    <while expression="current.next != null">
+                        <assign variable="current" expression="current.next"/>
+                    </while>
+                    <assign variable="current.next" expression="newNode"/>
+                </else>
+            </if>
+        </body>
+    </function>
+    <function name="addAt" type="None" variable="" flowlab-class="List" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="data" type="T" array="False"/>
+            <parameter name="position" type="Integer" array="False"/>
+        </parameters>
+        <body>
+            <declare name="newNode" type="Node&lt;T&gt;" array="False" size=""/>
+            <declare name="current" type="Node&lt;T&gt;" array="False" size=""/>
+            <declare name="i" type="Integer" array="False" size=""/>
+            <if expression="position &lt; 0">
+                <then>
+                    <throw expression="new IndexOutOfRange(&quot;Negative position&quot;)"/>
+                </then>
+                <else/>
+            </if>
+            <if expression="position = 0">
+                <then>
+                    <call expression="addFirst(data)"/>
+                </then>
+                <else>
+                    <assign variable="current" expression="head"/>
+                    <assign variable="i" expression="0"/>
+                    <while expression="current != null and i &lt; position - 1">
+                        <assign variable="current" expression="current.next"/>
+                        <assign variable="i" expression="i + 1"/>
+                    </while>
+                    <if expression="current = null">
+                        <then>
+                            <throw expression="new IndexOutOfRange(&quot;Position past the end of the list&quot;)"/>
+                        </then>
+                        <else/>
+                    </if>
+                    <assign variable="newNode" expression="new Node&lt;T&gt;(data)"/>
+                    <assign variable="newNode.next" expression="current.next"/>
+                    <assign variable="current.next" expression="newNode"/>
+                </else>
+            </if>
+        </body>
+    </function>
+    <function name="getFirst" type="T" variable="data" flowlab-class="List" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="data" type="T" array="False" size=""/>
+            <if expression="head = null">
+                <then>
+                    <throw expression="new NoSuchElement(&quot;Empty list&quot;)"/>
+                </then>
+                <else/>
+            </if>
+            <assign variable="data" expression="head.data"/>
+        </body>
+    </function>
+    <function name="getLast" type="T" variable="data" flowlab-class="List" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="data" type="T" array="False" size=""/>
+            <declare name="current" type="Node&lt;T&gt;" array="False" size=""/>
+            <if expression="head = null">
+                <then>
+                    <throw expression="new NoSuchElement(&quot;Empty list&quot;)"/>
+                </then>
+                <else/>
+            </if>
+            <assign variable="current" expression="head"/>
+            <while expression="current.next != null">
+                <assign variable="current" expression="current.next"/>
+            </while>
+            <assign variable="data" expression="current.data"/>
+        </body>
+    </function>
+    <function name="get" type="T" variable="data" flowlab-class="List" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="position" type="Integer" array="False"/>
+        </parameters>
+        <body>
+            <declare name="data" type="T" array="False" size=""/>
+            <declare name="current" type="Node&lt;T&gt;" array="False" size=""/>
+            <declare name="i" type="Integer" array="False" size=""/>
+            <if expression="position &lt; 0">
+                <then>
+                    <throw expression="new IndexOutOfRange(&quot;Negative position&quot;)"/>
+                </then>
+                <else/>
+            </if>
+            <assign variable="current" expression="head"/>
+            <assign variable="i" expression="0"/>
+            <while expression="current != null and i &lt; position">
+                <assign variable="current" expression="current.next"/>
+                <assign variable="i" expression="i + 1"/>
+            </while>
+            <if expression="current = null">
+                <then>
+                    <throw expression="new IndexOutOfRange(&quot;Position past the end of the list&quot;)"/>
+                </then>
+                <else/>
+            </if>
+            <assign variable="data" expression="current.data"/>
+        </body>
+    </function>
+    <function name="size" type="Integer" variable="count" flowlab-class="List" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="count" type="Integer" array="False" size=""/>
+            <declare name="current" type="Node&lt;T&gt;" array="False" size=""/>
+            <assign variable="count" expression="0"/>
+            <assign variable="current" expression="head"/>
+            <while expression="current != null">
+                <assign variable="count" expression="count + 1"/>
+                <assign variable="current" expression="current.next"/>
+            </while>
         </body>
     </function>
     <function name="contains" type="Boolean" variable="found" flowlab-class="List" flowlab-visibility="public" flowlab-static="False">
         <parameters>
-            <parameter name="v" type="Integer" array="False"/>
+            <parameter name="data" type="T" array="False"/>
         </parameters>
         <body>
             <declare name="found" type="Boolean" array="False" size=""/>
-            <declare name="n" type="Node" array="False" size=""/>
+            <declare name="current" type="Node&lt;T&gt;" array="False" size=""/>
             <assign variable="found" expression="false"/>
-            <assign variable="n" expression="head"/>
-            <while expression="n != null and not found">
-                <if expression="n.value = v">
+            <assign variable="current" expression="head"/>
+            <while expression="current != null and not found">
+                <if expression="current.data = data">
                     <then>
                         <assign variable="found" expression="true"/>
                     </then>
-                    <else/>
+                    <else>
+                        <assign variable="current" expression="current.next"/>
+                    </else>
                 </if>
-                <assign variable="n" expression="n.next"/>
             </while>
         </body>
     </function>
-    <function name="print" type="None" variable="" flowlab-class="List" flowlab-visibility="public" flowlab-static="False">
+    <function name="indexOf" type="Integer" variable="index" flowlab-class="List" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="data" type="T" array="False"/>
+        </parameters>
+        <body>
+            <declare name="index" type="Integer" array="False" size=""/>
+            <declare name="found" type="Boolean" array="False" size=""/>
+            <declare name="current" type="Node&lt;T&gt;" array="False" size=""/>
+            <assign variable="current" expression="head"/>
+            <assign variable="index" expression="0"/>
+            <assign variable="found" expression="false"/>
+            <while expression="current != null and not found">
+                <if expression="current.data = data">
+                    <then>
+                        <assign variable="found" expression="true"/>
+                    </then>
+                    <else>
+                        <assign variable="current" expression="current.next"/>
+                        <assign variable="index" expression="index + 1"/>
+                    </else>
+                </if>
+            </while>
+            <if expression="not found">
+                <then>
+                    <assign variable="index" expression="-1"/>
+                </then>
+                <else/>
+            </if>
+        </body>
+    </function>
+    <function name="remove" type="Boolean" variable="removed" flowlab-class="List" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="data" type="T" array="False"/>
+        </parameters>
+        <body>
+            <declare name="removed" type="Boolean" array="False" size=""/>
+            <declare name="previous" type="Node&lt;T&gt;" array="False" size=""/>
+            <declare name="current" type="Node&lt;T&gt;" array="False" size=""/>
+            <assign variable="removed" expression="false"/>
+            <if expression="head != null">
+                <then>
+                    <if expression="head.data = data">
+                        <then>
+                            <assign variable="head" expression="head.next"/>
+                            <assign variable="removed" expression="true"/>
+                        </then>
+                        <else>
+                            <assign variable="previous" expression="head"/>
+                            <assign variable="current" expression="head.next"/>
+                            <while expression="current != null and not removed">
+                                <if expression="current.data = data">
+                                    <then>
+                                        <assign variable="previous.next" expression="current.next"/>
+                                        <assign variable="removed" expression="true"/>
+                                    </then>
+                                    <else>
+                                        <assign variable="previous" expression="current"/>
+                                        <assign variable="current" expression="current.next"/>
+                                    </else>
+                                </if>
+                            </while>
+                        </else>
+                    </if>
+                </then>
+                <else/>
+            </if>
+        </body>
+    </function>
+    <function name="removeAt" type="T" variable="data" flowlab-class="List" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="position" type="Integer" array="False"/>
+        </parameters>
+        <body>
+            <declare name="data" type="T" array="False" size=""/>
+            <declare name="previous" type="Node&lt;T&gt;" array="False" size=""/>
+            <declare name="current" type="Node&lt;T&gt;" array="False" size=""/>
+            <declare name="i" type="Integer" array="False" size=""/>
+            <declare name="found" type="Boolean" array="False" size=""/>
+            <if expression="position &lt; 0 or head = null">
+                <then>
+                    <throw expression="new IndexOutOfRange(&quot;Invalid position&quot;)"/>
+                </then>
+                <else/>
+            </if>
+            <if expression="position = 0">
+                <then>
+                    <assign variable="data" expression="head.data"/>
+                    <assign variable="head" expression="head.next"/>
+                </then>
+                <else>
+                    <assign variable="previous" expression="head"/>
+                    <assign variable="current" expression="head.next"/>
+                    <assign variable="i" expression="1"/>
+                    <assign variable="found" expression="false"/>
+                    <while expression="current != null and not found">
+                        <if expression="i = position">
+                            <then>
+                                <assign variable="data" expression="current.data"/>
+                                <assign variable="previous.next" expression="current.next"/>
+                                <assign variable="found" expression="true"/>
+                            </then>
+                            <else>
+                                <assign variable="previous" expression="current"/>
+                                <assign variable="current" expression="current.next"/>
+                                <assign variable="i" expression="i + 1"/>
+                            </else>
+                        </if>
+                    </while>
+                    <if expression="not found">
+                        <then>
+                            <throw expression="new IndexOutOfRange(&quot;Position past the end of the list&quot;)"/>
+                        </then>
+                        <else/>
+                    </if>
+                </else>
+            </if>
+        </body>
+    </function>
+    <function name="concat" type="None" variable="" flowlab-class="List" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="otherList" type="List&lt;T&gt;" array="False"/>
+        </parameters>
+        <body>
+            <declare name="current" type="Node&lt;T&gt;" array="False" size=""/>
+            <if expression="otherList != null and otherList.head != null">
+                <then>
+                    <if expression="head = null">
+                        <then>
+                            <assign variable="head" expression="otherList.head"/>
+                        </then>
+                        <else>
+                            <assign variable="current" expression="head"/>
+                            <while expression="current.next != null">
+                                <assign variable="current" expression="current.next"/>
+                            </while>
+                            <assign variable="current.next" expression="otherList.head"/>
+                        </else>
+                    </if>
+                </then>
+                <else/>
+            </if>
+        </body>
+    </function>
+    <function name="toString" type="String" variable="s" flowlab-class="List" flowlab-visibility="public" flowlab-static="False">
         <parameters/>
         <body>
-            <declare name="n" type="Node" array="False" size=""/>
-            <assign variable="n" expression="head"/>
-            <output expression="&quot;List (&quot; &amp; length &amp; &quot; elements): &quot;" newline="False"/>
-            <while expression="n != null">
-                <output expression="n.value &amp; &quot; &quot;" newline="False"/>
-                <assign variable="n" expression="n.next"/>
+            <declare name="s" type="String" array="False" size=""/>
+            <declare name="current" type="Node&lt;T&gt;" array="False" size=""/>
+            <assign variable="s" expression="&quot;&quot;"/>
+            <assign variable="current" expression="head"/>
+            <while expression="current != null">
+                <assign variable="s" expression="s &amp; current.data &amp; &quot; -&gt; &quot;"/>
+                <assign variable="current" expression="current.next"/>
             </while>
-            <output expression="&quot;&quot;" newline="True"/>
+            <assign variable="s" expression="s &amp; &quot;NULL&quot;"/>
         </body>
     </function>
 </flowgorithm>

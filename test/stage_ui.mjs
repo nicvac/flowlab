@@ -36,9 +36,14 @@ const fprgStages = () => page.evaluate(() => (FlowLab.serialize().match(/<flowla
 ok('modulo non caricato all\'avvio (programma senza stage)', await page.evaluate(() => typeof window.FlowLabStage === 'undefined' && !FlowLab.stage && !document.querySelector('.stagewin')));
 // the list of the examples: the icon of the stage next to those linked to stages
 await page.click('#exBtn'); await page.waitForTimeout(150);
-const exs = await page.$$eval('#pop .ctxmenu button', (bs) => bs.map((b) => [b.querySelector('.ex-title').textContent.trim(), !!b.querySelector('.ex-stage svg')]));
+// (by theme: each theme opens its submenu)
+const exs = [];
+for (let t = 0; t < await page.locator('#pop .exth').count(); t++) {
+  await page.locator('#pop .exth').nth(t).click(); await page.waitForTimeout(80);
+  exs.push(...await page.$$eval('#pop .exsub button', (bs) => bs.map((b) => [b.querySelector('.ex-title').textContent.trim(), !!b.querySelector('.ex-stage svg')])));
+}
 const withIcon = exs.filter((x) => x[1]).map((x) => x[0]);
-ok('esempi con l\'icona dello stage: ' + withIcon.join(', '), withIcon.length === 4 && exs.length > 10 && withIcon.some((t) => /bolle/i.test(t)) && withIcon.some((t) => /Euclide/i.test(t)));
+ok('esempi con l\'icona dello stage: ' + withIcon.join(', '), withIcon.length === 10 && exs.length > 20 && withIcon.some((t) => /bolle/i.test(t)) && withIcon.some((t) => /Euclide/i.test(t)));
 await page.keyboard.press('Escape'); await page.mouse.click(600, 600); await page.waitForTimeout(100);
 // an example with its stages: the window is there, collapsed: nothing loaded, the program runs as without stages
 await page.evaluate(() => (FlowLab.loadExample('bubble_sort'), FlowLab.instant())); await wait(300);

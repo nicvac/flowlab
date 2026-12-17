@@ -1,0 +1,419 @@
+<?xml version="1.0"?>
+<flowgorithm fileversion="4.2">
+    <attributes>
+        <attribute name="name" value="Rubrica"/>
+        <attribute name="authors" value="FlowLab"/>
+        <attribute name="about" value="Esercizio finale della lezione sulla lista concatenata: una rubrica di contatti in una Lista&lt;String&gt;, importata come modulo dall'esempio della lista. Inserimenti, ricerche, cancellazioni e concatenazione; lo stage mostra la lista."/>
+        <attribute name="saved" value="2026-12-17 08:00:00 AM"/>
+        <attribute name="created" value="Zmxvd2xhYjtsZXNzb25zOzIwMjYtMTItMTcgMDg6MDA6MDAgQU07MQ=="/>
+        <attribute name="edited" value="Zmxvd2xhYjticm93c2VyOzIwMjYtMTItMTcgMTE6NTA6NDAgQU07MQ=="/>
+    </attributes>
+    <flowlab-classes>
+        <class name="Rubrica" parent="" x="600" y="40"/>
+        <class name="Nodo" parent="" tparams="T" module="Lista" module-src="url:https://raw.githubusercontent.com/nicvac/flowlab/main/examples/it/linked_list.fprg" x="40" y="40">
+            <attribute name="dato" type="T" array="False" size="" visibility="public" static="False" init=""/>
+            <attribute name="next" type="Nodo&lt;T&gt;" array="False" size="" visibility="public" static="False" init=""/>
+        </class>
+        <class name="Lista" parent="" tparams="T" module="Lista" module-src="url:https://raw.githubusercontent.com/nicvac/flowlab/main/examples/it/linked_list.fprg" x="40" y="250">
+            <attribute name="head" type="Nodo&lt;T&gt;" array="False" size="" visibility="private" static="False" init=""/>
+        </class>
+    </flowlab-classes>
+    <flowlab-options speed="instant" stage-speed="1" hidden="Nodo;Lista"/>
+    <flowlab-stages active="0" collapsed="False">
+        <stage file="nodes.flstage">
+            <bind slot="struttura" variable="Rubrica.Main.rubrica"/>
+            <bind slot="metodi" variable="Lista.*"/>
+            <bind slot="altra" variable="Rubrica.Main.altriContatti"/>
+        </stage>
+    </flowlab-stages>
+    <function name="Main" type="None" variable="" flowlab-class="Rubrica" flowlab-visibility="public" flowlab-static="True">
+        <parameters/>
+        <body>
+            <declare name="rubrica" type="Lista&lt;String&gt;" array="False" size=""/>
+            <declare name="altriContatti" type="Lista&lt;String&gt;" array="False" size=""/>
+            <declare name="cercato" type="String" array="False" size=""/>
+            <declare name="posizione" type="Integer" array="False" size=""/>
+            <declare name="rimosso" type="String" array="False" size=""/>
+            <assign variable="rubrica" expression="new Lista&lt;String&gt;()"/>
+            <output expression="&quot;=== RUBRICA CONTATTI ===&quot;" newline="True"/>
+            <comment text="Aggiungo contatti con vari metodi"/>
+            <call expression="rubrica.aggiungiInTesta(&quot;Alice&quot;)"/>
+            <call expression="rubrica.aggiungiInCoda(&quot;Bob&quot;)"/>
+            <call expression="rubrica.aggiungiInCoda(&quot;Charlie&quot;)"/>
+            <call expression="rubrica.aggiungiInTesta(&quot;Zoe&quot;)"/>
+            <call expression="rubrica.aggiungiInPosizione(&quot;Marco&quot;, 2)"/>
+            <output expression="&quot;Lista iniziale:&quot;" newline="True"/>
+            <output expression="rubrica" newline="True"/>
+            <output expression="&quot;Dimensione: &quot; &amp; rubrica.size()" newline="True"/>
+            <assign variable="cercato" expression="&quot;Marco&quot;"/>
+            <assign variable="posizione" expression="rubrica.indiceDi(cercato)"/>
+            <output expression="&quot;Posizione di &quot; &amp; cercato &amp; &quot;: &quot; &amp; posizione" newline="True"/>
+            <output expression="&quot;Primo contatto: &quot; &amp; rubrica.leggiTesta()" newline="True"/>
+            <output expression="&quot;Ultimo contatto: &quot; &amp; rubrica.leggiCoda()" newline="True"/>
+            <output expression="&quot;Contatto in posizione 2: &quot; &amp; rubrica.leggiInPosizione(2)" newline="True"/>
+            <output expression="&quot;Rimuovo 'Bob'...&quot;" newline="True"/>
+            <call expression="rubrica.cancella(&quot;Bob&quot;)"/>
+            <output expression="rubrica" newline="True"/>
+            <output expression="&quot;Rimuovo posizione 1...&quot;" newline="True"/>
+            <assign variable="rimosso" expression="rubrica.cancellaInPosizione(1)"/>
+            <output expression="&quot;Rimosso: &quot; &amp; rimosso" newline="True"/>
+            <output expression="rubrica" newline="True"/>
+            <output expression="&quot;Contiene 'Alice'? &quot; &amp; rubrica.contiene(&quot;Alice&quot;)" newline="True"/>
+            <output expression="&quot;Contiene 'Bob'? &quot; &amp; rubrica.contiene(&quot;Bob&quot;)" newline="True"/>
+            <output expression="&quot;Dimensione finale: &quot; &amp; rubrica.size()" newline="True"/>
+            <output expression="&quot;Lista vuota? &quot; &amp; rubrica.isEmpty()" newline="True"/>
+            <assign variable="altriContatti" expression="new Lista&lt;String&gt;()"/>
+            <call expression="altriContatti.aggiungiInCoda(&quot;Diana&quot;)"/>
+            <call expression="altriContatti.aggiungiInCoda(&quot;Eva&quot;)"/>
+            <output expression="&quot;Concateno altri contatti...&quot;" newline="True"/>
+            <call expression="rubrica.concatena(altriContatti)"/>
+            <output expression="rubrica" newline="True"/>
+            <output expression="&quot;Dimensione finale: &quot; &amp; rubrica.size()" newline="True"/>
+        </body>
+    </function>
+    <function name="Nodo" type="None" variable="" flowlab-class="Nodo" flowlab-visibility="public" flowlab-static="False" flowlab-ctor="True">
+        <parameters>
+            <parameter name="d" type="T" array="False"/>
+        </parameters>
+        <body>
+            <assign variable="dato" expression="d"/>
+            <assign variable="next" expression="null"/>
+        </body>
+    </function>
+    <function name="Lista" type="None" variable="" flowlab-class="Lista" flowlab-visibility="public" flowlab-static="False" flowlab-ctor="True">
+        <parameters/>
+        <body>
+            <assign variable="head" expression="null"/>
+        </body>
+    </function>
+    <function name="isEmpty" type="Boolean" variable="vuota" flowlab-class="Lista" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="vuota" type="Boolean" array="False" size=""/>
+            <assign variable="vuota" expression="head = null"/>
+        </body>
+    </function>
+    <function name="aggiungiInTesta" type="None" variable="" flowlab-class="Lista" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="dato" type="T" array="False"/>
+        </parameters>
+        <body>
+            <declare name="nuovoNodo" type="Nodo&lt;T&gt;" array="False" size=""/>
+            <assign variable="nuovoNodo" expression="new Nodo&lt;T&gt;(dato)"/>
+            <assign variable="nuovoNodo.next" expression="head"/>
+            <assign variable="head" expression="nuovoNodo"/>
+        </body>
+    </function>
+    <function name="aggiungiInCoda" type="None" variable="" flowlab-class="Lista" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="dato" type="T" array="False"/>
+        </parameters>
+        <body>
+            <declare name="nuovoNodo" type="Nodo&lt;T&gt;" array="False" size=""/>
+            <declare name="corrente" type="Nodo&lt;T&gt;" array="False" size=""/>
+            <assign variable="nuovoNodo" expression="new Nodo&lt;T&gt;(dato)"/>
+            <if expression="head = null">
+                <then>
+                    <assign variable="head" expression="nuovoNodo"/>
+                </then>
+                <else>
+                    <assign variable="corrente" expression="head"/>
+                    <while expression="corrente.next != null">
+                        <assign variable="corrente" expression="corrente.next"/>
+                    </while>
+                    <assign variable="corrente.next" expression="nuovoNodo"/>
+                </else>
+            </if>
+        </body>
+    </function>
+    <function name="aggiungiInPosizione" type="None" variable="" flowlab-class="Lista" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="dato" type="T" array="False"/>
+            <parameter name="posizione" type="Integer" array="False"/>
+        </parameters>
+        <body>
+            <declare name="nuovoNodo" type="Nodo&lt;T&gt;" array="False" size=""/>
+            <declare name="corrente" type="Nodo&lt;T&gt;" array="False" size=""/>
+            <declare name="i" type="Integer" array="False" size=""/>
+            <if expression="posizione &lt; 0">
+                <then>
+                    <throw expression="new IndexOutOfRange(&quot;Posizione negativa&quot;)"/>
+                </then>
+                <else/>
+            </if>
+            <if expression="posizione = 0">
+                <then>
+                    <call expression="aggiungiInTesta(dato)"/>
+                </then>
+                <else>
+                    <assign variable="corrente" expression="head"/>
+                    <assign variable="i" expression="0"/>
+                    <while expression="corrente != null and i &lt; posizione - 1">
+                        <assign variable="corrente" expression="corrente.next"/>
+                        <assign variable="i" expression="i + 1"/>
+                    </while>
+                    <if expression="corrente = null">
+                        <then>
+                            <throw expression="new IndexOutOfRange(&quot;Posizione oltre la fine della lista&quot;)"/>
+                        </then>
+                        <else/>
+                    </if>
+                    <assign variable="nuovoNodo" expression="new Nodo&lt;T&gt;(dato)"/>
+                    <assign variable="nuovoNodo.next" expression="corrente.next"/>
+                    <assign variable="corrente.next" expression="nuovoNodo"/>
+                </else>
+            </if>
+        </body>
+    </function>
+    <function name="leggiTesta" type="T" variable="dato" flowlab-class="Lista" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="dato" type="T" array="False" size=""/>
+            <if expression="head = null">
+                <then>
+                    <throw expression="new NoSuchElement(&quot;Lista vuota&quot;)"/>
+                </then>
+                <else/>
+            </if>
+            <assign variable="dato" expression="head.dato"/>
+        </body>
+    </function>
+    <function name="leggiCoda" type="T" variable="dato" flowlab-class="Lista" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="dato" type="T" array="False" size=""/>
+            <declare name="corrente" type="Nodo&lt;T&gt;" array="False" size=""/>
+            <if expression="head = null">
+                <then>
+                    <throw expression="new NoSuchElement(&quot;Lista vuota&quot;)"/>
+                </then>
+                <else/>
+            </if>
+            <assign variable="corrente" expression="head"/>
+            <while expression="corrente.next != null">
+                <assign variable="corrente" expression="corrente.next"/>
+            </while>
+            <assign variable="dato" expression="corrente.dato"/>
+        </body>
+    </function>
+    <function name="leggiInPosizione" type="T" variable="dato" flowlab-class="Lista" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="posizione" type="Integer" array="False"/>
+        </parameters>
+        <body>
+            <declare name="dato" type="T" array="False" size=""/>
+            <declare name="corrente" type="Nodo&lt;T&gt;" array="False" size=""/>
+            <declare name="i" type="Integer" array="False" size=""/>
+            <if expression="posizione &lt; 0">
+                <then>
+                    <throw expression="new IndexOutOfRange(&quot;Posizione negativa&quot;)"/>
+                </then>
+                <else/>
+            </if>
+            <assign variable="corrente" expression="head"/>
+            <assign variable="i" expression="0"/>
+            <while expression="corrente != null and i &lt; posizione">
+                <assign variable="corrente" expression="corrente.next"/>
+                <assign variable="i" expression="i + 1"/>
+            </while>
+            <if expression="corrente = null">
+                <then>
+                    <throw expression="new IndexOutOfRange(&quot;Posizione oltre la fine della lista&quot;)"/>
+                </then>
+                <else/>
+            </if>
+            <assign variable="dato" expression="corrente.dato"/>
+        </body>
+    </function>
+    <function name="size" type="Integer" variable="count" flowlab-class="Lista" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="count" type="Integer" array="False" size=""/>
+            <declare name="corrente" type="Nodo&lt;T&gt;" array="False" size=""/>
+            <assign variable="count" expression="0"/>
+            <assign variable="corrente" expression="head"/>
+            <while expression="corrente != null">
+                <assign variable="count" expression="count + 1"/>
+                <assign variable="corrente" expression="corrente.next"/>
+            </while>
+        </body>
+    </function>
+    <function name="contiene" type="Boolean" variable="trovato" flowlab-class="Lista" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="dato" type="T" array="False"/>
+        </parameters>
+        <body>
+            <declare name="trovato" type="Boolean" array="False" size=""/>
+            <declare name="corrente" type="Nodo&lt;T&gt;" array="False" size=""/>
+            <assign variable="trovato" expression="false"/>
+            <assign variable="corrente" expression="head"/>
+            <while expression="corrente != null and not trovato">
+                <if expression="corrente.dato = dato">
+                    <then>
+                        <assign variable="trovato" expression="true"/>
+                    </then>
+                    <else>
+                        <assign variable="corrente" expression="corrente.next"/>
+                    </else>
+                </if>
+            </while>
+        </body>
+    </function>
+    <function name="indiceDi" type="Integer" variable="indice" flowlab-class="Lista" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="dato" type="T" array="False"/>
+        </parameters>
+        <body>
+            <declare name="indice" type="Integer" array="False" size=""/>
+            <declare name="trovato" type="Boolean" array="False" size=""/>
+            <declare name="corrente" type="Nodo&lt;T&gt;" array="False" size=""/>
+            <assign variable="corrente" expression="head"/>
+            <assign variable="indice" expression="0"/>
+            <assign variable="trovato" expression="false"/>
+            <while expression="corrente != null and not trovato">
+                <if expression="corrente.dato = dato">
+                    <then>
+                        <assign variable="trovato" expression="true"/>
+                    </then>
+                    <else>
+                        <assign variable="corrente" expression="corrente.next"/>
+                        <assign variable="indice" expression="indice + 1"/>
+                    </else>
+                </if>
+            </while>
+            <if expression="not trovato">
+                <then>
+                    <assign variable="indice" expression="-1"/>
+                </then>
+                <else/>
+            </if>
+        </body>
+    </function>
+    <function name="cancella" type="Boolean" variable="cancellato" flowlab-class="Lista" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="dato" type="T" array="False"/>
+        </parameters>
+        <body>
+            <declare name="cancellato" type="Boolean" array="False" size=""/>
+            <declare name="precedente" type="Nodo&lt;T&gt;" array="False" size=""/>
+            <declare name="corrente" type="Nodo&lt;T&gt;" array="False" size=""/>
+            <assign variable="cancellato" expression="false"/>
+            <if expression="head != null">
+                <then>
+                    <if expression="head.dato = dato">
+                        <then>
+                            <assign variable="head" expression="head.next"/>
+                            <assign variable="cancellato" expression="true"/>
+                        </then>
+                        <else>
+                            <assign variable="precedente" expression="head"/>
+                            <assign variable="corrente" expression="head.next"/>
+                            <while expression="corrente != null and not cancellato">
+                                <if expression="corrente.dato = dato">
+                                    <then>
+                                        <assign variable="precedente.next" expression="corrente.next"/>
+                                        <assign variable="cancellato" expression="true"/>
+                                    </then>
+                                    <else>
+                                        <assign variable="precedente" expression="corrente"/>
+                                        <assign variable="corrente" expression="corrente.next"/>
+                                    </else>
+                                </if>
+                            </while>
+                        </else>
+                    </if>
+                </then>
+                <else/>
+            </if>
+        </body>
+    </function>
+    <function name="cancellaInPosizione" type="T" variable="dato" flowlab-class="Lista" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="posizione" type="Integer" array="False"/>
+        </parameters>
+        <body>
+            <declare name="dato" type="T" array="False" size=""/>
+            <declare name="precedente" type="Nodo&lt;T&gt;" array="False" size=""/>
+            <declare name="corrente" type="Nodo&lt;T&gt;" array="False" size=""/>
+            <declare name="i" type="Integer" array="False" size=""/>
+            <declare name="trovato" type="Boolean" array="False" size=""/>
+            <if expression="posizione &lt; 0 or head = null">
+                <then>
+                    <throw expression="new IndexOutOfRange(&quot;Posizione non valida&quot;)"/>
+                </then>
+                <else/>
+            </if>
+            <if expression="posizione = 0">
+                <then>
+                    <assign variable="dato" expression="head.dato"/>
+                    <assign variable="head" expression="head.next"/>
+                </then>
+                <else>
+                    <assign variable="precedente" expression="head"/>
+                    <assign variable="corrente" expression="head.next"/>
+                    <assign variable="i" expression="1"/>
+                    <assign variable="trovato" expression="false"/>
+                    <while expression="corrente != null and not trovato">
+                        <if expression="i = posizione">
+                            <then>
+                                <assign variable="dato" expression="corrente.dato"/>
+                                <assign variable="precedente.next" expression="corrente.next"/>
+                                <assign variable="trovato" expression="true"/>
+                            </then>
+                            <else>
+                                <assign variable="precedente" expression="corrente"/>
+                                <assign variable="corrente" expression="corrente.next"/>
+                                <assign variable="i" expression="i + 1"/>
+                            </else>
+                        </if>
+                    </while>
+                    <if expression="not trovato">
+                        <then>
+                            <throw expression="new IndexOutOfRange(&quot;Posizione oltre la fine della lista&quot;)"/>
+                        </then>
+                        <else/>
+                    </if>
+                </else>
+            </if>
+        </body>
+    </function>
+    <function name="concatena" type="None" variable="" flowlab-class="Lista" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="altraLista" type="Lista&lt;T&gt;" array="False"/>
+        </parameters>
+        <body>
+            <declare name="corrente" type="Nodo&lt;T&gt;" array="False" size=""/>
+            <if expression="altraLista != null and altraLista.head != null">
+                <then>
+                    <if expression="head = null">
+                        <then>
+                            <assign variable="head" expression="altraLista.head"/>
+                        </then>
+                        <else>
+                            <assign variable="corrente" expression="head"/>
+                            <while expression="corrente.next != null">
+                                <assign variable="corrente" expression="corrente.next"/>
+                            </while>
+                            <assign variable="corrente.next" expression="altraLista.head"/>
+                        </else>
+                    </if>
+                </then>
+                <else/>
+            </if>
+        </body>
+    </function>
+    <function name="toString" type="String" variable="s" flowlab-class="Lista" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="s" type="String" array="False" size=""/>
+            <declare name="corrente" type="Nodo&lt;T&gt;" array="False" size=""/>
+            <assign variable="s" expression="&quot;&quot;"/>
+            <assign variable="corrente" expression="head"/>
+            <while expression="corrente != null">
+                <assign variable="s" expression="s &amp; corrente.dato &amp; &quot; -&gt; &quot;"/>
+                <assign variable="corrente" expression="corrente.next"/>
+            </while>
+            <assign variable="s" expression="s &amp; &quot;NULL&quot;"/>
+        </body>
+    </function>
+</flowgorithm>

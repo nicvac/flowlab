@@ -2,81 +2,127 @@
  {
   "id": "grade_average",
   "title": "Grade average",
-  "tags": "For · If"
+  "tags": "For · If",
+  "theme": "Basics"
  },
  {
   "id": "even_odd",
   "title": "Even or odd",
-  "tags": "If · mod"
+  "tags": "If · mod",
+  "theme": "Basics"
  },
  {
   "id": "times_table",
   "title": "Times table",
-  "tags": "For"
+  "tags": "For",
+  "theme": "Basics"
  },
  {
   "id": "gcd",
   "title": "Euclid's GCD",
-  "tags": "While"
+  "tags": "While",
+  "theme": "Basics"
  },
  {
   "id": "guess_number",
   "title": "Guess the number",
-  "tags": "Do-while · Random"
+  "tags": "Do-while · Random",
+  "theme": "Basics"
  },
  {
   "id": "factorial",
   "title": "Recursive factorial",
-  "tags": "Function · recursion"
- },
- {
-  "id": "bubble_sort",
-  "title": "Bubble sort",
-  "tags": "Array · procedure"
+  "tags": "Function · recursion",
+  "theme": "Functions"
  },
  {
   "id": "min_max",
   "title": "Minimum and maximum (several return values)",
-  "tags": "Function · several values"
+  "tags": "Function · several values",
+  "theme": "Functions"
+ },
+ {
+  "id": "bubble_sort",
+  "title": "Bubble sort",
+  "tags": "Array · procedure",
+  "theme": "Arrays"
  },
  {
   "id": "matrices",
   "title": "Matrices and cubes (multi-dimensional arrays)",
-  "tags": "Array 2D · 3D · 4D"
+  "tags": "Array 2D · 3D · 4D",
+  "theme": "Arrays"
  },
  {
   "id": "bank_account",
   "title": "Bank account (classes and encapsulation)",
-  "tags": "Objects · private · constructors"
+  "tags": "Objects · private · constructors",
+  "theme": "Objects"
  },
  {
   "id": "shapes",
   "title": "Geometric shapes (inheritance and polymorphism)",
-  "tags": "Objects · abstract · super"
+  "tags": "Objects · abstract · super",
+  "theme": "Objects"
  },
  {
   "id": "animals",
   "title": "Animals (abstract classes and methods)",
-  "tags": "Objects · abstract · override"
+  "tags": "Objects · abstract · override",
+  "theme": "Objects"
  },
  {
   "id": "linked_list",
-  "title": "Linked list (objects pointing to other objects)",
-  "tags": "Objects · null · association"
+  "title": "Linked list (nodes and pointers)",
+  "tags": "Objects · generics · list",
+  "theme": "Data structures"
+ },
+ {
+  "id": "queue",
+  "title": "Queue (FIFO)",
+  "tags": "Objects · generics · queue",
+  "theme": "Data structures"
+ },
+ {
+  "id": "stack",
+  "title": "Stack (LIFO)",
+  "tags": "Objects · generics · stack",
+  "theme": "Data structures"
+ },
+ {
+  "id": "address_book",
+  "title": "Address book (exercise on the list)",
+  "tags": "List module · exercise",
+  "theme": "Data structures"
+ },
+ {
+  "id": "hot_potato",
+  "title": "Hot potato (exercise on the queue)",
+  "tags": "Queue module · exercise",
+  "theme": "Data structures"
+ },
+ {
+  "id": "brackets",
+  "title": "Balanced brackets (exercise on the stack)",
+  "tags": "Stack module · exercise",
+  "theme": "Data structures"
  },
  {
   "id": "files",
   "title": "Writing and reading a file",
-  "tags": "File"
+  "tags": "File",
+  "theme": "Files and exceptions"
  },
  {
   "id": "exceptions",
   "title": "Exceptions (Try, Catch, Finally, Throw)",
-  "tags": "Exceptions · functions"
+  "tags": "Exceptions · functions",
+  "theme": "Files and exceptions"
  },
  {
   "id": "withdrawals",
   "title": "Account withdrawals (user exceptions)",
-  "tags": "Objects · exceptions · inheritance"
+  "tags": "Objects · exceptions · inheritance",
+  "theme": "Files and exceptions"
  }
 ]

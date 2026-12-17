@@ -1,0 +1,149 @@
+<?xml version="1.0"?>
+<flowgorithm fileversion="4.2">
+    <attributes>
+        <attribute name="name" value="Stack"/>
+        <attribute name="authors" value="FlowLab"/>
+        <attribute name="about" value="The stack (LIFO) of the lesson «Let's build a stack» (github.com/nicvac-teach/Lezione_Pila01_java, in Italian): a linked list with top, where the items enter and leave. The Main tries all the methods; the stage shows nodes and pointers and explains the method running."/>
+        <attribute name="saved" value="2026-12-17 08:00:00 AM"/>
+        <attribute name="created" value="Zmxvd2xhYjtsZXNzb25zOzIwMjYtMTItMTcgMDg6MDA6MDAgQU07MQ=="/>
+        <attribute name="edited" value="Zmxvd2xhYjticm93c2VyOzIwMjYtMTItMTcgMTE6NTA6NDAgQU07MQ=="/>
+    </attributes>
+    <flowlab-classes>
+        <class name="StackLesson" parent="" x="600" y="40"/>
+        <class name="Node" parent="" tparams="T" x="40" y="40">
+            <attribute name="data" type="T" array="False" size="" visibility="public" static="False" init=""/>
+            <attribute name="next" type="Node&lt;T&gt;" array="False" size="" visibility="public" static="False" init=""/>
+        </class>
+        <class name="Stack" parent="" tparams="T" x="40" y="250">
+            <attribute name="top" type="Node&lt;T&gt;" array="False" size="" visibility="private" static="False" init=""/>
+        </class>
+    </flowlab-classes>
+    <flowlab-options speed="instant" stage-speed="1" hidden="Node.Node;Stack.toString"/>
+    <flowlab-stages active="0" collapsed="False">
+        <stage file="nodes.flstage">
+            <bind slot="struttura" variable="StackLesson.Main.stack"/>
+            <bind slot="nuovo" variable="Stack.*.newNode"/>
+            <bind slot="corrente" variable="Stack.*.current"/>
+            <bind slot="metodi" variable="Stack.*"/>
+        </stage>
+    </flowlab-stages>
+    <function name="Main" type="None" variable="" flowlab-class="StackLesson" flowlab-visibility="public" flowlab-static="True">
+        <parameters/>
+        <body>
+            <comment text="Test of the methods of the stack (look at the stage)"/>
+            <declare name="stack" type="Stack&lt;Integer&gt;" array="False" size=""/>
+            <assign variable="stack" expression="new Stack&lt;Integer&gt;()"/>
+            <output expression="&quot;isEmpty(): &quot; &amp; stack.isEmpty()" newline="True"/>
+            <call expression="stack.push(10)"/>
+            <call expression="stack.push(20)"/>
+            <call expression="stack.push(30)"/>
+            <output expression="stack" newline="True"/>
+            <output expression="&quot;peek(): &quot; &amp; stack.peek()" newline="True"/>
+            <output expression="&quot;size(): &quot; &amp; stack.size()" newline="True"/>
+            <output expression="&quot;pop(): &quot; &amp; stack.pop()" newline="True"/>
+            <output expression="stack" newline="True"/>
+            <call expression="stack.push(40)"/>
+            <output expression="stack" newline="True"/>
+            <while expression="not stack.isEmpty()">
+                <output expression="&quot;pop(): &quot; &amp; stack.pop()" newline="True"/>
+            </while>
+            <output expression="stack" newline="True"/>
+            <comment text="pop on the empty stack: the exception of the lesson"/>
+            <try>
+                <body>
+                    <call expression="stack.pop()"/>
+                </body>
+                <catch type="Exception" variable="e">
+                    <output expression="e.message" newline="True"/>
+                </catch>
+            </try>
+        </body>
+    </function>
+    <function name="Node" type="None" variable="" flowlab-class="Node" flowlab-visibility="public" flowlab-static="False" flowlab-ctor="True">
+        <parameters>
+            <parameter name="d" type="T" array="False"/>
+        </parameters>
+        <body>
+            <assign variable="data" expression="d"/>
+            <assign variable="next" expression="null"/>
+        </body>
+    </function>
+    <function name="Stack" type="None" variable="" flowlab-class="Stack" flowlab-visibility="public" flowlab-static="False" flowlab-ctor="True">
+        <parameters/>
+        <body>
+            <assign variable="top" expression="null"/>
+        </body>
+    </function>
+    <function name="isEmpty" type="Boolean" variable="empty" flowlab-class="Stack" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="empty" type="Boolean" array="False" size=""/>
+            <assign variable="empty" expression="top = null"/>
+        </body>
+    </function>
+    <function name="push" type="None" variable="" flowlab-class="Stack" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="data" type="T" array="False"/>
+        </parameters>
+        <body>
+            <declare name="newNode" type="Node&lt;T&gt;" array="False" size=""/>
+            <assign variable="newNode" expression="new Node&lt;T&gt;(data)"/>
+            <assign variable="newNode.next" expression="top"/>
+            <assign variable="top" expression="newNode"/>
+        </body>
+    </function>
+    <function name="pop" type="T" variable="data" flowlab-class="Stack" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="data" type="T" array="False" size=""/>
+            <if expression="isEmpty()">
+                <then>
+                    <throw expression="new Exception(&quot;Empty stack&quot;)"/>
+                </then>
+                <else/>
+            </if>
+            <assign variable="data" expression="top.data"/>
+            <assign variable="top" expression="top.next"/>
+        </body>
+    </function>
+    <function name="peek" type="T" variable="data" flowlab-class="Stack" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="data" type="T" array="False" size=""/>
+            <if expression="isEmpty()">
+                <then>
+                    <throw expression="new Exception(&quot;Empty stack&quot;)"/>
+                </then>
+                <else/>
+            </if>
+            <assign variable="data" expression="top.data"/>
+        </body>
+    </function>
+    <function name="size" type="Integer" variable="counter" flowlab-class="Stack" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="counter" type="Integer" array="False" size=""/>
+            <declare name="current" type="Node&lt;T&gt;" array="False" size=""/>
+            <assign variable="counter" expression="0"/>
+            <assign variable="current" expression="top"/>
+            <while expression="current != null">
+                <assign variable="counter" expression="counter + 1"/>
+                <assign variable="current" expression="current.next"/>
+            </while>
+        </body>
+    </function>
+    <function name="toString" type="String" variable="s" flowlab-class="Stack" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="s" type="String" array="False" size=""/>
+            <declare name="current" type="Node&lt;T&gt;" array="False" size=""/>
+            <assign variable="s" expression="&quot;[TOP] &quot;"/>
+            <assign variable="current" expression="top"/>
+            <while expression="current != null">
+                <assign variable="s" expression="s &amp; current.data &amp; &quot; → &quot;"/>
+                <assign variable="current" expression="current.next"/>
+            </while>
+            <assign variable="s" expression="s &amp; &quot;[BOTTOM]&quot;"/>
+        </body>
+    </function>
+</flowgorithm>

@@ -58,12 +58,14 @@ ok('"Not set": no element in the file', !/flowlab-options/.test(x2));
 // an example of the app with a stage: Instant
 await page.evaluate(() => { const sp = document.querySelector('#speed'); sp.value = 0; sp.dispatchEvent(new Event('input')); });
 await page.click('#exBtn'); await page.waitForTimeout(300);
-await page.locator('.ctxmenu.examples button', { hasText: 'Ordinamento a bolle' }).first().click(); await page.waitForTimeout(500);
+await page.locator('.ctxmenu.examples .exth', { hasText: 'Array' }).click(); await page.waitForTimeout(200);
+await page.locator('.ctxmenu.exsub button', { hasText: 'Ordinamento a bolle' }).first().click(); await page.waitForTimeout(500);
 await page.locator('.modal footer button').last().click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(400);
 r = await sliders();
 ok('example with a stage: Instant, stage 1×', r.algo === 'Istantanea' && String(r.stage).replace(/"/g, '') === '3');
 await page.click('#exBtn'); await page.waitForTimeout(200);
-await page.locator('.ctxmenu.examples button', { hasText: 'Tabellina' }).first().click(); await page.waitForTimeout(500);
+await page.locator('.ctxmenu.examples .exth', { hasText: 'Basi' }).click(); await page.waitForTimeout(200);
+await page.locator('.ctxmenu.exsub button', { hasText: 'Tabellina' }).first().click(); await page.waitForTimeout(500);
 await page.locator('.modal footer button').last().click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(400);
 ok('example without a stage: Medium', (await sliders()).algo === 'Media');
 console.log('ERR', errs);

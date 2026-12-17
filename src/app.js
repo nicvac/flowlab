@@ -4795,13 +4795,53 @@
     }
     openPop(r.left, r.bottom + 4, box);
   }
+  /* the examples by theme: a theme opens its submenu beside it (hover, click, or → from the keyboard; ← goes back) */
   function examplesMenu(btn) {
     const r = btn.getBoundingClientRect();
-    const box = h('div', { class: 'ctxmenu examples' }, h('div', { class: 'pophead' }, L('ui.examplePrograms')));
-    for (const ex of Examples.list) {
-      // the examples linked to stages have the icon of the stage next to the title
-      const ico = ex.stages ? h('span', { class: 'ex-stage', title: L('stage.exampleWithStage'), 'aria-label': L('stage.exampleWithStage'), role: 'img', html: STAGE_ICON }) : null;
-      box.append(h('button', { type: 'button', onclick: () => { closePop(); loadExample(ex.id); } }, h('span', { class: 'ex-title' }, ex.title, ico), h('span', { class: 'tag' }, ex.tags)));
+    const box = h('div', { class: 'ctxmenu examples', role: 'menu' }, h('div', { class: 'pophead' }, L('ui.examplePrograms')));
+    const themes = new Map();
+    for (const ex of Examples.list) { const t = ex.theme || L('ui.otherExamples'); if (!themes.has(t)) themes.set(t, []); themes.get(t).push(ex); }
+    let sub = null, subOf = null, hoverT = 0;
+    const closeSub = () => { if (sub) sub.remove(); sub = null; if (subOf) subOf.setAttribute('aria-expanded', 'false'); subOf = null; };
+    const openSub = (head, list, focus) => {
+      if (subOf === head) { if (focus) sub.querySelector('button').focus(); return; }
+      closeSub();
+      sub = h('div', { class: 'ctxmenu examples exsub', role: 'menu' });
+      for (const ex of list) {
+        // the examples linked to stages have the icon of the stage next to the title
+        const ico = ex.stages ? h('span', { class: 'ex-stage', title: L('stage.exampleWithStage'), 'aria-label': L('stage.exampleWithStage'), role: 'img', html: STAGE_ICON }) : null;
+        sub.append(h('button', { type: 'button', role: 'menuitem', onclick: () => { closePop(); loadExample(ex.id); } }, h('span', { class: 'ex-title' }, ex.title, ico), h('span', { class: 'tag' }, ex.tags)));
+      }
+      sub.addEventListener('keydown', (e) => {
+        const bs = [...sub.querySelectorAll('button')], i = bs.indexOf(document.activeElement);
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); bs[(i + (e.key === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].focus(); }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); const hd = subOf; closeSub(); hd.focus(); }
+      });
+      box.append(sub);
+      subOf = head; head.setAttribute('aria-expanded', 'true');
+      // beside the theme, on the right (on the left if there is no room); inside the window
+      sub.style.left = '0px'; sub.style.top = '0px';
+      const hr = head.getBoundingClientRect(), br = box.getBoundingClientRect(), sr = sub.getBoundingClientRect();
+      const right = br.right + 4 + sr.width <= window.innerWidth - 8;
+      sub.style.left = (right ? br.right + 4 : Math.max(8, br.left - 4 - sr.width)) + 'px';
+      sub.style.top = Math.max(8, Math.min(hr.top - 6, window.innerHeight - sr.height - 8)) + 'px';
+      if (focus) sub.querySelector('button').focus();
+    };
+    for (const [t, list] of themes) {
+      const head = h('button', { type: 'button', class: 'exth', role: 'menuitem', 'aria-haspopup': 'menu', 'aria-expanded': 'false',
+        onclick: () => openSub(head, list, true) },
+      h('span', { class: 'ex-title' }, t), h('span', { class: 'exth-r' }, h('span', { class: 'tag' }, String(list.length)), h('span', { class: 'exth-chev', 'aria-hidden': 'true' }, '›')));
+      head.addEventListener('mouseenter', () => { clearTimeout(hoverT); hoverT = setTimeout(() => openSub(head, list, false), 120); });
+      head.addEventListener('mouseleave', () => clearTimeout(hoverT));
+      head.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openSub(head, list, true); return; }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault(); e.stopPropagation();
+          const hs = [...box.querySelectorAll(':scope > .exth')], i = hs.indexOf(head);
+          hs[(i + (e.key === 'ArrowDown' ? 1 : hs.length - 1)) % hs.length].focus();
+        }
+      });
+      box.append(head);
     }
     openPop(r.left, r.bottom + 4, box);
   }

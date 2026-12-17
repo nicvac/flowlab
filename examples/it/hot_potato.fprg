@@ -1,0 +1,184 @@
+<?xml version="1.0"?>
+<flowgorithm fileversion="4.2">
+    <attributes>
+        <attribute name="name" value="Patata bollente"/>
+        <attribute name="authors" value="FlowLab"/>
+        <attribute name="about" value="Esercizio finale della lezione sulla coda: il gioco della patata bollente. I giocatori sono in una Coda&lt;String&gt;, importata come modulo dall'esempio della coda: passare la patata è dequeue + enqueue, al k-esimo passaggio chi ha la patata esce (solo dequeue). Lo stage mostra il cerchio dei giocatori."/>
+        <attribute name="saved" value="2026-12-17 08:00:00 AM"/>
+        <attribute name="created" value="Zmxvd2xhYjtsZXNzb25zOzIwMjYtMTItMTcgMDg6MDA6MDAgQU07MQ=="/>
+        <attribute name="edited" value="Zmxvd2xhYjticm93c2VyOzIwMjYtMTItMTcgMTE6NTA6NDAgQU07MQ=="/>
+    </attributes>
+    <flowlab-classes>
+        <class name="TestCoda" parent="" x="600" y="40"/>
+        <class name="Nodo" parent="" tparams="T" module="Coda" module-src="url:https://raw.githubusercontent.com/nicvac/flowlab/main/examples/it/queue.fprg" x="40" y="40">
+            <attribute name="dato" type="T" array="False" size="" visibility="public" static="False" init=""/>
+            <attribute name="next" type="Nodo&lt;T&gt;" array="False" size="" visibility="public" static="False" init=""/>
+        </class>
+        <class name="Coda" parent="" tparams="T" module="Coda" module-src="url:https://raw.githubusercontent.com/nicvac/flowlab/main/examples/it/queue.fprg" x="40" y="250">
+            <attribute name="head" type="Nodo&lt;T&gt;" array="False" size="" visibility="private" static="False" init=""/>
+            <attribute name="tail" type="Nodo&lt;T&gt;" array="False" size="" visibility="private" static="False" init=""/>
+        </class>
+    </flowlab-classes>
+    <flowlab-options speed="instant" stage-speed="1" hidden="Nodo;Coda"/>
+    <flowlab-stages active="0" collapsed="False">
+        <stage file="hot_potato.flstage">
+            <bind slot="coda" variable="TestCoda.patataBollente.coda"/>
+            <bind slot="eliminato" variable="TestCoda.patataBollente.eliminato"/>
+            <bind slot="k" variable="TestCoda.patataBollente.k"/>
+            <bind slot="partita" variable="TestCoda.patataBollente"/>
+        </stage>
+    </flowlab-stages>
+    <function name="Main" type="None" variable="" flowlab-class="TestCoda" flowlab-visibility="public" flowlab-static="True">
+        <parameters/>
+        <body>
+            <declare name="gruppo1" type="String" array="True" size="5"/>
+            <assign variable="gruppo1[0]" expression="&quot;Anna&quot;"/>
+            <assign variable="gruppo1[1]" expression="&quot;Bea&quot;"/>
+            <assign variable="gruppo1[2]" expression="&quot;Carlo&quot;"/>
+            <assign variable="gruppo1[3]" expression="&quot;Dario&quot;"/>
+            <assign variable="gruppo1[4]" expression="&quot;Elena&quot;"/>
+            <output expression="&quot;Vincitore: &quot; &amp; patataBollente(gruppo1, 3)" newline="True"/>
+            <output expression="&quot;&quot;" newline="True"/>
+            <declare name="gruppo2" type="String" array="True" size="4"/>
+            <assign variable="gruppo2[0]" expression="&quot;Marco&quot;"/>
+            <assign variable="gruppo2[1]" expression="&quot;Luigi&quot;"/>
+            <assign variable="gruppo2[2]" expression="&quot;Sofia&quot;"/>
+            <assign variable="gruppo2[3]" expression="&quot;Giulia&quot;"/>
+            <output expression="&quot;Vincitore: &quot; &amp; patataBollente(gruppo2, 2)" newline="True"/>
+            <output expression="&quot;&quot;" newline="True"/>
+            <declare name="gruppo3" type="String" array="True" size="1"/>
+            <assign variable="gruppo3[0]" expression="&quot;Solo&quot;"/>
+            <output expression="&quot;Vincitore: &quot; &amp; patataBollente(gruppo3, 5)" newline="True"/>
+            <output expression="&quot;&quot;" newline="True"/>
+        </body>
+    </function>
+    <function name="patataBollente" type="String" variable="vincitore" flowlab-class="TestCoda" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="giocatori" type="String" array="True"/>
+            <parameter name="k" type="Integer" array="False"/>
+        </parameters>
+        <body>
+            <declare name="coda" type="Coda&lt;String&gt;" array="False" size=""/>
+            <declare name="i, j" type="Integer" array="False" size=""/>
+            <declare name="giocatore, eliminato, vincitore" type="String" array="False" size=""/>
+            <assign variable="coda" expression="new Coda&lt;String&gt;()"/>
+            <for variable="i" start="0" end="Size(giocatori) - 1" direction="inc" step="1">
+                <call expression="coda.enqueue(giocatori[i])"/>
+            </for>
+            <output expression="&quot;Inizio gioco: &quot; &amp; coda" newline="True"/>
+            <while expression="coda.size() &gt; 1">
+                <comment text="k - 1 passaggi: chi ha la patata la passa ed esce dalla testa per rientrare in fondo"/>
+                <for variable="j" start="1" end="k - 1" direction="inc" step="1">
+                    <assign variable="giocatore" expression="coda.dequeue()"/>
+                    <call expression="coda.enqueue(giocatore)"/>
+                </for>
+                <comment text="Al k-esimo passaggio chi ha la patata è eliminato: esce e non rientra"/>
+                <assign variable="eliminato" expression="coda.dequeue()"/>
+                <output expression="&quot;Eliminato: &quot; &amp; eliminato &amp; &quot;  →  &quot; &amp; coda" newline="True"/>
+            </while>
+            <assign variable="vincitore" expression="coda.peek()"/>
+        </body>
+    </function>
+    <function name="Nodo" type="None" variable="" flowlab-class="Nodo" flowlab-visibility="public" flowlab-static="False" flowlab-ctor="True">
+        <parameters>
+            <parameter name="d" type="T" array="False"/>
+        </parameters>
+        <body>
+            <assign variable="dato" expression="d"/>
+            <assign variable="next" expression="null"/>
+        </body>
+    </function>
+    <function name="Coda" type="None" variable="" flowlab-class="Coda" flowlab-visibility="public" flowlab-static="False" flowlab-ctor="True">
+        <parameters/>
+        <body>
+            <assign variable="head" expression="null"/>
+            <assign variable="tail" expression="null"/>
+        </body>
+    </function>
+    <function name="isEmpty" type="Boolean" variable="vuota" flowlab-class="Coda" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="vuota" type="Boolean" array="False" size=""/>
+            <assign variable="vuota" expression="head = null"/>
+        </body>
+    </function>
+    <function name="enqueue" type="None" variable="" flowlab-class="Coda" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="dato" type="T" array="False"/>
+        </parameters>
+        <body>
+            <declare name="nuovoNodo" type="Nodo&lt;T&gt;" array="False" size=""/>
+            <assign variable="nuovoNodo" expression="new Nodo&lt;T&gt;(dato)"/>
+            <if expression="isEmpty()">
+                <then>
+                    <assign variable="head" expression="nuovoNodo"/>
+                    <assign variable="tail" expression="nuovoNodo"/>
+                </then>
+                <else>
+                    <assign variable="tail.next" expression="nuovoNodo"/>
+                    <assign variable="tail" expression="nuovoNodo"/>
+                </else>
+            </if>
+        </body>
+    </function>
+    <function name="dequeue" type="T" variable="dato" flowlab-class="Coda" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="dato" type="T" array="False" size=""/>
+            <if expression="isEmpty()">
+                <then>
+                    <throw expression="new Exception(&quot;Coda vuota&quot;)"/>
+                </then>
+                <else/>
+            </if>
+            <assign variable="dato" expression="head.dato"/>
+            <assign variable="head" expression="head.next"/>
+            <if expression="head = null">
+                <then>
+                    <assign variable="tail" expression="null"/>
+                </then>
+                <else/>
+            </if>
+        </body>
+    </function>
+    <function name="peek" type="T" variable="dato" flowlab-class="Coda" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="dato" type="T" array="False" size=""/>
+            <if expression="isEmpty()">
+                <then>
+                    <throw expression="new Exception(&quot;Coda vuota&quot;)"/>
+                </then>
+                <else/>
+            </if>
+            <assign variable="dato" expression="head.dato"/>
+        </body>
+    </function>
+    <function name="size" type="Integer" variable="contatore" flowlab-class="Coda" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="contatore" type="Integer" array="False" size=""/>
+            <declare name="corrente" type="Nodo&lt;T&gt;" array="False" size=""/>
+            <assign variable="contatore" expression="0"/>
+            <assign variable="corrente" expression="head"/>
+            <while expression="corrente != null">
+                <assign variable="contatore" expression="contatore + 1"/>
+                <assign variable="corrente" expression="corrente.next"/>
+            </while>
+        </body>
+    </function>
+    <function name="toString" type="String" variable="s" flowlab-class="Coda" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="s" type="String" array="False" size=""/>
+            <declare name="corrente" type="Nodo&lt;T&gt;" array="False" size=""/>
+            <assign variable="s" expression="&quot;[TESTA] &quot;"/>
+            <assign variable="corrente" expression="head"/>
+            <while expression="corrente != null">
+                <assign variable="s" expression="s &amp; corrente.dato &amp; &quot; → &quot;"/>
+                <assign variable="corrente" expression="corrente.next"/>
+            </while>
+            <assign variable="s" expression="s &amp; &quot;[FINE]&quot;"/>
+        </body>
+    </function>
+</flowgorithm>

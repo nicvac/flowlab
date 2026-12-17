@@ -12,10 +12,12 @@ To add the examples of a language, create the folder \`examples/<code>/\` (the c
 `;
 for (const l of langs) {
   const index = JSON.parse(fs.readFileSync(path.join(root, l, 'index.json'), 'utf8'));
-  md += `\n## ${l}\n\n| Example | Topics | File |\n|---|---|---|\n`;
-  for (const e of index) md += `| [${e.title}](${PAGE}?url=../examples/${l}/${e.id}.fprg) | ${e.tags} | [${e.id}.fprg](${l}/${e.id}.fprg) |\n`;
+  md += `\n## ${l}\n\n| Theme | Example | Topics | File |\n|---|---|---|---|\n`;
+  for (const e of index) md += `| ${e.theme || ''} | [${e.title}](${PAGE}?url=../examples/${l}/${e.id}.fprg) | ${e.tags} | [${e.id}.fprg](${l}/${e.id}.fprg) |\n`;
 }
-md += `\nThe \`classroom\` folder contains exercises used in class (in Italian).
+md += `\nThe examples of the data structures (linked list, queue, stack and their final exercises) are written by \`node tools/lessons.js\`, from the lessons of github.com/nicvac-teach; their stages are \`nodes.flstage\`, \`hot_potato.flstage\` and \`brackets.flstage\`.
+
+The \`classroom\` folder contains exercises used in class (in Italian).
 
 Any \`.fprg\` file published online opens in FlowLab by adding \`?url=\` to the FlowLab address, for example:
 

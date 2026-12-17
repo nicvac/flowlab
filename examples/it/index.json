@@ -2,81 +2,127 @@
  {
   "id": "grade_average",
   "title": "Media dei voti",
-  "tags": "Per · Se"
+  "tags": "Per · Se",
+  "theme": "Basi"
  },
  {
   "id": "even_odd",
   "title": "Pari o dispari",
-  "tags": "Se · mod"
+  "tags": "Se · mod",
+  "theme": "Basi"
  },
  {
   "id": "times_table",
   "title": "Tabellina",
-  "tags": "Per"
+  "tags": "Per",
+  "theme": "Basi"
  },
  {
   "id": "gcd",
   "title": "MCD di Euclide",
-  "tags": "Mentre"
+  "tags": "Mentre",
+  "theme": "Basi"
  },
  {
   "id": "guess_number",
   "title": "Indovina il numero",
-  "tags": "Fai-mentre · Random"
+  "tags": "Fai-mentre · Random",
+  "theme": "Basi"
  },
  {
   "id": "factorial",
   "title": "Fattoriale ricorsivo",
-  "tags": "Funzione · ricorsione"
- },
- {
-  "id": "bubble_sort",
-  "title": "Ordinamento a bolle",
-  "tags": "Array · procedura"
+  "tags": "Funzione · ricorsione",
+  "theme": "Funzioni"
  },
  {
   "id": "min_max",
   "title": "Minimo e massimo (più valori restituiti)",
-  "tags": "Funzione · più valori"
+  "tags": "Funzione · più valori",
+  "theme": "Funzioni"
+ },
+ {
+  "id": "bubble_sort",
+  "title": "Ordinamento a bolle",
+  "tags": "Array · procedura",
+  "theme": "Array"
  },
  {
   "id": "matrices",
   "title": "Matrici e cubi (array a più dimensioni)",
-  "tags": "Array 2D · 3D · 4D"
+  "tags": "Array 2D · 3D · 4D",
+  "theme": "Array"
  },
  {
   "id": "bank_account",
   "title": "Conto in banca (classi e incapsulamento)",
-  "tags": "Oggetti · privato · costruttori"
+  "tags": "Oggetti · privato · costruttori",
+  "theme": "Oggetti"
  },
  {
   "id": "shapes",
   "title": "Forme geometriche (ereditarietà e polimorfismo)",
-  "tags": "Oggetti · astratta · super"
+  "tags": "Oggetti · astratta · super",
+  "theme": "Oggetti"
  },
  {
   "id": "animals",
   "title": "Animali (classi e metodi astratti)",
-  "tags": "Oggetti · astratta · override"
+  "tags": "Oggetti · astratta · override",
+  "theme": "Oggetti"
  },
  {
   "id": "linked_list",
-  "title": "Lista collegata (oggetti che puntano ad altri oggetti)",
-  "tags": "Oggetti · null · associazione"
+  "title": "Lista concatenata (nodi e puntatori)",
+  "tags": "Oggetti · generics · lista",
+  "theme": "Strutture dati"
+ },
+ {
+  "id": "queue",
+  "title": "Coda (FIFO)",
+  "tags": "Oggetti · generics · coda",
+  "theme": "Strutture dati"
+ },
+ {
+  "id": "stack",
+  "title": "Pila (LIFO)",
+  "tags": "Oggetti · generics · pila",
+  "theme": "Strutture dati"
+ },
+ {
+  "id": "address_book",
+  "title": "Rubrica (esercizio sulla lista)",
+  "tags": "Modulo Lista · esercizio",
+  "theme": "Strutture dati"
+ },
+ {
+  "id": "hot_potato",
+  "title": "Patata bollente (esercizio sulla coda)",
+  "tags": "Modulo Coda · esercizio",
+  "theme": "Strutture dati"
+ },
+ {
+  "id": "brackets",
+  "title": "Parentesi bilanciate (esercizio sulla pila)",
+  "tags": "Modulo Pila · esercizio",
+  "theme": "Strutture dati"
  },
  {
   "id": "files",
   "title": "Scrivere e leggere un file",
-  "tags": "File"
+  "tags": "File",
+  "theme": "File ed eccezioni"
  },
  {
   "id": "exceptions",
   "title": "Eccezioni (Try, Catch, Finally, Throw)",
-  "tags": "Eccezioni · funzioni"
+  "tags": "Eccezioni · funzioni",
+  "theme": "File ed eccezioni"
  },
  {
   "id": "withdrawals",
   "title": "Prelievi dal conto (eccezioni dell'utente)",
-  "tags": "Oggetti · eccezioni · ereditarietà"
+  "tags": "Oggetti · eccezioni · ereditarietà",
+  "theme": "File ed eccezioni"
  }
 ]

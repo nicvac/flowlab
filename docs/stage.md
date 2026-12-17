@@ -124,8 +124,9 @@ inherited and the private ones), like an object seen in a debugger:
 ```
 
 `$id` stays the same for the whole life of the object: it tells when two places hold the same object (a list sorted:
-the same records, moved). An attribute that is an object is a record too; an object met again on the way (a cycle) or
-too deep is only `{ $class, $id }`. A list of objects is a list of records: a change of an attribute of the third object
+the same records, moved). An attribute that is an object is a record too, so a chain of nodes (a linked list of the
+program) arrives whole: `{ $class: 'Lista', $id: 1, head: { $class: 'Nodo', $id: 2, dato: 10, next: { … } } }`. An object
+met again on the way (a cycle), deeper than 60 levels, or past the first 400 objects of a value is only `{ $class, $id }`. A list of objects is a list of records: a change of an attribute of the third object
 arrives as a `set` at the position 2. The lists of the modules (`ArrayList`, `Stack`, `Queue`) arrive as lists of their
 items, as before.
 
@@ -180,7 +181,10 @@ slots: {
 ### Bindings
 
 `"Function.variable"` (functions view) — the variable in the most recent call of the function, so with recursion the
-deepest call; `"Class.method.variable"` (objects view); `"Class.attribute"` for a static attribute. While the variable
+deepest call; `"Class.method.variable"` (objects view); `"Class.attribute"` for a static attribute.
+`"Class.*.variable"`: the variable with that name in the method of the class running now, whichever it is (the
+`corrente` of all the methods of a `Lista`); a slot of kind `call` bound to `"Class.*"` follows all the methods of the
+class. While the variable
 does not exist (its function is not running, or the declaration has not been run yet) its value is `null` and the
 events say `vanish`/`appear`. The bindings of a stage just linked come from its `bindings` line, and are only a
 proposal: if they are not in the program, FlowLab asks to choose them (and proposes a variable with the same name, or
@@ -313,3 +317,7 @@ parachute.»* Put the file in the folder of the program and link it with *File �
 program to keep the link.
 
 The stages of the examples are next to them, in [examples/it](../examples/it) and [examples/en](../examples/en).
+`nodes.flstage` («Nodes and pointers») draws any linked list, queue or stack of the program as in the drawings of a lesson,
+and explains the method running with its steps: it is bound to the structure, to `Class.*` and to the variables
+`Class.*.nuovoNodo`, `Class.*.corrente`, `Class.*.precedente`. At each method called by the program it pauses the
+program (`stage.pause()`) to let its steps be read, and its *Continue* button (`stage.run()`) shows the animation.

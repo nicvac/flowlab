@@ -1,0 +1,149 @@
+<?xml version="1.0"?>
+<flowgorithm fileversion="4.2">
+    <attributes>
+        <attribute name="name" value="Pila"/>
+        <attribute name="authors" value="FlowLab"/>
+        <attribute name="about" value="La pila (LIFO) della lezione «Costruiamo una Pila» (github.com/nicvac-teach/Lezione_Pila01_java): una lista concatenata con top, la cima, da dove si entra e si esce. Il Main prova tutti i metodi; lo stage mostra nodi e puntatori e spiega il metodo in corso."/>
+        <attribute name="saved" value="2026-12-17 08:00:00 AM"/>
+        <attribute name="created" value="Zmxvd2xhYjtsZXNzb25zOzIwMjYtMTItMTcgMDg6MDA6MDAgQU07MQ=="/>
+        <attribute name="edited" value="Zmxvd2xhYjticm93c2VyOzIwMjYtMTItMTcgMTE6NTA6NDAgQU07MQ=="/>
+    </attributes>
+    <flowlab-classes>
+        <class name="LezionePila" parent="" x="600" y="40"/>
+        <class name="Nodo" parent="" tparams="T" x="40" y="40">
+            <attribute name="dato" type="T" array="False" size="" visibility="public" static="False" init=""/>
+            <attribute name="next" type="Nodo&lt;T&gt;" array="False" size="" visibility="public" static="False" init=""/>
+        </class>
+        <class name="Pila" parent="" tparams="T" x="40" y="250">
+            <attribute name="top" type="Nodo&lt;T&gt;" array="False" size="" visibility="private" static="False" init=""/>
+        </class>
+    </flowlab-classes>
+    <flowlab-options speed="instant" stage-speed="1" hidden="Nodo.Nodo;Pila.toString"/>
+    <flowlab-stages active="0" collapsed="False">
+        <stage file="nodes.flstage">
+            <bind slot="struttura" variable="LezionePila.Main.pila"/>
+            <bind slot="nuovo" variable="Pila.*.nuovoNodo"/>
+            <bind slot="corrente" variable="Pila.*.corrente"/>
+            <bind slot="metodi" variable="Pila.*"/>
+        </stage>
+    </flowlab-stages>
+    <function name="Main" type="None" variable="" flowlab-class="LezionePila" flowlab-visibility="public" flowlab-static="True">
+        <parameters/>
+        <body>
+            <comment text="Prova dei metodi della pila (guarda lo stage)"/>
+            <declare name="pila" type="Pila&lt;Integer&gt;" array="False" size=""/>
+            <assign variable="pila" expression="new Pila&lt;Integer&gt;()"/>
+            <output expression="&quot;isEmpty(): &quot; &amp; pila.isEmpty()" newline="True"/>
+            <call expression="pila.push(10)"/>
+            <call expression="pila.push(20)"/>
+            <call expression="pila.push(30)"/>
+            <output expression="pila" newline="True"/>
+            <output expression="&quot;peek(): &quot; &amp; pila.peek()" newline="True"/>
+            <output expression="&quot;size(): &quot; &amp; pila.size()" newline="True"/>
+            <output expression="&quot;pop(): &quot; &amp; pila.pop()" newline="True"/>
+            <output expression="pila" newline="True"/>
+            <call expression="pila.push(40)"/>
+            <output expression="pila" newline="True"/>
+            <while expression="not pila.isEmpty()">
+                <output expression="&quot;pop(): &quot; &amp; pila.pop()" newline="True"/>
+            </while>
+            <output expression="pila" newline="True"/>
+            <comment text="pop sulla pila vuota: l'eccezione della lezione"/>
+            <try>
+                <body>
+                    <call expression="pila.pop()"/>
+                </body>
+                <catch type="Exception" variable="e">
+                    <output expression="e.message" newline="True"/>
+                </catch>
+            </try>
+        </body>
+    </function>
+    <function name="Nodo" type="None" variable="" flowlab-class="Nodo" flowlab-visibility="public" flowlab-static="False" flowlab-ctor="True">
+        <parameters>
+            <parameter name="d" type="T" array="False"/>
+        </parameters>
+        <body>
+            <assign variable="dato" expression="d"/>
+            <assign variable="next" expression="null"/>
+        </body>
+    </function>
+    <function name="Pila" type="None" variable="" flowlab-class="Pila" flowlab-visibility="public" flowlab-static="False" flowlab-ctor="True">
+        <parameters/>
+        <body>
+            <assign variable="top" expression="null"/>
+        </body>
+    </function>
+    <function name="isEmpty" type="Boolean" variable="vuota" flowlab-class="Pila" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="vuota" type="Boolean" array="False" size=""/>
+            <assign variable="vuota" expression="top = null"/>
+        </body>
+    </function>
+    <function name="push" type="None" variable="" flowlab-class="Pila" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="dato" type="T" array="False"/>
+        </parameters>
+        <body>
+            <declare name="nuovoNodo" type="Nodo&lt;T&gt;" array="False" size=""/>
+            <assign variable="nuovoNodo" expression="new Nodo&lt;T&gt;(dato)"/>
+            <assign variable="nuovoNodo.next" expression="top"/>
+            <assign variable="top" expression="nuovoNodo"/>
+        </body>
+    </function>
+    <function name="pop" type="T" variable="dato" flowlab-class="Pila" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="dato" type="T" array="False" size=""/>
+            <if expression="isEmpty()">
+                <then>
+                    <throw expression="new Exception(&quot;Pila vuota&quot;)"/>
+                </then>
+                <else/>
+            </if>
+            <assign variable="dato" expression="top.dato"/>
+            <assign variable="top" expression="top.next"/>
+        </body>
+    </function>
+    <function name="peek" type="T" variable="dato" flowlab-class="Pila" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="dato" type="T" array="False" size=""/>
+            <if expression="isEmpty()">
+                <then>
+                    <throw expression="new Exception(&quot;Pila vuota&quot;)"/>
+                </then>
+                <else/>
+            </if>
+            <assign variable="dato" expression="top.dato"/>
+        </body>
+    </function>
+    <function name="size" type="Integer" variable="contatore" flowlab-class="Pila" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="contatore" type="Integer" array="False" size=""/>
+            <declare name="corrente" type="Nodo&lt;T&gt;" array="False" size=""/>
+            <assign variable="contatore" expression="0"/>
+            <assign variable="corrente" expression="top"/>
+            <while expression="corrente != null">
+                <assign variable="contatore" expression="contatore + 1"/>
+                <assign variable="corrente" expression="corrente.next"/>
+            </while>
+        </body>
+    </function>
+    <function name="toString" type="String" variable="s" flowlab-class="Pila" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="s" type="String" array="False" size=""/>
+            <declare name="corrente" type="Nodo&lt;T&gt;" array="False" size=""/>
+            <assign variable="s" expression="&quot;[CIMA] &quot;"/>
+            <assign variable="corrente" expression="top"/>
+            <while expression="corrente != null">
+                <assign variable="s" expression="s &amp; corrente.dato &amp; &quot; → &quot;"/>
+                <assign variable="corrente" expression="corrente.next"/>
+            </while>
+            <assign variable="s" expression="s &amp; &quot;[FONDO]&quot;"/>
+        </body>
+    </function>
+</flowgorithm>

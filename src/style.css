@@ -454,7 +454,13 @@ table.vars .avlink:hover, table.vars .avlink:focus-visible { color: var(--ink); 
 .ctxmenu .mico svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ctxmenu kbd { font: 11px var(--font-mono); color: var(--faint); }
 .ctxmenu hr { border: 0; border-top: 1px solid var(--line-soft); margin: 4px 0; }
-.ctxmenu.examples { min-width: 290px; }
+.ctxmenu.examples { min-width: 230px; }
+/* the themes of the examples and their submenus */
+.ctxmenu .exth { font-weight: 600; }
+.ctxmenu .exth[aria-expanded="true"] { background: var(--accent-soft); }
+.ctxmenu .exth-r { display: inline-flex; align-items: center; gap: 8px; }
+.ctxmenu .exth-chev { font-size: 16px; color: var(--muted); line-height: 1; }
+.ctxmenu.exsub { position: fixed; z-index: 1; min-width: 300px; max-height: calc(100vh - 16px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px; box-shadow: var(--shadow); }
 .ctxmenu .tag { font-size: 11.5px; color: var(--faint); }
 .ctxmenu .ex-title { display: inline-flex; align-items: center; gap: 6px; }
 .ctxmenu .ex-stage { display: inline-grid; place-items: center; color: var(--accent); }

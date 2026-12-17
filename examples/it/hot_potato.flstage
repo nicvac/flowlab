@@ -1,0 +1,168 @@
+// FlowLab Stage — «La patata bollente»: the players sit in a circle, the potato is in the hands of the first of the
+// queue. Passing it is dequeue + enqueue (the player leaves the head and enters again at the end); at the k-th pass who
+// holds it is out. On the right the queue, from the head to the end.
+export const bindings = {"coda":"TestCoda.patataBollente.coda","eliminato":"TestCoda.patataBollente.eliminato","k":"TestCoda.patataBollente.k","partita":"TestCoda.patataBollente"};
+
+import { gsap } from 'https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js';
+
+const TEXTS = {
+  it: { title: 'La patata bollente', queue: 'La coda', head: 'testa', end: 'fondo', passes: 'Passaggi', out: 'è fuori!', winner: 'Vince', waiting: 'In attesa di una partita…', pass: 'passa la patata', k: 'k' },
+  en: { title: 'Hot potato', queue: 'The queue', head: 'head', end: 'end', passes: 'Passes', out: 'is out!', winner: 'Winner', waiting: 'Waiting for a game…', pass: 'passes the potato', k: 'k' },
+};
+let T = TEXTS.en;
+const FONT = 'Atkinson Hyperlegible, Avenir Next, Segoe UI, system-ui, sans-serif';
+const C = { paper: '#fff8ea', grass: '#d9f2c4', grass2: '#c4e8a8', ink: '#2b2d42', soft: '#6b6f80', chip: '#ffffff', edge: '#e7dcc4', head: '#2563eb', out: '#9ca3af' };
+const SKIN = ['#f4c7a1', '#e0a47a', '#c98b5e', '#8d5a3b', '#f1d2b3', '#d7a07c'];
+const SHIRT = ['#ef4444', '#3b82f6', '#22c55e', '#f59e0b', '#a855f7', '#14b8a6', '#ec4899', '#64748b'];
+const CX = 270, CY = 238, R = 135;
+let st, gField, gSeats, gPotato, gSide, gBanner;
+let seats = new Map(), order = [], holder = null, lifted = null, passes = 0, k = 0, game = false;
+
+const isRec = (v) => v && typeof v === 'object' && v.$id != null;
+/* the names in the queue, from the head to the end (the value of each node: the attribute that is not next) */
+function names(q) {
+  const out = []; if (!isRec(q)) return out;
+  let n = Object.entries(q).find(([key, v]) => key[0] !== '$' && (isRec(v) || v === null) && key.toLowerCase() === 'head');
+  n = n ? n[1] : null;
+  let guard = 0;
+  while (isRec(n) && guard++ < 100) { const vk = Object.keys(n).find((x) => x[0] !== '$' && x !== 'next'); out.push(String(n[vk])); n = n.next; }
+  return out;
+}
+const el = (tag, a, p) => st.el(tag, a, p);
+function person(name, i, n) {
+  const a = -Math.PI / 2 + (2 * Math.PI * i) / n, x = CX + R * Math.cos(a), y = CY + R * Math.sin(a);
+  const g = el('g', { transform: `translate(${x} ${y})` }, gSeats);
+  el('ellipse', { cx: 0, cy: 30, rx: 24, ry: 7, fill: '#000', opacity: 0.12 }, g);
+  el('path', { d: 'M-20 28Q-20 4 0 4Q20 4 20 28Z', fill: SHIRT[i % SHIRT.length] }, g);
+  el('circle', { cx: 0, cy: -10, r: 15, fill: SKIN[i % SKIN.length] }, g);
+  el('circle', { cx: -5, cy: -12, r: 1.8, fill: C.ink }, g); el('circle', { cx: 5, cy: -12, r: 1.8, fill: C.ink }, g);
+  el('path', { d: 'M-5 -5Q0 -1 5 -5', fill: 'none', stroke: C.ink, 'stroke-width': 1.6, 'stroke-linecap': 'round' }, g);
+  const lb = el('g', {}, g);
+  const w = Math.max(48, name.length * 8 + 16);
+  el('rect', { x: -w / 2, y: 36, width: w, height: 20, rx: 10, fill: '#fff', stroke: C.edge }, lb);
+  el('text', { x: 0, y: 50, 'text-anchor': 'middle', 'font-family': FONT, 'font-size': 12.5, 'font-weight': 700, fill: C.ink, text: name }, lb);
+  return { g, x, y, name, out: false };
+}
+function potato() {
+  const g = el('g', { style: 'opacity:0' }, gPotato);
+  el('ellipse', { cx: 0, cy: 0, rx: 15, ry: 11, fill: '#b7793f', stroke: '#7c4a1e', 'stroke-width': 2 }, g);
+  el('circle', { cx: -5, cy: -3, r: 1.6, fill: '#7c4a1e' }, g); el('circle', { cx: 6, cy: 2, r: 1.4, fill: '#7c4a1e' }, g);
+  for (const dx of [-6, 0, 6]) el('path', { d: `M${dx} -15q-3 -6 0 -10q3 -4 0 -8`, fill: 'none', stroke: '#f97316', 'stroke-width': 1.8, 'stroke-linecap': 'round', class: 'steam' }, g);
+  return g;
+}
+let pot;
+const at = (s) => ({ x: s.x + (CX - s.x) * 0.36, y: s.y + (CY - s.y) * 0.36 - 6 });
+function side() {
+  gSide.replaceChildren();
+  el('rect', { x: 556, y: 18, width: 228, height: 414, rx: 14, fill: '#fff', stroke: C.edge, 'stroke-width': 1.5 }, gSide);
+  el('text', { x: 574, y: 48, 'font-family': FONT, 'font-size': 16, 'font-weight': 800, fill: C.ink, text: T.queue }, gSide);
+  el('text', { x: 574, y: 70, 'font-family': FONT, 'font-size': 12.5, fill: C.soft, text: `${T.k} = ${k || '–'}   ·   ${T.passes}: ${passes}${k ? ' / ' + (k - 1) : ''}` }, gSide);
+  const list = lifted ? [lifted, ...order] : order;
+  list.forEach((n, i) => {
+    const y = 88 + i * 34, isLift = lifted && i === 0, isHead = !lifted ? i === 0 : i === 1;
+    el('rect', { x: isLift ? 590 : 574, y, width: 156, height: 28, rx: 8, fill: isLift ? '#fff7ed' : '#f8fafc', stroke: isHead ? C.head : isLift ? '#f97316' : C.edge, 'stroke-width': isHead || isLift ? 2 : 1, 'stroke-dasharray': isLift ? '4 3' : '' }, gSide);
+    el('text', { x: (isLift ? 590 : 574) + 12, y: y + 19, 'font-family': FONT, 'font-size': 13.5, 'font-weight': 700, fill: C.ink, text: n }, gSide);
+    if (isHead) el('text', { x: 720, y: y + 19, 'text-anchor': 'end', 'font-family': FONT, 'font-size': 11, 'font-weight': 700, fill: C.head, text: T.head }, gSide);
+  });
+  if (order.length > 1) el('text', { x: 720, y: 88 + (list.length - 1) * 34 + 19, 'text-anchor': 'end', 'font-family': FONT, 'font-size': 11, fill: C.soft, text: T.end }, gSide);
+}
+function banner(text, color) {
+  gBanner.replaceChildren(); if (!text) return;
+  const w = text.length * 10 + 40;
+  el('rect', { x: CX - w / 2, y: CY - 22, width: w, height: 44, rx: 22, fill: color, opacity: 0.95 }, gBanner);
+  el('text', { x: CX, y: CY + 7, 'text-anchor': 'middle', 'font-family': FONT, 'font-size': 19, 'font-weight': 800, fill: '#fff', text }, gBanner);
+}
+function newGame(players) {
+  gSeats.replaceChildren(); seats = new Map(); gBanner.replaceChildren();
+  players.forEach((p, i) => seats.set(String(p), person(String(p), i, players.length)));
+  passes = 0; lifted = null; holder = null; game = true;
+}
+async function movePotato(to, dur) {
+  const s = seats.get(to); if (!s) return;
+  const p = at(s);
+  gsap.set(pot, { opacity: 1 });
+  if (!pot._x) { pot._x = p.x; pot._y = p.y; pot.setAttribute('transform', `translate(${p.x} ${p.y})`); holder = to; return; }
+  const from = { x: pot._x, y: pot._y }, o = { t: 0 };
+  await gsap.to(o, { t: 1, duration: dur, ease: 'power1.inOut', onUpdate: () => {
+    const x = from.x + (p.x - from.x) * o.t, y = from.y + (p.y - from.y) * o.t - Math.sin(Math.PI * o.t) * 50;
+    pot.setAttribute('transform', `translate(${x} ${y}) rotate(${o.t * 360})`);
+  } });
+  pot._x = p.x; pot._y = p.y; holder = to;
+}
+
+export default {
+  name: { it: 'La patata bollente', en: 'Hot potato' },
+  description: { it: 'I giocatori in cerchio e la patata nelle mani del primo della coda: dequeue + enqueue la passa, al k-esimo passaggio chi la tiene è eliminato. A destra la coda dalla testa al fondo.', en: 'The players in a circle and the potato in the hands of the first of the queue: dequeue + enqueue passes it, at the k-th pass who holds it is out. On the right the queue from the head to the end.' },
+  slots: {
+    coda: { type: '*', label: { it: 'La coda dei giocatori', en: 'The queue of the players' } },
+    eliminato: { type: 'String', optional: true, label: { it: 'Il giocatore eliminato', en: 'The player who is out' } },
+    k: { type: 'Integer', optional: true, label: { it: 'Il numero di passaggi k', en: 'The number of passes k' } },
+    partita: { kind: 'call', optional: true, label: { it: 'La funzione del gioco', en: 'The function of the game' } },
+  },
+  setup(stage) {
+    st = stage; T = TEXTS[stage.lang] || TEXTS.en;
+    stage.onSpeed((s) => gsap.globalTimeline.timeScale(s));
+    gField = el('g');
+    el('rect', { x: 0, y: 0, width: 800, height: 450, fill: C.paper }, gField);
+    el('ellipse', { cx: CX, cy: CY + 12, rx: 215, ry: 190, fill: C.grass }, gField);
+    el('ellipse', { cx: CX, cy: CY + 12, rx: 150, ry: 130, fill: C.grass2 }, gField);
+    el('text', { x: 24, y: 38, 'font-family': FONT, 'font-size': 20, 'font-weight': 800, fill: C.ink, text: T.title }, gField);
+    gSeats = el('g'); gPotato = el('g'); gBanner = el('g'); gSide = el('g');
+    pot = potato();
+    gsap.to(pot.querySelectorAll('.steam'), { opacity: 0.2, duration: 0.5, yoyo: true, repeat: -1, stagger: 0.15 });
+  },
+  reset(stage, values) {
+    gSeats.replaceChildren(); gBanner.replaceChildren(); seats = new Map(); order = names(values.coda); lifted = null; passes = 0; game = false;
+    k = values.k || 0; pot._x = null; gsap.set(pot, { opacity: 0 });
+    if (order.length) { newGame(order); movePotato(order[0], 0); }
+    else el('text', { x: CX, y: CY, 'text-anchor': 'middle', 'font-family': FONT, 'font-size': 15, fill: C.soft, text: T.waiting }, gSeats);
+    side();
+  },
+  async update(stage, events, values) {
+    for (const e of events) {
+      if (e.slot === 'partita' && e.kind === 'enter') {
+        k = e.args && Object.values(e.args)[1] || values.k || 0;
+        const players = (e.args && Object.values(e.args).find(Array.isArray)) || [];
+        newGame(players); order = []; pot._x = null; gsap.set(pot, { opacity: 0 }); side();
+        await stage.wait(0.4);
+      }
+      if (e.slot === 'partita' && e.kind === 'exit' && !e.thrown) {
+        const w = String(e.result);
+        if (seats.get(w)) { await movePotato(w, 0.4); gsap.fromTo(seats.get(w).g, { scale: 1 }, { scale: 1.25, duration: 0.4, yoyo: true, repeat: 1, transformOrigin: 'center' }); }
+        banner(`${T.winner}: ${w}`, '#16a34a');
+        await stage.wait(1.4);
+      }
+      if (e.slot === 'k' && e.value != null) { k = e.value; side(); }
+      if (e.slot === 'eliminato' && e.value) {
+        const s = seats.get(String(e.value));
+        lifted = null; passes = 0; side();
+        if (s && !s.out) {
+          s.out = true;
+          banner(`${e.value} ${T.out}`, '#dc2626');
+          await gsap.to(s.g, { opacity: 0.25, y: '+=18', duration: 0.6 });
+          if (order[0]) await movePotato(order[0], 0.5);
+          gBanner.replaceChildren();
+        }
+      }
+      if (e.slot === 'coda' && e.kind !== 'vanish') {
+        const now = names(e.after);
+        if (!game && now.length) { newGame(now); }
+        const prevO = order; order = now;
+        if (now.length === prevO.length - 1 && prevO[0] && now[0] !== prevO[0]) {
+          // dequeue: the first leaves the head, with the potato in the hands
+          lifted = prevO[0]; side();
+          const s = seats.get(lifted); if (s) await gsap.to(s.g, { scale: 1.12, duration: 0.25, yoyo: true, repeat: 1, transformOrigin: 'center' });
+        } else if (lifted && now.length === prevO.length + 1 && now[now.length - 1] === lifted) {
+          // enqueue of the same player: the potato passes to the new first
+          lifted = null; passes += 1; side();
+          if (now[0]) await movePotato(now[0], 0.55);
+        } else {
+          side();
+          if (holder == null && now[0]) await movePotato(now[0], 0);
+          else await stage.wait(0.25);
+        }
+      }
+    }
+  },
+  stop() { gsap.globalTimeline.getChildren().forEach((t) => { if (t.vars && t.vars.repeat === -1) return; t.progress(1); }); },
+};

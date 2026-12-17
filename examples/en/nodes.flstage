@@ -1,0 +1,403 @@
+// FlowLab Stage — «Nodi e puntatori»: the linked list, the queue and the stack of the lessons drawn as in their README,
+// boxes [dato | next] joined by arrows, with the pointers (head, tail, top and the variables of the method running);
+// on the right the method running, its steps (the step in progress lit) and its cost.
+export const bindings = {"struttura":"ListLesson.Main.list","altra":"List.concat.otherList","nuovo":"List.*.newNode","corrente":"List.*.current","precedente":"List.*.previous","metodi":"List.*"};
+
+import { gsap } from 'https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js';
+
+/* ------------------------------------------------ the texts ------------------------------------------------ */
+const TEXTS = {
+  it: { list: 'Lista concatenata', queue: 'Coda (FIFO)', stack: 'Pila (LIFO)', idle: 'Nessun metodo in corso', idle2: 'Quando il programma chiama un metodo, qui compaiono i suoi passi e il suo costo.', none: 'La struttura non è ancora stata creata', returns: 'restituisce', done: 'fatto', thrown: 'eccezione: il metodo si interrompe', cost: 'costo', ctor: 'costruttore', first: 'cima', last: 'fondo', other: 'altraLista', legend: 'Le frecce sono i riferimenti next; le etichette sono le variabili che puntano ai nodi.', go: '▶ Continua', read: 'Leggi i passi, poi premi Continua per vederli.' },
+  en: { list: 'Linked list', queue: 'Queue (FIFO)', stack: 'Stack (LIFO)', idle: 'No method running', idle2: 'When the program calls a method, its steps and its cost appear here.', none: 'The structure has not been created yet', returns: 'returns', done: 'done', thrown: 'exception: the method stops', cost: 'cost', ctor: 'constructor', first: 'top', last: 'bottom', other: 'otherList', legend: 'The arrows are the next references; the labels are the variables that point to the nodes.', go: '▶ Continue', read: 'Read the steps, then press Continue to see them.' },
+};
+let T = TEXTS.en, LANG = 'en';
+
+/* the steps of each method, from the lessons (Come combinarli / Come funziona); each step has a tag: the change of the
+   structure that lights it (new: a node created; linkNew: the next of the new node; link: the next of another node;
+   head, tail: those pointers; walk: corrente/precedente moving; result: the end) */
+const NAMES = {
+  isempty: 'isEmpty', aggiungiintesta: 'addFirst', addfirst: 'addFirst', aggiungiincoda: 'addLast', addlast: 'addLast',
+  aggiungiinposizione: 'addAt', addat: 'addAt', leggitesta: 'getFirst', getfirst: 'getFirst', leggicoda: 'getLast', getlast: 'getLast',
+  leggiinposizione: 'get', get: 'get', size: 'size', contiene: 'contains', contains: 'contains', indicedi: 'indexOf', indexof: 'indexOf',
+  cancella: 'remove', remove: 'remove', cancellainposizione: 'removeAt', removeat: 'removeAt', concatena: 'concat', concat: 'concat',
+  tostring: 'toString', enqueue: 'enqueue', dequeue: 'dequeue', peek: 'peek', push: 'push', pop: 'pop',
+};
+const STEPS = {
+  isEmpty: { cost: 'O(1)', it: [['result', 'Controlla se FIRST è null: se sì è vuota']], en: [['result', 'Check whether FIRST is null: if so it is empty']] },
+  ctor: { cost: 'O(1)', it: [['head', 'Una struttura nuova non ha nodi: FIRST = null']], en: [['head', 'A new structure has no nodes: FIRST = null']] },
+  addFirst: { cost: 'O(1)', it: [['new', 'Crea un nuovo nodo con il dato'], ['linkNew', 'nuovoNodo.next = head: punta al vecchio primo'], ['head', 'head = nuovoNodo']], en: [['new', 'Create a new node with the data'], ['linkNew', 'newNode.next = head: it points to the old first'], ['head', 'head = newNode']] },
+  addLast: { cost: 'O(n)', it: [['new', 'Crea un nuovo nodo con il dato'], ['head', 'Lista vuota: il nuovo nodo diventa la testa'], ['walk', 'Altrimenti parti da head e scorri finché corrente.next != null'], ['link', 'Ultimo nodo trovato: corrente.next = nuovoNodo']], en: [['new', 'Create a new node with the data'], ['head', 'Empty list: the new node becomes the head'], ['walk', 'Otherwise start from head and go on while current.next != null'], ['link', 'Last node found: current.next = newNode']] },
+  addAt: { cost: 'O(n)', it: [['call', 'posizione = 0: usa aggiungiInTesta'], ['walk', 'Scorri con un contatore fino alla posizione - 1'], ['new', 'Crea il nuovo nodo'], ['linkNew', 'nuovoNodo.next = corrente.next'], ['link', 'corrente.next = nuovoNodo'], ['throw', 'Posizione oltre la fine: eccezione']], en: [['call', 'position = 0: use addFirst'], ['walk', 'Go on with a counter up to position - 1'], ['new', 'Create the new node'], ['linkNew', 'newNode.next = current.next'], ['link', 'current.next = newNode'], ['throw', 'Position past the end: exception']] },
+  getFirst: { cost: 'O(1)', it: [['throw', 'Verifica che la lista non sia vuota'], ['result', 'Restituisci head.dato']], en: [['throw', 'Check that the list is not empty'], ['result', 'Return head.data']] },
+  getLast: { cost: 'O(n)', it: [['throw', 'Verifica che la lista non sia vuota'], ['walk', 'Scorri fino all\'ultimo nodo (next == null)'], ['result', 'Restituisci il suo dato']], en: [['throw', 'Check that the list is not empty'], ['walk', 'Go to the last node (next == null)'], ['result', 'Return its data']] },
+  get: { cost: 'O(n)', it: [['throw', 'Verifica che la posizione sia valida (>= 0)'], ['walk', 'Scorri la lista contando i nodi'], ['result', 'Raggiunta la posizione, restituisci il dato'], ['throw', 'Oltre la fine: eccezione']], en: [['throw', 'Check that the position is valid (>= 0)'], ['walk', 'Go along the list counting the nodes'], ['result', 'At the position, return the data'], ['throw', 'Past the end: exception']] },
+  size: { cost: 'O(n)', it: [['none', 'Inizializza un contatore a 0'], ['walk', 'Scorri tutta la catena: +1 a ogni nodo'], ['result', 'Restituisci il contatore']], en: [['none', 'Set a counter to 0'], ['walk', 'Go along the whole chain: +1 at each node'], ['result', 'Return the counter']] },
+  contains: { cost: 'O(n)', it: [['walk', 'Scorri la lista nodo per nodo'], ['none', 'Confronta ogni dato con quello cercato'], ['result', 'Trovato: true; arrivato alla fine: false']], en: [['walk', 'Go along the list node by node'], ['none', 'Compare each data with the one wanted'], ['result', 'Found: true; at the end: false']] },
+  indexOf: { cost: 'O(n)', it: [['none', 'Inizializza un contatore a 0'], ['walk', 'Scorri confrontando ogni dato con quello cercato'], ['result', 'Trovato: il contatore; alla fine: -1']], en: [['none', 'Set a counter to 0'], ['walk', 'Go along comparing each data with the one wanted'], ['result', 'Found: the counter; at the end: -1']] },
+  remove: { cost: 'O(n)', it: [['head', 'Il dato è in testa: head = head.next'], ['walk', 'Altrimenti scorri tenendo il nodo precedente'], ['link', 'Trovato: precedente.next = corrente.next'], ['result', 'true se trovato, false altrimenti']], en: [['head', 'The data is at the head: head = head.next'], ['walk', 'Otherwise go along keeping the previous node'], ['link', 'Found: previous.next = current.next'], ['result', 'true if found, false otherwise']] },
+  removeAt: { cost: 'O(n)', it: [['throw', 'Verifica che la posizione sia valida'], ['head', 'posizione = 0: salva il dato, head = head.next'], ['walk', 'Altrimenti scorri con precedente, corrente e un contatore'], ['link', 'Alla posizione: salva il dato, precedente.next = corrente.next'], ['result', 'Restituisci il dato salvato']], en: [['throw', 'Check that the position is valid'], ['head', 'position = 0: save the data, head = head.next'], ['walk', 'Otherwise go along with previous, current and a counter'], ['link', 'At the position: save the data, previous.next = current.next'], ['result', 'Return the saved data']] },
+  concat: { cost: 'O(n)', it: [['none', 'Se l\'altra lista è vuota, niente da fare'], ['head', 'Questa lista è vuota: head = altraLista.head'], ['walk', 'Altrimenti scorri fino all\'ultimo nodo'], ['link', 'ultimo.next = altraLista.head (i nodi sono condivisi)']], en: [['none', 'If the other list is empty, nothing to do'], ['head', 'This list is empty: head = otherList.head'], ['walk', 'Otherwise go to the last node'], ['link', 'last.next = otherList.head (the nodes are shared)']] },
+  toString: { cost: 'O(n)', it: [['walk', 'Scorri la catena aggiungendo ogni dato'], ['result', 'Alla fine aggiungi la chiusura']], en: [['walk', 'Go along the chain adding each data'], ['result', 'At the end add the closing']] },
+  enqueue: { cost: 'O(1)', it: [['new', 'Crea un nuovo nodo con il dato'], ['head', 'Coda vuota: head = tail = nuovoNodo'], ['link', 'Altrimenti tail.next = nuovoNodo…'], ['tail', '…e tail = nuovoNodo']], en: [['new', 'Create a new node with the data'], ['head', 'Empty queue: head = tail = newNode'], ['link', 'Otherwise tail.next = newNode…'], ['tail', '…and tail = newNode']] },
+  dequeue: { cost: 'O(1)', it: [['throw', 'Coda vuota: eccezione'], ['none', 'Salva il dato del nodo in testa'], ['head', 'head = head.next'], ['tail', 'Ora head è null: anche tail = null'], ['result', 'Restituisci il dato salvato']], en: [['throw', 'Empty queue: exception'], ['none', 'Save the data of the head node'], ['head', 'head = head.next'], ['tail', 'Now head is null: tail = null too'], ['result', 'Return the saved data']] },
+  peek: { cost: 'O(1)', it: [['throw', 'Vuota: eccezione'], ['result', 'Restituisci FIRST.dato, senza spostare nulla']], en: [['throw', 'Empty: exception'], ['result', 'Return FIRST.data, moving nothing']] },
+  push: { cost: 'O(1)', it: [['new', 'Crea un nuovo nodo con il dato'], ['linkNew', 'nuovoNodo.next = top'], ['head', 'top = nuovoNodo']], en: [['new', 'Create a new node with the data'], ['linkNew', 'newNode.next = top'], ['head', 'top = newNode']] },
+  pop: { cost: 'O(1)', it: [['throw', 'Pila vuota: eccezione'], ['none', 'Salva il dato del nodo in cima'], ['head', 'top = top.next'], ['result', 'Restituisci il dato salvato']], en: [['throw', 'Empty stack: exception'], ['none', 'Save the data of the top node'], ['head', 'top = top.next'], ['result', 'Return the saved data']] },
+};
+
+/* ------------------------------------------------ the look ------------------------------------------------ */
+const FONT = 'Atkinson Hyperlegible, Avenir Next, Segoe UI, system-ui, sans-serif', MONO = 'JetBrains Mono, Menlo, Consolas, monospace';
+const C = { paper: '#f7f4ec', grid: '#e4ddcc', ink: '#2b2d42', soft: '#6b6f80', node: '#ffffff', nodeEdge: '#2b2d42', cell: '#eef3ff', panel: '#ffffff', panelEdge: '#d8d2c2', lit: '#fff1b8', litEdge: '#e0b400',
+  head: '#2563eb', tail: '#ea580c', top: '#7c3aed', nuovo: '#16a34a', corrente: '#dc2626', precedente: '#b45309', altra: '#0891b2' };
+const NODE_W = 92, NODE_H = 40, VAL_W = 56;
+const ROW_Y = 172, STAGE_Y = 322, AREA_W = 548, X0 = 30;
+let st, root, gArrows, gNodes, gTags, gPanel, gTitle;
+
+/* ------------------------------------------------ the state ------------------------------------------------ */
+// the nodes drawn: id → { id, val, next, el, pos: { x, y, k }, row }; the pointers drawn: name → { el, pos, target }
+const nodes = new Map(), tags = new Map();
+let kind = 'list', prev = null, calls = [];
+
+const isRec = (v) => v && typeof v === 'object' && !Array.isArray(v) && v.$id != null;
+const valKey = (r) => Object.keys(r).find((k) => k[0] !== '$' && k !== 'next');
+/* the pointers of the structure: the fields that are nodes (head, tail, top) */
+const ptrKeys = (r) => (isRec(r) ? Object.keys(r).filter((k) => k[0] !== '$' && (r[k] === null || isRec(r[k]))) : []);
+function kindOf(r) { const ks = ptrKeys(r).map((k) => k.toLowerCase()); return ks.includes('top') ? 'stack' : ks.includes('tail') ? 'queue' : 'list'; }
+/* all the nodes reachable from a record (the attributes of a node: its value and next) */
+function collect(r, out) {
+  let n = r, guard = 0;
+  while (isRec(n) && guard++ < 200) {
+    const vk = valKey(n);
+    if (vk !== undefined || !out.has(n.$id)) out.set(n.$id, Object.assign(out.get(n.$id) || {}, vk !== undefined ? { id: n.$id, val: n[vk], next: isRec(n.next) ? n.next.$id : null } : { id: n.$id }));
+    n = n.next;
+  }
+}
+/* the picture of the values: nodes, the chain of the structure, the other list, the pointers */
+function model(values) {
+  const s = values.struttura, all = new Map(), out = { s, nodes: all, chain: [], other: [], ptr: {}, loc: {} };
+  if (!isRec(s)) return out;
+  kind = kindOf(s);
+  const keys = ptrKeys(s);
+  for (const k of keys) { collect(s[k], all); out.ptr[k] = isRec(s[k]) ? s[k].$id : null; }
+  const o = values.altra;
+  if (isRec(o) && o.$id !== s.$id) for (const k of ptrKeys(o)) { collect(o[k], all); out.otherHead = isRec(o[k]) ? o[k].$id : null; break; }
+  for (const k of ['nuovo', 'corrente', 'precedente']) if (values[k] !== undefined) { collect(values[k], all); out.loc[k] = isRec(values[k]) ? values[k].$id : null; }
+  const walk = (id, seen) => { const l = []; while (id != null && all.has(id) && !seen.has(id)) { seen.add(id); l.push(id); id = all.get(id).next; } return l; };
+  const seen = new Set();
+  out.chain = walk(out.ptr[keys[0]], seen);
+  out.other = walk(out.otherHead, seen);
+  // the nodes outside the chain still pointed to by a variable (a new node, a node just taken out)
+  out.loose = [...all.keys()].filter((id) => !seen.has(id) && Object.values(out.loc).includes(id));
+  // and the nodes they point to, outside the chain
+  for (const id of out.loose.slice()) for (const x of walk(all.get(id).next, new Set(seen))) if (!seen.has(x) && !out.loose.includes(x)) out.loose.push(x);
+  return out;
+}
+/* where everything goes */
+function layout(m) {
+  const pos = new Map(), n = Math.max(m.chain.length + 1, 4);
+  const sp = Math.min(124, (AREA_W - 20) / n), k = Math.min(1, (sp - 18) / NODE_W);
+  m.chain.forEach((id, i) => pos.set(id, { x: X0 + i * sp, y: ROW_Y, k, row: 'main' }));
+  const endX = X0 + m.chain.length * sp;
+  m.other.forEach((id, i) => pos.set(id, { x: X0 + i * sp, y: STAGE_Y, k, row: 'stage' }));
+  let free = X0 + m.other.length * sp + (m.other.length ? sp * 0.4 : 0);
+  for (const id of m.loose) {
+    const nd = m.nodes.get(id), nx = nd && nd.next != null && pos.get(nd.next);
+    const cur = m.loc.corrente != null && pos.get(m.loc.corrente);
+    let x = nx && nx.row === 'main' ? nx.x - sp * 0.5 : cur && cur.row === 'main' ? cur.x + sp * 0.5 : Math.max(free, Math.min(endX, AREA_W - NODE_W));
+    if (x < free) x = free;
+    x = Math.min(x, AREA_W + X0 - NODE_W * k);
+    pos.set(id, { x, y: STAGE_Y, k, row: 'stage' });
+    free = x + sp;
+  }
+  return { pos, sp, k, endX };
+}
+
+/* ------------------------------------------------ drawing ------------------------------------------------ */
+const el = (tag, attrs, parent) => st.el(tag, attrs, parent);
+const fmt = (v) => { if (v === null || v === undefined) return '·'; const s = typeof v === 'string' ? v : isRec(v) ? `${v.$class}#${v.$id}` : String(v); return s.length > 7 ? s.slice(0, 6) + '…' : s; };
+/* the value in its cell: smaller for the long ones */
+function setVal(g, v) { const t = fmt(v); g.val.textContent = t; g.val.setAttribute('font-size', t.length > 6 ? 11.5 : t.length > 4 ? 13.5 : 17); }
+function nodeEl(nd) {
+  const g = el('g', { style: 'opacity:0' }, gNodes);
+  el('rect', { x: 3, y: 4, width: NODE_W, height: NODE_H, rx: 7, fill: '#000', opacity: 0.08 }, g);
+  el('rect', { x: 0, y: 0, width: NODE_W, height: NODE_H, rx: 7, fill: C.node, stroke: C.nodeEdge, 'stroke-width': 2 }, g);
+  el('rect', { x: VAL_W, y: 0, width: NODE_W - VAL_W, height: NODE_H, fill: C.cell, stroke: C.nodeEdge, 'stroke-width': 2 }, g);
+  el('rect', { x: NODE_W - 8, y: 0, width: 8, height: NODE_H, rx: 7, fill: C.cell }, g); // (rounded corner on the right)
+  el('path', { d: `M${NODE_W - 7} 1.5H${NODE_W}`, stroke: 'none' }, g);
+  g.val = el('text', { x: VAL_W / 2, y: NODE_H / 2 + 6, 'text-anchor': 'middle', 'font-family': MONO, 'font-size': 17, 'font-weight': 700, fill: C.ink }, g);
+  setVal(g, nd.val);
+  g.nul = el('text', { x: VAL_W + (NODE_W - VAL_W) / 2, y: NODE_H / 2 + 4, 'text-anchor': 'middle', 'font-family': MONO, 'font-size': 10, fill: C.soft, text: 'null' }, g);
+  el('circle', { cx: VAL_W + (NODE_W - VAL_W) / 2, cy: NODE_H / 2, r: 3.4, fill: C.ink, class: 'dot' }, g);
+  return g;
+}
+function tagEl(name, label, color) {
+  const g = el('g', { style: 'opacity:0' }, gTags);
+  g.box = el('rect', { x: 0, y: 0, width: 10, height: 22, rx: 11, fill: color }, g);
+  g.txt = el('text', { x: 10, y: 15.5, 'font-family': MONO, 'font-size': 12.5, 'font-weight': 700, fill: '#fff', text: label }, g);
+  g.arrow = el('path', { fill: 'none', stroke: color, 'stroke-width': 2.2, 'marker-end': `url(#m-${name})` }, gArrows);
+  g.color = color;
+  return g;
+}
+function setTagText(g, s) { g.txt.textContent = s; const w = Math.max(40, s.length * 7.6 + 20); g.box.setAttribute('width', w); g.w = w; }
+const op = (g) => { const o = parseFloat(g.style.opacity); return Number.isNaN(o) ? 1 : o; };
+/* the arrows: every frame of the animations */
+function drawArrows() {
+  for (const a of gArrows.querySelectorAll('.next')) a.remove();
+  for (const nd of nodes.values()) {
+    if (!nd.alive) continue;
+    const p = nd.pos, k = p.k, t = nd.next != null && nodes.get(nd.next);
+    nd.el.nul.setAttribute('opacity', t && t.alive ? 0 : 1);
+    nd.el.querySelector('.dot').setAttribute('opacity', t && t.alive ? 1 : 0);
+    if (!t || !t.alive) continue;
+    const x1 = p.x + (VAL_W + (NODE_W - VAL_W) / 2) * k, y1 = p.y + (NODE_H / 2) * k;
+    const q = t.pos, x2 = q.x - 3, y2 = q.y + (NODE_H / 2) * q.k;
+    let d;
+    if (Math.abs(y2 - y1) < 2 && x2 > x1) d = `M${x1} ${y1}H${x2}`;
+    else { const dx = Math.max(40, Math.abs(x2 - x1) / 2); d = `M${x1} ${y1}C${x1 + dx} ${y1} ${x2 - dx} ${y2} ${x2} ${y2}`; }
+    el('path', { d, class: 'next', fill: 'none', stroke: C.ink, 'stroke-width': 2, 'marker-end': 'url(#m-next)', opacity: Math.min(op(nd.el), op(t.el)) }, gArrows);
+  }
+  for (const [name, tg] of tags) {
+    const t = tg.target != null && nodes.get(tg.target), p = tg.pos;
+    tg.el.setAttribute('transform', `translate(${p.x} ${p.y})`);
+    if (!t || !t.alive || tg.gone) { tg.el.arrow.setAttribute('d', ''); continue; }
+    const q = t.pos, cx = q.x + (VAL_W / 2) * q.k, above = p.y < q.y;
+    const y1 = above ? p.y + 22 : p.y, y2 = above ? q.y - 4 : q.y + NODE_H * q.k + 4;
+    tg.el.arrow.setAttribute('d', `M${p.x + tg.el.w / 2} ${y1}C${p.x + tg.el.w / 2} ${(y1 + y2) / 2} ${cx} ${(y1 + y2) / 2} ${cx} ${y2}`);
+    tg.el.arrow.setAttribute('opacity', Math.min(op(tg.el), op(t.el)));
+  }
+}
+function markers() {
+  const d = el('defs');
+  const mk = (id, color) => { const m = el('marker', { id: 'm-' + id, viewBox: '0 0 10 10', refX: 8.5, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, d); el('path', { d: 'M0 0L10 5L0 10z', fill: color }, m); };
+  mk('next', C.ink);
+  for (const k of ['head', 'tail', 'top', 'nuovo', 'corrente', 'precedente', 'altra']) mk(k, C[k]);
+  const f = el('filter', { id: 'soft', x: '-20%', y: '-20%', width: '140%', height: '140%' }, d);
+  el('feDropShadow', { dx: 0, dy: 3, stdDeviation: 4, 'flood-color': '#2b2d42', 'flood-opacity': 0.14 }, f);
+}
+function background() {
+  el('rect', { x: 0, y: 0, width: 800, height: 450, fill: C.paper });
+  for (let x = 0; x <= 800; x += 20) el('path', { d: `M${x} 0V450`, stroke: C.grid, 'stroke-width': x % 100 ? 0.6 : 1.1 });
+  for (let y = 0; y <= 450; y += 20) el('path', { d: `M0 ${y}H800`, stroke: C.grid, 'stroke-width': y % 100 ? 0.6 : 1.1 });
+}
+
+/* ------------------------------------------------ the panel of the method ------------------------------------------------ */
+const PX = 574, PW = 212;
+function wrap(text, n) { const out = []; let line = ''; for (const w of String(text).split(' ')) { if ((line + ' ' + w).trim().length > n) { out.push(line.trim()); line = w; } else line += ' ' + w; } if (line.trim()) out.push(line.trim()); return out; }
+const firstName = () => (kind === 'stack' ? 'top' : 'head');
+function panel() {
+  gPanel.replaceChildren();
+  el('rect', { x: PX, y: 14, width: PW, height: 422, rx: 14, fill: C.panel, stroke: C.panelEdge, 'stroke-width': 1.5, filter: 'url(#soft)' }, gPanel);
+  const c = calls[calls.length - 1];
+  if (!c) {
+    el('text', { x: PX + 16, y: 44, 'font-family': FONT, 'font-size': 15, 'font-weight': 700, fill: C.ink, text: T.idle }, gPanel);
+    wrap(T.idle2, 27).forEach((l, i) => el('text', { x: PX + 16, y: 70 + i * 18, 'font-family': FONT, 'font-size': 12.5, fill: C.soft, text: l }, gPanel));
+    wrap(T.legend, 27).forEach((l, i) => el('text', { x: PX + 16, y: 150 + i * 18, 'font-family': FONT, 'font-size': 12.5, fill: C.soft, text: l }, gPanel));
+    return;
+  }
+  const args = Object.values(c.args || {}).map(fmt).join(', ');
+  const sig = `${c.name}(${args})`;
+  el('text', { x: PX + 16, y: 42, 'font-family': MONO, 'font-size': sig.length > 22 ? 12 : 14.5, 'font-weight': 700, fill: C.ink, text: sig }, gPanel);
+  if (c.info) {
+    const b = el('g', { transform: `translate(${PX + 16} 54)` }, gPanel);
+    el('rect', { x: 0, y: 0, width: 92, height: 22, rx: 11, fill: c.info.cost === 'O(1)' ? '#dcfce7' : '#fee2e2' }, b);
+    el('text', { x: 46, y: 15, 'text-anchor': 'middle', 'font-family': FONT, 'font-size': 12, 'font-weight': 700, fill: c.info.cost === 'O(1)' ? '#166534' : '#991b1b', text: `${T.cost} ${c.info.cost}` }, b);
+    let y = 94;
+    c.steps.forEach(([, text], i) => {
+      const lines = wrap(text.replace(/FIRST/g, firstName()), 24), h = lines.length * 17 + 10, on = i === c.cur;
+      el('rect', { x: PX + 10, y: y - 14, width: PW - 20, height: h, rx: 8, fill: on ? C.lit : 'transparent', stroke: on ? C.litEdge : 'none', 'stroke-width': 1.5 }, gPanel);
+      el('text', { x: PX + 18, y: y + 1, 'font-family': FONT, 'font-size': 12.5, 'font-weight': 700, fill: on ? '#7a5a00' : C.soft, text: `${i + 1}.` }, gPanel);
+      lines.forEach((l, j) => el('text', { x: PX + 36, y: y + 1 + j * 17, 'font-family': FONT, 'font-size': 12.5, 'font-weight': on ? 700 : 400, fill: C.ink, text: l }, gPanel));
+      y += h + 4;
+    });
+    c.endY = y;
+  }
+  // the program waits: the steps are read first, then Continue shows them
+  if (c.waiting) {
+    // (the hint only when there is room below the steps)
+    if ((c.endY || 0) < 340) wrap(T.read, 27).forEach((l, i) => el('text', { x: PX + 16, y: 352 + i * 16, 'font-family': FONT, 'font-size': 12, fill: C.soft, text: l }, gPanel));
+    const b = el('g', { style: 'cursor:pointer', role: 'button', 'aria-label': T.go }, gPanel);
+    el('rect', { x: PX + 10, y: 386, width: PW - 20, height: 38, rx: 10, fill: '#2563eb' }, b);
+    el('text', { x: PX + PW / 2, y: 410, 'text-anchor': 'middle', 'font-family': FONT, 'font-size': 15, 'font-weight': 800, fill: '#fff', text: T.go }, b);
+    b.addEventListener('click', () => { c.waiting = false; panel(); st.run(); });
+    gsap.fromTo(b, { opacity: 0.75 }, { opacity: 1, duration: 0.6, yoyo: true, repeat: -1 });
+  }
+  if (c.done) {
+    const txt = c.thrown ? T.thrown : c.result !== undefined && c.result !== null ? `→ ${T.returns} ${fmt(c.result)}` : `✓ ${T.done}`;
+    el('rect', { x: PX + 10, y: 392, width: PW - 20, height: 32, rx: 9, fill: c.thrown ? '#fee2e2' : '#e0f2fe' }, gPanel);
+    el('text', { x: PX + 22, y: 413, 'font-family': FONT, 'font-size': 13.5, 'font-weight': 700, fill: c.thrown ? '#991b1b' : '#075985', text: txt }, gPanel);
+  }
+}
+/* a method starts: its steps */
+function enter(e) {
+  let key = NAMES[String(e.name).toLowerCase()];
+  if (e.cls && String(e.name).toLowerCase() === String(e.cls).toLowerCase()) key = 'ctor';
+  const info = STEPS[key] || null;
+  // a method that calls another one of the structure (aggiungiInPosizione(…, 0) → aggiungiInTesta)
+  const up = calls[calls.length - 1]; if (up && !up.done) light(new Set(['call']));
+  // a method called by the program (not by another method of the structure): the program waits until Continue
+  const waiting = !calls.length && key !== 'toString';
+  calls.push({ name: key === 'ctor' ? `new ${e.name}` : e.name, args: e.args, info, steps: info ? info[LANG] || info.en : [], cur: -1, waiting });
+  return waiting;
+}
+function exit(e) {
+  const c = calls[calls.length - 1]; if (!c) return;
+  c.done = true; c.thrown = !!e.thrown; c.result = e.result;
+  const r = c.steps.findIndex(([t]) => t === (e.thrown ? 'throw' : 'result'));
+  if (r >= 0 && (e.thrown || r > c.cur)) c.cur = r;
+}
+/* what changed in the structure lights the next step with that tag */
+function light(actions) {
+  const c = calls[calls.length - 1]; if (!c || c.done || !actions.size) return;
+  if (c.cur >= 0 && actions.has(c.steps[c.cur][0])) return;
+  for (let i = c.cur + 1; i < c.steps.length; i++) if (actions.has(c.steps[i][0])) { c.cur = i; return; }
+}
+function actionsOf(a, b) {
+  const out = new Set(); if (!a || !b) return out;
+  for (const [id, nd] of b.nodes) {
+    const o = a.nodes.get(id);
+    if (!o) out.add('new');
+    else if (o.next !== nd.next) out.add(id === b.loc.nuovo ? 'linkNew' : 'link');
+  }
+  const ks = Object.keys(b.ptr);
+  if (ks[0] && a.ptr[ks[0]] !== b.ptr[ks[0]]) out.add('head');
+  if (ks[1] && a.ptr[ks[1]] !== b.ptr[ks[1]]) out.add('tail');
+  for (const k of ['corrente', 'precedente']) if (b.loc[k] !== undefined && a.loc[k] !== b.loc[k] && b.loc[k] !== undefined) out.add('walk');
+  return out;
+}
+
+/* ------------------------------------------------ the scene ------------------------------------------------ */
+function title() {
+  gTitle.replaceChildren();
+  el('text', { x: X0, y: 40, 'font-family': FONT, 'font-size': 19, 'font-weight': 800, fill: C.ink, text: T[kind] }, gTitle);
+  if (prev && prev.s && kind === 'stack') {
+    el('text', { x: X0, y: 62, 'font-family': FONT, 'font-size': 12.5, fill: C.soft, text: `← ${T.first}   ·   ${T.last} →` }, gTitle);
+  }
+}
+/* draws (now: duration 0) or animates the passage to the values */
+async function show(values, dur) {
+  const m = model(values);
+  if (!isRec(m.s)) {
+    for (const nd of nodes.values()) nd.el.remove(); nodes.clear();
+    for (const tg of tags.values()) { tg.el.remove(); tg.el.arrow.remove(); } tags.clear();
+    gTitle.replaceChildren();
+    el('text', { x: X0, y: 40, 'font-family': FONT, 'font-size': 16, fill: C.soft, text: T.none }, gTitle);
+    drawArrows(); prev = m; return;
+  }
+  const L = layout(m), tl = gsap.timeline({ paused: true, onUpdate: drawArrows });
+  // the nodes
+  for (const [id, p] of L.pos) {
+    const d = m.nodes.get(id);
+    let nd = nodes.get(id);
+    if (!nd) {
+      nd = { id, el: nodeEl(d), pos: { x: p.x, y: p.row === 'stage' ? p.y + 30 : p.y - 40, k: p.k }, alive: true };
+      nodes.set(id, nd);
+      tl.to(nd.el, { opacity: 1, duration: dur * 0.6 }, 0);
+    }
+    nd.alive = true; nd.val = d.val; nd.next = d.next; setVal(nd.el, d.val);
+    tl.to(nd.pos, { x: p.x, y: p.y, k: p.k, duration: dur, ease: 'power2.inOut', onUpdate: () => nd.el.setAttribute('transform', `translate(${nd.pos.x} ${nd.pos.y}) scale(${nd.pos.k})`) }, 0);
+  }
+  for (const nd of nodes.values()) {
+    if (L.pos.has(nd.id)) continue;
+    // a node that nothing points to any more: it goes away (the garbage collector)
+    nd.alive = false;
+    tl.to(nd.el, { opacity: 0, duration: dur * 0.6 }, 0).to(nd.pos, { y: nd.pos.y + 50, duration: dur * 0.6, onUpdate: () => nd.el.setAttribute('transform', `translate(${nd.pos.x} ${nd.pos.y}) scale(${nd.pos.k})`) }, 0);
+    tl.call(() => { nd.el.remove(); nodes.delete(nd.id); }, null, dur * 0.6);
+  }
+  // the pointers: those of the structure above the row, the variables of the method below the node they point to
+  const want = [];
+  const names = Object.keys(m.ptr);
+  names.forEach((k, i) => want.push({ name: k, label: k, color: C[k.toLowerCase()] || C.head, target: m.ptr[k], side: 'top', i }));
+  if (m.otherHead !== undefined) want.push({ name: 'altra', label: `${T.other}.head`, color: C.altra, target: m.otherHead, side: 'bottom' });
+  const locLabel = { nuovo: values.$names && values.$names.nuovo, corrente: values.$names && values.$names.corrente, precedente: values.$names && values.$names.precedente };
+  // a variable of the method: shown while it points to a node, and as null only after it pointed to one (corrente at the end)
+  const seenNull = (k) => calls.some((c) => !c.done && c.seen && c.seen.has(k));
+  for (const k of ['nuovo', 'corrente', 'precedente']) if (m.loc[k] !== undefined && (m.loc[k] != null || seenNull(k))) want.push({ name: k, label: locLabel[k] || k, color: C[k], target: m.loc[k], side: 'bottom' });
+  const used = new Map();
+  for (const w of want) {
+    let tg = tags.get(w.name);
+    if (!tg) { tg = { el: tagEl(C[w.name.toLowerCase()] ? w.name.toLowerCase() : 'head', w.label, w.color), pos: { x: 0, y: 0 }, fresh: true }; tags.set(w.name, tg); }
+    tg.gone = false; tg.target = w.target;
+    setTagText(tg.el, w.target == null ? `${w.label} = null` : w.label);
+    const p = w.target != null && L.pos.get(w.target);
+    let x, y;
+    if (p) {
+      const key = `${w.target}:${w.side}`, n = used.get(key) || 0; used.set(key, n + 1);
+      x = p.x + (VAL_W / 2) * p.k - tg.el.w / 2;
+      if (w.side === 'top') { y = p.y - 52; x += n * 26 - (names.length > 1 && m.ptr[names[0]] === m.ptr[names[1]] ? 22 : 0); }
+      else { y = p.y + NODE_H * p.k + 26 + n * 27; }
+    } else {
+      // pointing to null: beside the end of the chain
+      const key = `null:${w.side}`, n = used.get(key) || 0; used.set(key, n + 1);
+      x = Math.min(L.endX + 6, AREA_W - tg.el.w); y = w.side === 'top' ? ROW_Y - 52 - n * 27 : ROW_Y + NODE_H + 26 + n * 27;
+    }
+    x = Math.max(6, Math.min(x, AREA_W + 16 - tg.el.w));
+    if (tg.fresh || tg.gone0) { tg.pos.x = x; tg.pos.y = y; tg.fresh = false; tg.gone0 = false; }
+    tl.to(tg.el, { opacity: 1, duration: dur * 0.5 }, 0).to(tg.pos, { x, y, duration: dur, ease: 'power2.inOut' }, 0);
+  }
+  for (const [name, tg] of tags) if (!want.some((w) => w.name === name)) {
+    if (!tg.gone) tl.to(tg.el, { opacity: 0, duration: dur * 0.5 }, 0);
+    tg.gone = true; tg.gone0 = true;
+  }
+  prev = m;
+  title();
+  if (dur <= 0 || tl.duration() === 0) { tl.progress(1); for (const nd of nodes.values()) nd.el.setAttribute('transform', `translate(${nd.pos.x} ${nd.pos.y}) scale(${nd.pos.k})`); drawArrows(); return; }
+  tl.play();
+  await new Promise((res) => tl.eventCallback('onComplete', () => { drawArrows(); res(); }));
+}
+
+export default {
+  name: { it: 'Nodi e puntatori', en: 'Nodes and pointers' },
+  description: {
+    it: 'La lista concatenata, la coda o la pila come nei disegni della lezione: nodi [dato | next] uniti da frecce, i puntatori head, tail, top e le variabili del metodo (nuovoNodo, corrente, precedente). A destra il metodo in corso con i suoi passi e il suo costo.',
+    en: 'The linked list, the queue or the stack as in the drawings of the lesson: nodes [data | next] joined by arrows, the pointers head, tail, top and the variables of the method (newNode, current, previous). On the right the method running with its steps and its cost.',
+  },
+  slots: {
+    struttura: { type: '*', label: { it: 'La lista, la coda o la pila (un oggetto con head, head e tail, o top)', en: 'The list, queue or stack (an object with head, head and tail, or top)' } },
+    metodi: { kind: 'call', optional: true, label: { it: 'I suoi metodi (per spiegarli)', en: 'Its methods (to explain them)' } },
+    nuovo: { type: '*', optional: true, label: { it: 'Il nuovo nodo (nuovoNodo)', en: 'The new node (newNode)' } },
+    corrente: { type: '*', optional: true, label: { it: 'Il nodo corrente (corrente)', en: 'The current node (current)' } },
+    precedente: { type: '*', optional: true, label: { it: 'Il nodo precedente (precedente)', en: 'The previous node (previous)' } },
+    altra: { type: '*', optional: true, label: { it: 'Un\'altra lista (concatena)', en: 'Another list (concat)' } },
+  },
+  setup(stage) {
+    st = stage; LANG = TEXTS[stage.lang] ? stage.lang : 'en'; T = TEXTS[LANG];
+    stage.onSpeed((s) => gsap.globalTimeline.timeScale(s));
+    markers(); background();
+    gTitle = el('g'); gArrows = el('g'); gNodes = el('g'); gTags = el('g'); gPanel = el('g');
+    root = stage.svg;
+  },
+  reset(stage, values) {
+    calls = []; prev = null;
+    for (const nd of nodes.values()) nd.el.remove(); nodes.clear();
+    for (const tg of tags.values()) { tg.el.remove(); tg.el.arrow.remove(); } tags.clear();
+    show(withNames(stage, values), 0); panel();
+  },
+  async update(stage, events, values) {
+    // the program went on (Continue here, or Run / Step in the bar): no more waiting
+    for (const c of calls) c.waiting = false;
+    let pause = false;
+    for (const e of events) {
+      if (e.slot === 'metodi' && e.kind === 'enter' && enter(e)) pause = true;
+      if (e.slot === 'metodi' && e.kind === 'exit') exit(e);
+    }
+    const before = prev, v = withNames(stage, values);
+    const next = model(v);
+    const top = calls[calls.length - 1];
+    if (top) { top.seen = top.seen || new Set(); for (const k of Object.keys(next.loc)) if (next.loc[k] != null) top.seen.add(k); }
+    light(actionsOf(before, next));
+    panel();
+    if (pause) { stage.pause(); calls[calls.length - 1].waiting = true; panel(); }
+    const moved = events.some((e) => e.slot !== 'metodi');
+    if (moved) await show(v, 0.65); else await stage.wait(0.35);
+    // a method ended: its panel stays a moment, then the one of the method that called it
+    const c = calls[calls.length - 1];
+    if (c && c.done) { await stage.wait(0.45); calls.pop(); panel(); }
+  },
+  stop() { gsap.globalTimeline.clear(); },
+};
+/* the names of the variables, as the program calls them (nuovoNodo, newNode…): from the bindings line is not possible,
+   the stage knows only its slots; the labels use the names of the lessons in the language of FlowLab */
+function withNames(stage, values) {
+  const it = LANG === 'it';
+  return Object.assign({}, values, { $names: { nuovo: it ? 'nuovoNodo' : 'newNode', corrente: it ? 'corrente' : 'current', precedente: it ? 'precedente' : 'previous' } });
+}

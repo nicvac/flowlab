@@ -121,6 +121,12 @@ window.FlowLabStage = (host) => {
       });
     }
     for (const c of oo ? prog.classes : []) for (const a of c.attributes) if (a.static) out.push({ id: `${c.name}.${a.name}`, where: c.name, name: a.name, type: a.type, dims: a.array ? String(a.size || '').split(',').length : 0, attr: true });
+    // Class.*.name: the variable with that name in the method of the class running now (any of them)
+    if (oo) for (const v of out.slice()) {
+      const m = /^([^.]+)\.[^.]+\.([^.]+)$/.exec(v.id); if (!m) continue;
+      const id = `${m[1]}.*.${m[2]}`;
+      if (!out.some((x) => x.id.toLowerCase() === id.toLowerCase())) out.push({ id, where: `${m[1]}.*`, name: v.name, type: v.type, dims: v.dims });
+    }
     return out;
   }
   function compatible(slot, v) {
@@ -146,6 +152,8 @@ window.FlowLabStage = (host) => {
       if (out.some((x) => x.id.toLowerCase() === id.toLowerCase())) continue; // (the overloads: one choice)
       out.push({ id, name: f.name, where: c ? c.name : mod ? mod.name : '' });
     }
+    // Class.*: all the methods of a class
+    if (oo) for (const c of prog.classes) if (M.membersOf(prog, c).length > 1 || c !== M.mainClass(prog)) out.push({ id: `${c.name}.*`, name: L('stage.allTheMethods'), where: c.name });
     return out;
   }
   const findCall = (id) => callables().find((v) => v.id.toLowerCase() === String(id || '').toLowerCase());
@@ -170,16 +178,18 @@ window.FlowLabStage = (host) => {
      'Panda', speed: 90 }); an object already on the way (a cycle) or too deep: only { $class, $id } */
   function listOf(obj, depth, path) {
     const f = (n) => obj.fields && obj.fields.get(n);
-    if (depth > 4) return null;
     if (f('head') !== undefined && f('count') !== undefined) {
+      if (depth > 4) return null;
       const out = []; let node = f('head').value, guard = 0;
       while (node && node.v && guard++ < 100000) { const o = node.v; out.push(plain(o.fields.get('value').value, depth + 1, path)); node = o.fields.get('next').value; }
       return out;
     }
-    if (f('items') && f('count')) { const n = f('count').value ? f('count').value.v : 0; return f('items').items.slice(0, n).map((x) => plain(x, depth + 1, path)); }
+    if (f('items') && f('count')) { if (depth > 4) return null; const n = f('count').value ? f('count').value.v : 0; return f('items').items.slice(0, n).map((x) => plain(x, depth + 1, path)); }
     const rec = { $class: obj.cls.name, $id: obj.id };
-    path = path || new Set();
-    if (path.has(obj) || depth > 3) return rec;
+    // (a chain of nodes, as in a linked list, is followed for 60 levels; at most 400 objects in one value)
+    path = path || Object.assign(new Set(), { budget: 400 });
+    if (path.has(obj) || depth > 60 || path.budget <= 0) return rec;
+    path.budget--;
     path.add(obj);
     for (const [k, c] of obj.fields) {
       const name = c.name || k;
@@ -205,7 +215,7 @@ window.FlowLabStage = (host) => {
     const name = parts.pop().toLowerCase(), fn = parts.pop().toLowerCase(), cls = (parts.pop() || '').toLowerCase();
     for (let i = interp.stack.length - 1; i >= 0; i--) {
       const fr = interp.stack[i];
-      if (!fr.func || fr.func.name.toLowerCase() !== fn || fr.init) continue;
+      if (!fr.func || (fn !== '*' && fr.func.name.toLowerCase() !== fn) || fr.init) continue;
       if (cls && !(fr.cls && fr.cls.name.toLowerCase() === cls)) continue;
       const c = fr.vars.get(name); if (c) return withFrame ? { cell: c, frame: fr } : c;
     }
@@ -291,7 +301,7 @@ window.FlowLabStage = (host) => {
     for (const [k, s] of Object.entries(cur.info.slots)) {
       if (!isCall(s) || !cur.bindings[k]) continue;
       const parts = String(cur.bindings[k]).toLowerCase().split('.'), fn = parts.pop(), cls = parts.pop();
-      if (frame.func.name.toLowerCase() !== fn) continue;
+      if (fn !== '*' && frame.func.name.toLowerCase() !== fn) continue;
       const c = oo ? M.classOf(prog, frame.func) : null;
       if (cls && !(c && c.name.toLowerCase() === cls)) continue;
       const level = cur.interp.stack.filter((f) => f.func === frame.func && !f.init).length;

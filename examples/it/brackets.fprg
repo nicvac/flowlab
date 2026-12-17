@@ -1,0 +1,214 @@
+<?xml version="1.0"?>
+<flowgorithm fileversion="4.2">
+    <attributes>
+        <attribute name="name" value="Controllo delle parentesi"/>
+        <attribute name="authors" value="FlowLab"/>
+        <attribute name="about" value="Esercizio finale della lezione sulla pila: verifica se le parentesi tonde, quadre e graffe di un'espressione sono bilanciate con una Pila&lt;String&gt;, importata come modulo dall'esempio della pila. Ogni parentesi aperta va nella pila; ogni chiusa toglie la cima, che deve corrispondere. Lo stage mostra l'espressione e la pila."/>
+        <attribute name="saved" value="2026-12-17 08:00:00 AM"/>
+        <attribute name="created" value="Zmxvd2xhYjtsZXNzb25zOzIwMjYtMTItMTcgMDg6MDA6MDAgQU07MQ=="/>
+        <attribute name="edited" value="Zmxvd2xhYjticm93c2VyOzIwMjYtMTItMTcgMTE6NTA6NDAgQU07MQ=="/>
+    </attributes>
+    <flowlab-classes>
+        <class name="TestPila" parent="" x="600" y="40"/>
+        <class name="Nodo" parent="" tparams="T" module="Pila" module-src="url:https://raw.githubusercontent.com/nicvac/flowlab/main/examples/it/stack.fprg" x="40" y="40">
+            <attribute name="dato" type="T" array="False" size="" visibility="public" static="False" init=""/>
+            <attribute name="next" type="Nodo&lt;T&gt;" array="False" size="" visibility="public" static="False" init=""/>
+        </class>
+        <class name="Pila" parent="" tparams="T" module="Pila" module-src="url:https://raw.githubusercontent.com/nicvac/flowlab/main/examples/it/stack.fprg" x="40" y="250">
+            <attribute name="top" type="Nodo&lt;T&gt;" array="False" size="" visibility="private" static="False" init=""/>
+        </class>
+    </flowlab-classes>
+    <flowlab-options speed="instant" stage-speed="1" hidden="Nodo;Pila"/>
+    <flowlab-stages active="0" collapsed="False">
+        <stage file="brackets.flstage">
+            <bind slot="pila" variable="TestPila.parentesiBilanciate.pila"/>
+            <bind slot="espressione" variable="TestPila.parentesiBilanciate.espressione"/>
+            <bind slot="i" variable="TestPila.parentesiBilanciate.i"/>
+            <bind slot="ok" variable="TestPila.parentesiBilanciate.ok"/>
+            <bind slot="controllo" variable="TestPila.parentesiBilanciate"/>
+        </stage>
+    </flowlab-stages>
+    <function name="Main" type="None" variable="" flowlab-class="TestPila" flowlab-visibility="public" flowlab-static="True">
+        <parameters/>
+        <body>
+            <declare name="test" type="String" array="True" size="6"/>
+            <declare name="atteso" type="Boolean" array="True" size="6"/>
+            <declare name="i" type="Integer" array="False" size=""/>
+            <declare name="risultato" type="Boolean" array="False" size=""/>
+            <declare name="esito" type="String" array="False" size=""/>
+            <assign variable="test[0]" expression="&quot;{[()]}&quot;"/>
+            <assign variable="test[1]" expression="&quot;{[(])}&quot;"/>
+            <assign variable="test[2]" expression="&quot;((()))&quot;"/>
+            <assign variable="test[3]" expression="&quot;(]&quot;"/>
+            <assign variable="test[4]" expression="&quot;{[}&quot;"/>
+            <assign variable="test[5]" expression="&quot;&quot;"/>
+            <assign variable="atteso[0]" expression="true"/>
+            <assign variable="atteso[1]" expression="false"/>
+            <assign variable="atteso[2]" expression="true"/>
+            <assign variable="atteso[3]" expression="false"/>
+            <assign variable="atteso[4]" expression="false"/>
+            <assign variable="atteso[5]" expression="true"/>
+            <for variable="i" start="0" end="5" direction="inc" step="1">
+                <assign variable="risultato" expression="parentesiBilanciate(test[i])"/>
+                <if expression="risultato = atteso[i]">
+                    <then>
+                        <assign variable="esito" expression="&quot;✓&quot;"/>
+                    </then>
+                    <else>
+                        <assign variable="esito" expression="&quot;✗&quot;"/>
+                    </else>
+                </if>
+                <output expression="esito &amp; &quot; '&quot; &amp; test[i] &amp; &quot;' → &quot; &amp; risultato" newline="True"/>
+            </for>
+        </body>
+    </function>
+    <function name="parentesiBilanciate" type="Boolean" variable="ok" flowlab-class="TestPila" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="espressione" type="String" array="False"/>
+        </parameters>
+        <body>
+            <declare name="pila" type="Pila&lt;String&gt;" array="False" size=""/>
+            <declare name="i" type="Integer" array="False" size=""/>
+            <declare name="carattere, aperta" type="String" array="False" size=""/>
+            <declare name="ok" type="Boolean" array="False" size=""/>
+            <assign variable="pila" expression="new Pila&lt;String&gt;()"/>
+            <assign variable="ok" expression="true"/>
+            <assign variable="i" expression="0"/>
+            <comment text="Un carattere alla volta, finché le parentesi tornano"/>
+            <while expression="i &lt; Len(espressione) and ok">
+                <assign variable="carattere" expression="Char(espressione, i)"/>
+                <if expression="carattere = &quot;(&quot; or carattere = &quot;[&quot; or carattere = &quot;{&quot;">
+                    <then>
+                        <call expression="pila.push(carattere)"/>
+                    </then>
+                    <else>
+                        <if expression="carattere = &quot;)&quot; or carattere = &quot;]&quot; or carattere = &quot;}&quot;">
+                            <then>
+                                <if expression="pila.isEmpty()">
+                                    <then>
+                                        <assign variable="ok" expression="false"/>
+                                    </then>
+                                    <else>
+                                        <assign variable="aperta" expression="pila.pop()"/>
+                                        <if expression="not corrispondono(aperta, carattere)">
+                                            <then>
+                                                <assign variable="ok" expression="false"/>
+                                            </then>
+                                            <else/>
+                                        </if>
+                                    </else>
+                                </if>
+                            </then>
+                            <else/>
+                        </if>
+                    </else>
+                </if>
+                <assign variable="i" expression="i + 1"/>
+            </while>
+            <comment text="Alla fine la pila deve essere vuota"/>
+            <if expression="ok">
+                <then>
+                    <assign variable="ok" expression="pila.isEmpty()"/>
+                </then>
+                <else/>
+            </if>
+        </body>
+    </function>
+    <function name="corrispondono" type="Boolean" variable="corrisponde" flowlab-class="TestPila" flowlab-visibility="private" flowlab-static="True">
+        <parameters>
+            <parameter name="aperta" type="String" array="False"/>
+            <parameter name="chiusa" type="String" array="False"/>
+        </parameters>
+        <body>
+            <declare name="corrisponde" type="Boolean" array="False" size=""/>
+            <assign variable="corrisponde" expression="(aperta = &quot;(&quot; and chiusa = &quot;)&quot;) or (aperta = &quot;[&quot; and chiusa = &quot;]&quot;) or (aperta = &quot;{&quot; and chiusa = &quot;}&quot;)"/>
+        </body>
+    </function>
+    <function name="Nodo" type="None" variable="" flowlab-class="Nodo" flowlab-visibility="public" flowlab-static="False" flowlab-ctor="True">
+        <parameters>
+            <parameter name="d" type="T" array="False"/>
+        </parameters>
+        <body>
+            <assign variable="dato" expression="d"/>
+            <assign variable="next" expression="null"/>
+        </body>
+    </function>
+    <function name="Pila" type="None" variable="" flowlab-class="Pila" flowlab-visibility="public" flowlab-static="False" flowlab-ctor="True">
+        <parameters/>
+        <body>
+            <assign variable="top" expression="null"/>
+        </body>
+    </function>
+    <function name="isEmpty" type="Boolean" variable="vuota" flowlab-class="Pila" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="vuota" type="Boolean" array="False" size=""/>
+            <assign variable="vuota" expression="top = null"/>
+        </body>
+    </function>
+    <function name="push" type="None" variable="" flowlab-class="Pila" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="dato" type="T" array="False"/>
+        </parameters>
+        <body>
+            <declare name="nuovoNodo" type="Nodo&lt;T&gt;" array="False" size=""/>
+            <assign variable="nuovoNodo" expression="new Nodo&lt;T&gt;(dato)"/>
+            <assign variable="nuovoNodo.next" expression="top"/>
+            <assign variable="top" expression="nuovoNodo"/>
+        </body>
+    </function>
+    <function name="pop" type="T" variable="dato" flowlab-class="Pila" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="dato" type="T" array="False" size=""/>
+            <if expression="isEmpty()">
+                <then>
+                    <throw expression="new Exception(&quot;Pila vuota&quot;)"/>
+                </then>
+                <else/>
+            </if>
+            <assign variable="dato" expression="top.dato"/>
+            <assign variable="top" expression="top.next"/>
+        </body>
+    </function>
+    <function name="peek" type="T" variable="dato" flowlab-class="Pila" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="dato" type="T" array="False" size=""/>
+            <if expression="isEmpty()">
+                <then>
+                    <throw expression="new Exception(&quot;Pila vuota&quot;)"/>
+                </then>
+                <else/>
+            </if>
+            <assign variable="dato" expression="top.dato"/>
+        </body>
+    </function>
+    <function name="size" type="Integer" variable="contatore" flowlab-class="Pila" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="contatore" type="Integer" array="False" size=""/>
+            <declare name="corrente" type="Nodo&lt;T&gt;" array="False" size=""/>
+            <assign variable="contatore" expression="0"/>
+            <assign variable="corrente" expression="top"/>
+            <while expression="corrente != null">
+                <assign variable="contatore" expression="contatore + 1"/>
+                <assign variable="corrente" expression="corrente.next"/>
+            </while>
+        </body>
+    </function>
+    <function name="toString" type="String" variable="s" flowlab-class="Pila" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="s" type="String" array="False" size=""/>
+            <declare name="corrente" type="Nodo&lt;T&gt;" array="False" size=""/>
+            <assign variable="s" expression="&quot;[CIMA] &quot;"/>
+            <assign variable="corrente" expression="top"/>
+            <while expression="corrente != null">
+                <assign variable="s" expression="s &amp; corrente.dato &amp; &quot; → &quot;"/>
+                <assign variable="corrente" expression="corrente.next"/>
+            </while>
+            <assign variable="s" expression="s &amp; &quot;[FONDO]&quot;"/>
+        </body>
+    </function>
+</flowgorithm>

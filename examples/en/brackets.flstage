@@ -1,0 +1,152 @@
+// FlowLab Stage — «Le parentesi e la pila»: the expression is a row of tiles read one at a time; each opening bracket
+// goes on top of the pile, each closing one takes the top away and they must match. At the end the pile must be empty.
+export const bindings = {"pila":"StackTest.balanced.stack","espressione":"StackTest.balanced.expression","i":"StackTest.balanced.i","ok":"StackTest.balanced.ok","controllo":"StackTest.balanced"};
+
+import { gsap } from 'https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js';
+
+const TEXTS = {
+  it: { title: 'Le parentesi e la pila', pile: 'La pila', top: 'cima', empty: 'vuota', yes: 'bilanciata', no: 'non bilanciata', match: 'corrispondono', nomatch: 'non corrispondono', emptyPop: 'pila vuota: manca l\'aperta', left: 'restano aperte', history: 'Espressioni controllate', waiting: 'In attesa di un\'espressione…', blank: '(vuota)' },
+  en: { title: 'Brackets and the stack', pile: 'The stack', top: 'top', empty: 'empty', yes: 'balanced', no: 'not balanced', match: 'they match', nomatch: 'they do not match', emptyPop: 'empty stack: the opening is missing', left: 'still open', history: 'Expressions checked', waiting: 'Waiting for an expression…', blank: '(empty)' },
+};
+let T = TEXTS.en;
+const FONT = 'Atkinson Hyperlegible, Avenir Next, Segoe UI, system-ui, sans-serif', MONO = 'JetBrains Mono, Menlo, Consolas, monospace';
+const C = { paper: '#f2f6fb', ink: '#1f2937', soft: '#64748b', tile: '#ffffff', edge: '#cbd5e1', cur: '#2563eb', ok: '#16a34a', bad: '#dc2626', plate: ['#fde68a', '#bfdbfe', '#fbcfe8', '#bbf7d0', '#ddd6fe'] };
+const OPEN = '([{', CLOSE = ')]}';
+const TILE = 40, TX = 40, TY = 92, PX = 150, PBASE = 396, PH = 34;
+let st, gTiles, gCursor, gPile, gSide, gMsg;
+let expr = '', idx = -1, pile = [], plates = [], history = [], cur = null;
+
+const isRec = (v) => v && typeof v === 'object' && v.$id != null;
+/* the values in the stack, from the top down */
+function items(p) {
+  const out = []; if (!isRec(p)) return out;
+  let n = p.top !== undefined ? p.top : Object.values(p).find((v) => isRec(v) || v === null), guard = 0;
+  while (isRec(n) && guard++ < 200) { const vk = Object.keys(n).find((x) => x[0] !== '$' && x !== 'next'); out.push(String(n[vk])); n = n.next; }
+  return out;
+}
+const el = (tag, a, p) => st.el(tag, a, p);
+function tiles() {
+  gTiles.replaceChildren();
+  const chars = [...expr];
+  if (!chars.length) { el('text', { x: TX, y: TY + 26, 'font-family': FONT, 'font-size': 15, fill: C.soft, text: cur ? T.blank : T.waiting }, gTiles); return; }
+  chars.forEach((ch, i) => {
+    const g = el('g', { transform: `translate(${TX + i * (TILE + 8)} ${TY})` }, gTiles);
+    el('rect', { width: TILE, height: TILE + 6, rx: 8, fill: C.tile, stroke: i === idx ? C.cur : C.edge, 'stroke-width': i === idx ? 2.5 : 1.5 }, g);
+    el('text', { x: TILE / 2, y: TILE / 2 + 9, 'text-anchor': 'middle', 'font-family': MONO, 'font-size': 24, 'font-weight': 700, fill: OPEN.includes(ch) ? '#9a3412' : CLOSE.includes(ch) ? '#1e3a8a' : C.soft, text: ch }, g);
+    el('text', { x: TILE / 2, y: TILE + 22, 'text-anchor': 'middle', 'font-family': MONO, 'font-size': 10.5, fill: C.soft, text: String(i) }, g);
+  });
+}
+function cursor() {
+  gCursor.replaceChildren();
+  if (idx < 0 || idx >= [...expr].length) return;
+  const x = TX + idx * (TILE + 8) + TILE / 2;
+  el('path', { d: `M${x} ${TY - 8}l-8 -12h16z`, fill: C.cur }, gCursor);
+  el('text', { x, y: TY - 26, 'text-anchor': 'middle', 'font-family': MONO, 'font-size': 12, 'font-weight': 700, fill: C.cur, text: `i = ${idx}` }, gCursor);
+}
+const plateY = (k) => PBASE - k * (PH + 4); // k: from the bottom, 0 the plate at the bottom
+function plate(ch, k) {
+  const g = el('g', {}, gPile);
+  el('rect', { x: -46, y: 0, width: 92, height: PH, rx: 10, fill: C.plate[k % C.plate.length], stroke: '#94a3b8', 'stroke-width': 1.5 }, g);
+  el('text', { x: 0, y: PH / 2 + 8, 'text-anchor': 'middle', 'font-family': MONO, 'font-size': 22, 'font-weight': 700, fill: C.ink, text: ch }, g);
+  return g;
+}
+function pileFrame() {
+  const f = el('g');
+  el('text', { x: PX, y: 178, 'text-anchor': 'middle', 'font-family': FONT, 'font-size': 14, 'font-weight': 800, fill: C.ink, text: T.pile }, f);
+  el('path', { d: `M${PX - 58} 190V${PBASE + PH + 4}H${PX + 58}V190`, fill: 'none', stroke: '#94a3b8', 'stroke-width': 3, 'stroke-linejoin': 'round' }, f);
+  return f;
+}
+function layoutPile(dur) {
+  // plates[0] is the bottom; the top has the label
+  const n = plates.length;
+  plates.forEach((g, k) => gsap.to(g, { x: PX, y: plateY(k), duration: dur }));
+  gPile.querySelectorAll('.toplabel').forEach((x) => x.remove());
+  const t = el('text', { class: 'toplabel', x: PX + 64, y: n ? plateY(n - 1) + 22 : PBASE + 22, 'font-family': FONT, 'font-size': 12, 'font-weight': 700, fill: C.cur, text: n ? `← ${T.top}` : T.empty }, gPile);
+  gsap.from(t, { opacity: 0, duration: dur });
+}
+function message(text, color) {
+  gMsg.replaceChildren(); if (!text) return;
+  const w = text.length * 8.5 + 30;
+  el('rect', { x: 290, y: 250, width: w, height: 36, rx: 18, fill: color }, gMsg);
+  el('text', { x: 290 + w / 2, y: 274, 'text-anchor': 'middle', 'font-family': FONT, 'font-size': 15, 'font-weight': 800, fill: '#fff', text }, gMsg);
+}
+function side() {
+  gSide.replaceChildren();
+  el('rect', { x: 560, y: 160, width: 222, height: 272, rx: 14, fill: '#fff', stroke: C.edge, 'stroke-width': 1.5 }, gSide);
+  el('text', { x: 576, y: 188, 'font-family': FONT, 'font-size': 14, 'font-weight': 800, fill: C.ink, text: T.history }, gSide);
+  history.slice(-8).forEach((h, i) => {
+    const y = 214 + i * 27;
+    el('text', { x: 576, y, 'font-family': MONO, 'font-size': 14, 'font-weight': 700, fill: C.ink, text: h.e === '' ? '""' : h.e }, gSide);
+    el('text', { x: 770, y, 'text-anchor': 'end', 'font-family': FONT, 'font-size': 12.5, 'font-weight': 700, fill: h.ok ? C.ok : C.bad, text: h.ok ? `✓ ${T.yes}` : `✗ ${T.no}` }, gSide);
+  });
+}
+function setPile(list) {
+  // list: from the top down
+  gPile.querySelectorAll('g').forEach((g) => g.remove());
+  plates = list.slice().reverse().map((ch, k) => plate(ch, k));
+  plates.forEach((g, k) => gsap.set(g, { x: PX, y: plateY(k) }));
+  layoutPile(0);
+}
+
+export default {
+  name: { it: 'Le parentesi e la pila', en: 'Brackets and the stack' },
+  description: { it: 'L\'espressione come fila di tessere lette una alla volta: le parentesi aperte salgono sulla pila, ogni chiusa toglie la cima e devono corrispondere. Alla fine la pila deve essere vuota.', en: 'The expression as a row of tiles read one at a time: the opening brackets go up on the stack, each closing one takes the top away and they must match. At the end the stack must be empty.' },
+  slots: {
+    pila: { type: '*', label: { it: 'La pila', en: 'The stack' } },
+    espressione: { type: 'String', label: { it: 'L\'espressione', en: 'The expression' } },
+    i: { type: 'Integer', optional: true, assign: true, label: { it: 'La posizione letta (i)', en: 'The position read (i)' } },
+    ok: { type: 'Boolean', optional: true, label: { it: 'Va ancora bene (ok)', en: 'Still fine (ok)' } },
+    controllo: { kind: 'call', optional: true, label: { it: 'La funzione che controlla', en: 'The function that checks' } },
+  },
+  setup(stage) {
+    st = stage; T = TEXTS[stage.lang] || TEXTS.en;
+    stage.onSpeed((s) => gsap.globalTimeline.timeScale(s));
+    el('rect', { x: 0, y: 0, width: 800, height: 450, fill: C.paper });
+    el('text', { x: 24, y: 38, 'font-family': FONT, 'font-size': 20, 'font-weight': 800, fill: C.ink, text: T.title });
+    pileFrame();
+    gTiles = el('g'); gCursor = el('g'); gPile = el('g'); gMsg = el('g'); gSide = el('g');
+  },
+  reset(stage, values) {
+    expr = values.espressione || ''; idx = values.i == null ? -1 : values.i; history = []; cur = null;
+    setPile(items(values.pila)); tiles(); cursor(); message(''); side();
+  },
+  async update(stage, events, values) {
+    for (const e of events) {
+      if (e.slot === 'controllo' && e.kind === 'enter') {
+        cur = { e: String(Object.values(e.args || {})[0] ?? '') }; expr = cur.e; idx = -1; setPile([]); tiles(); cursor(); message('');
+        await stage.wait(0.5);
+      } else if (e.slot === 'controllo' && e.kind === 'exit' && cur) {
+        const ok = !!e.result;
+        const left = items(values.pila).length;
+        message(ok ? `✓ ${T.yes}` : `✗ ${T.no}${left && ok === false && idx >= [...expr].length ? ' · ' + T.left : ''}`, ok ? C.ok : C.bad);
+        history.push({ e: cur.e, ok }); side(); cur = null;
+        await stage.wait(1.1);
+      } else if (e.slot === 'espressione') { expr = e.value || ''; tiles(); cursor(); }
+      else if (e.slot === 'i') { idx = e.value == null ? -1 : e.value; tiles(); cursor(); message(''); await stage.wait(0.3); }
+      else if (e.slot === 'ok' && e.value === false && e.old !== undefined) {
+        // the check fails here: the reason
+        const ch = [...expr][idx];
+        message(plates.length || !CLOSE.includes(ch) ? `✗ ${T.nomatch}` : `✗ ${T.emptyPop}`, C.bad);
+        await stage.wait(0.9);
+      } else if (e.slot === 'pila' && e.kind !== 'vanish' && e.kind !== 'appear') {
+        const now = items(e.after), before = items(e.before);
+        if (now.length === before.length + 1) {
+          // push: a copy of the tile flies on top of the pile
+          const g = plate(now[0], plates.length); plates.push(g);
+          gsap.set(g, { x: TX + idx * (TILE + 8) + TILE / 2, y: TY });
+          await gsap.to(g, { x: PX, y: plateY(plates.length - 1), duration: 0.6, ease: 'power2.inOut' });
+          layoutPile(0.2);
+        } else if (now.length === before.length - 1 && plates.length) {
+          // pop: the top flies up to the closing bracket; do they match?
+          const g = plates.pop(), open = before[0], ch = [...expr][idx];
+          const good = OPEN.indexOf(open) >= 0 && OPEN.indexOf(open) === CLOSE.indexOf(ch);
+          await gsap.to(g, { x: TX + idx * (TILE + 8) + TILE / 2, y: TY + TILE + 30, duration: 0.55, ease: 'power2.inOut' });
+          message(good ? `✓ ${open}${ch} ${T.match}` : `✗ ${open}${ch} ${T.nomatch}`, good ? C.ok : C.bad);
+          await gsap.to(g, { opacity: 0, scale: good ? 0.6 : 1.1, duration: 0.45, delay: 0.25 });
+          g.remove(); layoutPile(0.2);
+        } else { setPile(now); await stage.wait(0.2); }
+      }
+    }
+  },
+  stop() {},
+};

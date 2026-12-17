@@ -1,0 +1,214 @@
+<?xml version="1.0"?>
+<flowgorithm fileversion="4.2">
+    <attributes>
+        <attribute name="name" value="Brackets check"/>
+        <attribute name="authors" value="FlowLab"/>
+        <attribute name="about" value="Final exercise of the lesson on the stack: checks whether the round, square and curly brackets of an expression are balanced with a Stack&lt;String&gt;, imported as a module from the example of the stack. Each opening bracket goes on the stack; each closing one takes the top away, and they must match. The stage shows the expression and the stack."/>
+        <attribute name="saved" value="2026-12-17 08:00:00 AM"/>
+        <attribute name="created" value="Zmxvd2xhYjtsZXNzb25zOzIwMjYtMTItMTcgMDg6MDA6MDAgQU07MQ=="/>
+        <attribute name="edited" value="Zmxvd2xhYjticm93c2VyOzIwMjYtMTItMTcgMTE6NTA6NDAgQU07MQ=="/>
+    </attributes>
+    <flowlab-classes>
+        <class name="StackTest" parent="" x="600" y="40"/>
+        <class name="Node" parent="" tparams="T" module="Stack" module-src="url:https://raw.githubusercontent.com/nicvac/flowlab/main/examples/en/stack.fprg" x="40" y="40">
+            <attribute name="data" type="T" array="False" size="" visibility="public" static="False" init=""/>
+            <attribute name="next" type="Node&lt;T&gt;" array="False" size="" visibility="public" static="False" init=""/>
+        </class>
+        <class name="Stack" parent="" tparams="T" module="Stack" module-src="url:https://raw.githubusercontent.com/nicvac/flowlab/main/examples/en/stack.fprg" x="40" y="250">
+            <attribute name="top" type="Node&lt;T&gt;" array="False" size="" visibility="private" static="False" init=""/>
+        </class>
+    </flowlab-classes>
+    <flowlab-options speed="instant" stage-speed="1" hidden="Node;Stack"/>
+    <flowlab-stages active="0" collapsed="False">
+        <stage file="brackets.flstage">
+            <bind slot="pila" variable="StackTest.balanced.stack"/>
+            <bind slot="espressione" variable="StackTest.balanced.expression"/>
+            <bind slot="i" variable="StackTest.balanced.i"/>
+            <bind slot="ok" variable="StackTest.balanced.ok"/>
+            <bind slot="controllo" variable="StackTest.balanced"/>
+        </stage>
+    </flowlab-stages>
+    <function name="Main" type="None" variable="" flowlab-class="StackTest" flowlab-visibility="public" flowlab-static="True">
+        <parameters/>
+        <body>
+            <declare name="tests" type="String" array="True" size="6"/>
+            <declare name="expected" type="Boolean" array="True" size="6"/>
+            <declare name="i" type="Integer" array="False" size=""/>
+            <declare name="result" type="Boolean" array="False" size=""/>
+            <declare name="mark" type="String" array="False" size=""/>
+            <assign variable="tests[0]" expression="&quot;{[()]}&quot;"/>
+            <assign variable="tests[1]" expression="&quot;{[(])}&quot;"/>
+            <assign variable="tests[2]" expression="&quot;((()))&quot;"/>
+            <assign variable="tests[3]" expression="&quot;(]&quot;"/>
+            <assign variable="tests[4]" expression="&quot;{[}&quot;"/>
+            <assign variable="tests[5]" expression="&quot;&quot;"/>
+            <assign variable="expected[0]" expression="true"/>
+            <assign variable="expected[1]" expression="false"/>
+            <assign variable="expected[2]" expression="true"/>
+            <assign variable="expected[3]" expression="false"/>
+            <assign variable="expected[4]" expression="false"/>
+            <assign variable="expected[5]" expression="true"/>
+            <for variable="i" start="0" end="5" direction="inc" step="1">
+                <assign variable="result" expression="balanced(tests[i])"/>
+                <if expression="result = expected[i]">
+                    <then>
+                        <assign variable="mark" expression="&quot;✓&quot;"/>
+                    </then>
+                    <else>
+                        <assign variable="mark" expression="&quot;✗&quot;"/>
+                    </else>
+                </if>
+                <output expression="mark &amp; &quot; '&quot; &amp; tests[i] &amp; &quot;' → &quot; &amp; result" newline="True"/>
+            </for>
+        </body>
+    </function>
+    <function name="balanced" type="Boolean" variable="ok" flowlab-class="StackTest" flowlab-visibility="public" flowlab-static="True">
+        <parameters>
+            <parameter name="expression" type="String" array="False"/>
+        </parameters>
+        <body>
+            <declare name="stack" type="Stack&lt;String&gt;" array="False" size=""/>
+            <declare name="i" type="Integer" array="False" size=""/>
+            <declare name="character, opening" type="String" array="False" size=""/>
+            <declare name="ok" type="Boolean" array="False" size=""/>
+            <assign variable="stack" expression="new Stack&lt;String&gt;()"/>
+            <assign variable="ok" expression="true"/>
+            <assign variable="i" expression="0"/>
+            <comment text="One character at a time, while the brackets match"/>
+            <while expression="i &lt; Len(expression) and ok">
+                <assign variable="character" expression="Char(expression, i)"/>
+                <if expression="character = &quot;(&quot; or character = &quot;[&quot; or character = &quot;{&quot;">
+                    <then>
+                        <call expression="stack.push(character)"/>
+                    </then>
+                    <else>
+                        <if expression="character = &quot;)&quot; or character = &quot;]&quot; or character = &quot;}&quot;">
+                            <then>
+                                <if expression="stack.isEmpty()">
+                                    <then>
+                                        <assign variable="ok" expression="false"/>
+                                    </then>
+                                    <else>
+                                        <assign variable="opening" expression="stack.pop()"/>
+                                        <if expression="not match(opening, character)">
+                                            <then>
+                                                <assign variable="ok" expression="false"/>
+                                            </then>
+                                            <else/>
+                                        </if>
+                                    </else>
+                                </if>
+                            </then>
+                            <else/>
+                        </if>
+                    </else>
+                </if>
+                <assign variable="i" expression="i + 1"/>
+            </while>
+            <comment text="At the end the stack must be empty"/>
+            <if expression="ok">
+                <then>
+                    <assign variable="ok" expression="stack.isEmpty()"/>
+                </then>
+                <else/>
+            </if>
+        </body>
+    </function>
+    <function name="match" type="Boolean" variable="matches" flowlab-class="StackTest" flowlab-visibility="private" flowlab-static="True">
+        <parameters>
+            <parameter name="opening" type="String" array="False"/>
+            <parameter name="closing" type="String" array="False"/>
+        </parameters>
+        <body>
+            <declare name="matches" type="Boolean" array="False" size=""/>
+            <assign variable="matches" expression="(opening = &quot;(&quot; and closing = &quot;)&quot;) or (opening = &quot;[&quot; and closing = &quot;]&quot;) or (opening = &quot;{&quot; and closing = &quot;}&quot;)"/>
+        </body>
+    </function>
+    <function name="Node" type="None" variable="" flowlab-class="Node" flowlab-visibility="public" flowlab-static="False" flowlab-ctor="True">
+        <parameters>
+            <parameter name="d" type="T" array="False"/>
+        </parameters>
+        <body>
+            <assign variable="data" expression="d"/>
+            <assign variable="next" expression="null"/>
+        </body>
+    </function>
+    <function name="Stack" type="None" variable="" flowlab-class="Stack" flowlab-visibility="public" flowlab-static="False" flowlab-ctor="True">
+        <parameters/>
+        <body>
+            <assign variable="top" expression="null"/>
+        </body>
+    </function>
+    <function name="isEmpty" type="Boolean" variable="empty" flowlab-class="Stack" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="empty" type="Boolean" array="False" size=""/>
+            <assign variable="empty" expression="top = null"/>
+        </body>
+    </function>
+    <function name="push" type="None" variable="" flowlab-class="Stack" flowlab-visibility="public" flowlab-static="False">
+        <parameters>
+            <parameter name="data" type="T" array="False"/>
+        </parameters>
+        <body>
+            <declare name="newNode" type="Node&lt;T&gt;" array="False" size=""/>
+            <assign variable="newNode" expression="new Node&lt;T&gt;(data)"/>
+            <assign variable="newNode.next" expression="top"/>
+            <assign variable="top" expression="newNode"/>
+        </body>
+    </function>
+    <function name="pop" type="T" variable="data" flowlab-class="Stack" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="data" type="T" array="False" size=""/>
+            <if expression="isEmpty()">
+                <then>
+                    <throw expression="new Exception(&quot;Empty stack&quot;)"/>
+                </then>
+                <else/>
+            </if>
+            <assign variable="data" expression="top.data"/>
+            <assign variable="top" expression="top.next"/>
+        </body>
+    </function>
+    <function name="peek" type="T" variable="data" flowlab-class="Stack" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="data" type="T" array="False" size=""/>
+            <if expression="isEmpty()">
+                <then>
+                    <throw expression="new Exception(&quot;Empty stack&quot;)"/>
+                </then>
+                <else/>
+            </if>
+            <assign variable="data" expression="top.data"/>
+        </body>
+    </function>
+    <function name="size" type="Integer" variable="counter" flowlab-class="Stack" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="counter" type="Integer" array="False" size=""/>
+            <declare name="current" type="Node&lt;T&gt;" array="False" size=""/>
+            <assign variable="counter" expression="0"/>
+            <assign variable="current" expression="top"/>
+            <while expression="current != null">
+                <assign variable="counter" expression="counter + 1"/>
+                <assign variable="current" expression="current.next"/>
+            </while>
+        </body>
+    </function>
+    <function name="toString" type="String" variable="s" flowlab-class="Stack" flowlab-visibility="public" flowlab-static="False">
+        <parameters/>
+        <body>
+            <declare name="s" type="String" array="False" size=""/>
+            <declare name="current" type="Node&lt;T&gt;" array="False" size=""/>
+            <assign variable="s" expression="&quot;[TOP] &quot;"/>
+            <assign variable="current" expression="top"/>
+            <while expression="current != null">
+                <assign variable="s" expression="s &amp; current.data &amp; &quot; → &quot;"/>
+                <assign variable="current" expression="current.next"/>
+            </while>
+            <assign variable="s" expression="s &amp; &quot;[BOTTOM]&quot;"/>
+        </body>
+    </function>
+</flowgorithm>
