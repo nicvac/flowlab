@@ -4,11 +4,11 @@
         <attribute name="name" value="Operazioni fondamentali sui vettori"/>
         <attribute name="authors" value="Nicola Vacca"/>
         <attribute name="about" value="Vettore di N elementi (sovrallocato 2N) con menu: visualizza, inserisci ed elimina elemento in una posizione, esci. Funzioni azzeraVettore, visualizzaVettore, inserisciElemento, inserisciElementoFast, eliminaElemento, eliminaElementoFast."/>
-        <attribute name="saved" value="2026-12-18 06:20:33 PM"/>
+        <attribute name="saved" value="2026-12-18 07:05:21 PM"/>
         <attribute name="created" value="Zmxvd2xhYjticm93c2VyOzIwMjYtMTEtMjggMDM6MTc6MjYgUE07MQ=="/>
-        <attribute name="edited" value="Zmxvd2xhYjticm93c2VyOzIwMjYtMTItMTggMDY6MjA6MzMgUE07MQ=="/>
+        <attribute name="edited" value="Zmxvd2xhYjticm93c2VyOzIwMjYtMTItMTggMDc6MDU6MjEgUE07MQ=="/>
     </attributes>
-    <flowlab-stages active="0" collapsed="True">
+    <flowlab-stages active="0" collapsed="False">
         <stage file="Operazioni_vettori_menu.flstage">
             <bind slot="ins_V" variable="inserisciElemento.V"/>
             <bind slot="ins_W" variable="inserisciElemento.W"/>
@@ -34,6 +34,10 @@
             <bind slot="delFast_idx" variable="eliminaElementoFast.idx"/>
             <bind slot="delFast_N" variable="eliminaElementoFast.N"/>
             <bind slot="delFast_N2" variable="eliminaElementoFast.N2"/>
+            <bind slot="dupl_V" variable="rimuoviDuplicati.V"/>
+            <bind slot="dupl_N" variable="rimuoviDuplicati.N"/>
+            <bind slot="dupl_i" variable="rimuoviDuplicati.i"/>
+            <bind slot="dupl_j" variable="rimuoviDuplicati.j"/>
         </stage>
     </flowlab-stages>
     <function name="Main" type="None" variable="">
@@ -274,9 +278,11 @@
                         <then>
                             <assign variable="N" expression="eliminaElemento(V,N,j)"/>
                         </then>
-                        <else/>
+                        <else>
+                            <assign variable="j" expression="j+1"/>
+                        </else>
                     </if>
-                    <assign variable="j" expression="j+1"/>
+                    <comment text="j va incrementato solo se non ho rimosso il duplicato. Se elimino un elemento, j punterà alla prossima cella per effetto della rimozione di un elemento (j non cambia, ma il vettore scala di un elemento)."/>
                 </while>
                 <assign variable="i" expression="i + 1"/>
             </while>

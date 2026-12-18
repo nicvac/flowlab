@@ -1,9 +1,9 @@
-// FlowLab Stage — «Operazioni sui vettori»: una sola scena per le quattro funzioni del programma. Quando parte una
-// di loro (inserisciElemento, inserisciElementoFast, eliminaElemento, eliminaElementoFast) la scena mostra la sua parte:
-// i vettori V (e W) in verticale come alla lavagna, con le frecce degli indici e i valori che si spostano.
+// FlowLab Stage — «Operazioni sui vettori»: una sola scena per le cinque funzioni del programma. Quando parte una
+// di loro (inserisciElemento, inserisciElementoFast, eliminaElemento, eliminaElementoFast, rimuoviDuplicati) la scena
+// mostra la sua parte: i vettori V (e W) in verticale come alla lavagna, con le frecce degli indici e i valori che si spostano.
 // Ogni parte è scritta come uno stage a sé, dentro una funzione: ha le sue variabili e non tocca quelle delle altre.
-// Le variabili di ogni funzione hanno un prefisso: ins_ (inserisciElemento), insFast_, del_ (eliminaElemento), delFast_.
-export const bindings = {"ins_V":"inserisciElemento.V","ins_W":"inserisciElemento.W","ins_i":"inserisciElemento.i","ins_idx":"inserisciElemento.idx","ins_N":"inserisciElemento.N","ins_N2":"inserisciElemento.N2","ins_e":"inserisciElemento.e","insFast_V":"inserisciElementoFast.V","insFast_i":"inserisciElementoFast.i","insFast_idx":"inserisciElementoFast.idx","insFast_N":"inserisciElementoFast.N","insFast_N2":"inserisciElementoFast.N2","insFast_e":"inserisciElementoFast.e","del_V":"eliminaElemento.V","del_W":"eliminaElemento.W","del_i":"eliminaElemento.i","del_idx":"eliminaElemento.idx","del_N":"eliminaElemento.N","del_N2":"eliminaElemento.N2","delFast_V":"eliminaElementoFast.V","delFast_i":"eliminaElementoFast.i","delFast_idx":"eliminaElementoFast.idx","delFast_N":"eliminaElementoFast.N","delFast_N2":"eliminaElementoFast.N2"};
+// Le variabili di ogni funzione hanno un prefisso: ins_, insFast_, del_, delFast_, dupl_ (rimuoviDuplicati).
+export const bindings = {"ins_V":"inserisciElemento.V","ins_W":"inserisciElemento.W","ins_i":"inserisciElemento.i","ins_idx":"inserisciElemento.idx","ins_N":"inserisciElemento.N","ins_N2":"inserisciElemento.N2","ins_e":"inserisciElemento.e","insFast_V":"inserisciElementoFast.V","insFast_i":"inserisciElementoFast.i","insFast_idx":"inserisciElementoFast.idx","insFast_N":"inserisciElementoFast.N","insFast_N2":"inserisciElementoFast.N2","insFast_e":"inserisciElementoFast.e","del_V":"eliminaElemento.V","del_W":"eliminaElemento.W","del_i":"eliminaElemento.i","del_idx":"eliminaElemento.idx","del_N":"eliminaElemento.N","del_N2":"eliminaElemento.N2","delFast_V":"eliminaElementoFast.V","delFast_i":"eliminaElementoFast.i","delFast_idx":"eliminaElementoFast.idx","delFast_N":"eliminaElementoFast.N","delFast_N2":"eliminaElementoFast.N2","dupl_V":"rimuoviDuplicati.V","dupl_N":"rimuoviDuplicati.N","dupl_i":"rimuoviDuplicati.i","dupl_j":"rimuoviDuplicati.j"};
 
 import { gsap } from 'https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js';
 
@@ -1680,6 +1680,539 @@ function partEliminaFast() {
   };
 }
 /* ================================================================================================================ */
+// Parte «Rimozione dei duplicati da un vettore»: il vettore V disegnato in verticale, come alla lavagna. Si vede
+// rimuoviDuplicati fissare ogni elemento V[i] (freccia blu i) e scorrere i successivi con V[j] (freccia arancione j)
+// confrontandoli a coppia. Quando trova un duplicato (V[i] == V[j]), richiama eliminaElemento(V, N, j) come scatola
+// nera: il duplicato sparisce, gli elementi sotto risalgono di una cella e l'ultima cella non è più in uso.
+function partRimuoviDuplicati() {
+  /* the texts in the language of FlowLab (stage.lang): Italian and English; any other language takes English */
+  const TEXTS = {
+    it: {
+      title: 'rimuoviDuplicati(V, N)',
+      wait: 'In attesa della chiamata a rimuoviDuplicati…',
+      cells: (n) => `(${n} celle)`,
+      vars: 'Variabili',
+      dupBadge: 'duplicato!',
+      diffBadge: 'diversi',
+      removed: 'rimosso',
+      legendOver: ['cella non in uso', '(sovrallocata)'],
+      legendDup: ['V[j]: duplicato', 'da eliminare'],
+      phases: {
+        start: ['i = 0, j = 0', 'Per ogni elemento V[i], scorro gli elementi successivi per cercare duplicati'],
+        scan: ['V[i] == V[j] ?', 'Confronto V[i] con V[j]: sono diversi, proseguo con j'],
+        match: ['V[i] == V[j] !', 'Duplicato trovato in V[j]: sto per chiamare eliminaElemento(V, N, j)'],
+        delete: ['eliminaElemento(V, N, j)', 'Elimino V[j]: gli elementi dopo j risalgono di una cella e N diminuisce di 1'],
+        nextI: ['i = i + 1', 'Finito il controllo per questo elemento: passo al prossimo indice i'],
+        done: ['✓ fine', 'Scansione completata: V ora ha N elementi in uso senza i duplicati rimossi'],
+      },
+    },
+    en: {
+      title: 'rimuoviDuplicati(V, N)',
+      wait: 'Waiting for a call to rimuoviDuplicati…',
+      cells: (n) => `(${n} cells)`,
+      vars: 'Variables',
+      dupBadge: 'duplicate!',
+      diffBadge: 'different',
+      removed: 'removed',
+      legendOver: ['cell not in use', '(over-allocated)'],
+      legendDup: ['V[j]: duplicate', 'to delete'],
+      phases: {
+        start: ['i = 0, j = 0', 'For each element V[i], scan the following elements to find duplicates'],
+        scan: ['V[i] == V[j] ?', 'Compare V[i] with V[j]: they differ, move on with j'],
+        match: ['V[i] == V[j] !', 'Duplicate found at V[j]: about to call eliminaElemento(V, N, j)'],
+        delete: ['eliminaElemento(V, N, j)', 'Delete V[j]: elements after j move up one cell and N decreases by 1'],
+        nextI: ['i = i + 1', 'Done checking this element: move on to the next index i'],
+        done: ['✓ done', 'Scan complete: V now has N elements in use without the removed duplicates'],
+      },
+    },
+  };
+  let T = TEXTS.en;
+  let st; // the stage, kept by setup
+
+  /* --------------------------- the look: a drawing on a white board --------------------------- */
+  const FONT = '"Patrick Hand", "Comic Sans MS", "Segoe Print", cursive';
+  const INK = '#222222', MUTED = '#8a8a8a';
+  const C_I = '#1565c0', C_I_BG = '#e8f1fb';     // i: blue (fixed element)
+  const C_J = '#e65100', C_J_BG = '#fff3e0';     // j: orange (element compared)
+  const C_DUP = '#7b1fa2', C_DUP_BG = '#f6ebf9'; // duplicate found / delete: purple
+  const C_DONE = '#2e7d32';                      // done: green
+  const C_RED = '#c62828';                       // cells not in use
+
+  /* where things are */
+  const V_X = 220, CW = 90;             // the column of the cells (left edge, width)
+  const IX = V_X + CW + 8;              // the indexes [k]
+  const BX = V_X + CW + 46;             // where the comparison bracket / shift arrow sits
+  const TOP = 86, BOTTOM = 440;         // the rows of the cells
+  const PX = 652;                       // the panel of the variables
+
+  /* ------------------------------------ the state ------------------------------------ */
+  const S = { V: null, N: null, i: null, j: null }; // the values as the stage knows them
+  let phase = 'start';   // start | scan | match | delete | nextI | done
+  let ended = false;     // the function has returned
+  let jReady = false;    // the inner loop has initialized j = i + 1
+  let deleting = false;  // eliminaElemento removal animation is running
+  let nUsed = null;      // cells of V in use (null: take N)
+  let L = { h: 30, fs: 18, fi: 12, fp: 19 };   // the size of the rows
+  let cells = [];
+  let P = { i: null, j: null };         // the two pointers
+  let prevPanel = {}, prevCode = null;
+  let col, cmp, ptrs, dyn, fx;          // the layers
+
+  const copyOf = (v) => (Array.isArray(v) ? v.slice() : v);
+  const fmt = (v) => (v == null ? '' : String(v));
+  const usedV = () => (nUsed != null ? nUsed : S.N != null ? S.N : S.V ? S.V.length : 0);
+  const yc = (k) => TOP + (k + 0.5) * L.h;              // the middle of row k
+  const cx = V_X + CW / 2;                               // the middle of the column
+  const phaseColor = (p) => ({ scan: C_J, match: C_DUP, delete: C_DUP, nextI: C_I, done: C_DONE }[p] || INK);
+
+  function layout() {
+    const nV = S.V ? S.V.length : 0;
+    const rows = Math.max(6, nV, (S.N || 0) + 1);
+    const h = Math.min(36, (BOTTOM - TOP) / rows);
+    L = { rows, h, fs: Math.max(10, Math.min(19, h * 0.6)), fi: Math.max(9, Math.min(14, h * 0.42)), fp: Math.max(11, Math.min(19, h * 0.62)) };
+  }
+
+  function inCompare() {
+    const u = usedV();
+    return !!S.V && !ended && !deleting && jReady && S.i != null && S.j != null && S.i >= 0 && S.j > S.i && S.i < u && S.j < u;
+  }
+
+  function derivePhase() {
+    if (ended) return 'done';
+    if (deleting) return 'delete';
+    if (!S.V) return 'start';
+    const u = usedV();
+    if (S.i != null && S.i >= u && (jReady || u === 0)) return 'done';
+    if (inCompare()) return S.V[S.i] === S.V[S.j] ? 'match' : 'scan';
+    if (jReady) return 'nextI';
+    return 'start';
+  }
+
+  /* ------------------------------------ static drawing ------------------------------------ */
+  function drawBoard() {
+    st.clear();
+    const css = st.el('style');
+    css.textContent = '@import url("https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap"); text { font-family: ' + FONT + '; }';
+    const defs = st.el('defs');
+    // a little wobble on the lines, as if drawn by hand
+    const f = st.el('filter', { id: 'rough', x: '-5%', y: '-5%', width: '110%', height: '110%' }, defs);
+    st.el('feTurbulence', { type: 'fractalNoise', baseFrequency: 0.035, numOctaves: 2, seed: 7, result: 'n' }, f);
+    st.el('feDisplacementMap', { in: 'SourceGraphic', in2: 'n', scale: 2.2 }, f);
+    // the light red hatching of the cells not in use
+    const hp = st.el('pattern', { id: 'hatch', width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
+    st.el('rect', { width: 8, height: 8, fill: '#fff7f7' }, hp);
+    st.el('line', { x1: 0, y1: 0, x2: 0, y2: 8, stroke: C_RED, 'stroke-width': 1.3, opacity: 0.35 }, hp);
+
+    st.el('rect', { x: 0, y: 0, width: 800, height: 450, fill: '#ffffff' });
+    st.el('text', { x: 18, y: 30, 'font-size': 23, fill: INK, text: T.title });
+    st.el('line', { x1: 18, y1: 37, x2: 270, y2: 37, stroke: INK, 'stroke-width': 1.5, filter: 'url(#rough)' });
+
+    // the panel of the variables, with the legend at the bottom
+    st.el('rect', { x: PX - 10, y: 80, width: 152, height: 360, rx: 8, fill: 'none', stroke: '#b5b5b5', 'stroke-width': 1.5, filter: 'url(#rough)' });
+    st.el('text', { x: PX + 2, y: 102, 'font-size': 17, fill: MUTED, text: T.vars });
+    const lg = st.el('g', { 'font-size': 13 });
+    st.el('rect', { x: PX, y: 312, width: 20, height: 16, fill: 'url(#hatch)', stroke: C_RED, 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }, lg);
+    st.el('text', { x: PX + 27, y: 319, fill: C_RED, text: T.legendOver[0] }, lg);
+    st.el('text', { x: PX + 27, y: 333, fill: C_RED, text: T.legendOver[1] }, lg);
+    st.el('rect', { x: PX, y: 348, width: 20, height: 16, fill: C_DUP_BG, stroke: C_DUP, 'stroke-width': 2.2 }, lg);
+    st.el('text', { x: PX + 27, y: 355, fill: C_DUP, text: T.legendDup[0] }, lg);
+    st.el('text', { x: PX + 27, y: 369, fill: C_DUP, text: T.legendDup[1] }, lg);
+    for (const [y, color, label] of [[392, C_I, 'i'], [414, C_J, 'j']]) {
+      st.el('line', { x1: PX, y1: y, x2: PX + 20, y2: y, stroke: color, 'stroke-width': 2.4, 'stroke-linecap': 'round' }, lg);
+      st.el('polyline', { points: `${PX + 13},${y - 5} ${PX + 20},${y} ${PX + 13},${y + 5}`, fill: 'none', stroke: color, 'stroke-width': 2.4, 'stroke-linecap': 'round' }, lg);
+      st.el('text', { x: PX + 27, y: y + 5, fill: color, 'font-size': 15, text: label }, lg);
+    }
+
+    col = st.el('g'); cmp = st.el('g'); dyn = st.el('g'); ptrs = st.el('g'); fx = st.el('g');
+  }
+
+  /* ------------------------------------ the cells ------------------------------------ */
+  /* black in use; red, dashed and hatched when not in use; blue for V[i]; orange for V[j]; purple when V[j] is a duplicate */
+  function styleCell(c) {
+    const k = c.k, over = k >= usedV();
+    const activeScan = !ended && phase !== 'done';
+    const isI = activeScan && S.i != null && k === S.i && !over;
+    const isJ = activeScan && (jReady || deleting) && S.j != null && k === S.j && !over && k !== S.i;
+    const isDup = isJ && (phase === 'match' || phase === 'delete');
+    c.back.setAttribute('fill', isDup ? C_DUP_BG : isI ? C_I_BG : isJ ? C_J_BG : over ? 'url(#hatch)' : '#ffffff');
+    c.box.setAttribute('stroke', isDup ? C_DUP : isI ? C_I : isJ ? C_J : over ? C_RED : INK);
+    c.box.setAttribute('stroke-width', isDup || isI || isJ ? 3 : over ? 1.8 : 2);
+    if (over) c.box.setAttribute('stroke-dasharray', '6 4'); else c.box.removeAttribute('stroke-dasharray');
+    const stale = isJ && deleting;
+    c.txt.setAttribute('fill', stale ? MUTED : over ? C_RED : isDup ? C_DUP : INK);
+    c.txt.setAttribute('text-decoration', stale ? 'line-through' : 'none');
+    c.lab.setAttribute('fill', over ? C_RED : MUTED);
+    c.over = over; c.isI = isI; c.isJ = isJ;
+  }
+  function restyle() {
+    cells.forEach(styleCell);
+    // red, blue and orange/purple cells on top, so their borders are not covered by the neighbours
+    cells.filter((c) => c.over && !c.isI && !c.isJ).forEach((c) => col.appendChild(c.g));
+    cells.filter((c) => c.isI).forEach((c) => col.appendChild(c.g));
+    cells.filter((c) => c.isJ).forEach((c) => col.appendChild(c.g));
+  }
+
+  function drawColumn() {
+    st.clear(col); cells = [];
+    if (!S.V) {
+      if (!ended) st.el('text', { x: 330, y: 250, 'text-anchor': 'middle', 'font-size': 20, fill: MUTED, text: T.wait }, col);
+      return;
+    }
+    S.V.forEach((v, k) => {
+      const g = st.el('g', {}, col), y = TOP + k * L.h;
+      const back = st.el('rect', { x: V_X, y, width: CW, height: L.h }, g);
+      const box = st.el('rect', { x: V_X, y, width: CW, height: L.h, fill: 'none', 'stroke-linejoin': 'round', filter: 'url(#rough)' }, g);
+      const txt = st.el('text', { x: cx, y: yc(k), 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': L.fs, text: fmt(v) }, g);
+      const lab = st.el('text', { x: IX, y: yc(k), 'dominant-baseline': 'central', 'font-size': L.fi, text: `[${k}]` }, g);
+      cells.push({ g, back, box, txt, lab, k, y });
+    });
+    restyle();
+  }
+
+  /* ------------------------------ comparison bracket between V[i] and V[j] ------------------------------ */
+  function drawCompare(animate) {
+    st.clear(cmp);
+    if (!inCompare()) return;
+    const vi = S.V[S.i], vj = S.V[S.j], eq = vi === vj;
+    const y1 = yc(S.i), y2 = yc(S.j), ym = (y1 + y2) / 2;
+    const bow = Math.min(46, 22 + (y2 - y1) * 0.14);
+    const color = eq ? C_DUP : '#8a8a8a';
+
+    // curved hand-drawn bracket joining row i and row j on the right of V
+    const br = st.el('g', { filter: 'url(#rough)' }, cmp);
+    st.el('path', {
+      d: `M${BX - 6} ${y1} L${BX + 4} ${y1} Q${BX + bow} ${ym} ${BX + 4} ${y2} L${BX - 6} ${y2}`,
+      fill: 'none', stroke: color, 'stroke-width': eq ? 2.6 : 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+    }, br);
+    st.el('circle', { cx: BX - 6, cy: y1, r: 3.2, fill: C_I }, br);
+    st.el('circle', { cx: BX - 6, cy: y2, r: 3.2, fill: eq ? C_DUP : C_J }, br);
+
+    // comparison card next to the bracket
+    const cardX = BX + bow + 14;
+    const cardW = 158, cardH = 54;
+    const cardY = Math.max(TOP + 6, Math.min(BOTTOM - cardH - 6, ym - cardH / 2));
+    const box = st.el('rect', {
+      x: cardX, y: cardY, width: cardW, height: cardH, rx: 8,
+      fill: eq ? C_DUP_BG : '#fafafa', stroke: eq ? C_DUP : '#b5b5b5', 'stroke-width': eq ? 2.4 : 1.6,
+      filter: 'url(#rough)',
+    }, cmp);
+
+    const t1 = st.el('text', { x: cardX + cardW / 2, y: cardY + 18, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 16 }, cmp);
+    st.el('tspan', { fill: C_I, 'font-weight': 700, text: `V[${S.i}]` }, t1);
+    st.el('tspan', { fill: eq ? C_DUP : MUTED, 'font-weight': 700, text: eq ? ' == ' : ' ≠ ' }, t1);
+    st.el('tspan', { fill: eq ? C_DUP : C_J, 'font-weight': 700, text: `V[${S.j}]` }, t1);
+
+    const t2 = st.el('text', {
+      x: cardX + cardW / 2, y: cardY + 39, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+      'font-size': 17, 'font-weight': eq ? 700 : 400, fill: eq ? C_DUP : INK,
+      text: eq ? `${fmt(vi)} == ${fmt(vj)}  ${T.dupBadge}` : `${fmt(vi)} ≠ ${fmt(vj)}  (${T.diffBadge})`,
+    }, cmp);
+    // keep the card wide enough if values have many digits
+    const fit = () => {
+      try {
+        const w = Math.max(cardW, t1.getComputedTextLength() + 24, t2.getComputedTextLength() + 24);
+        const maxW = PX - 18 - cardX;
+        const finalW = Math.min(w, maxW);
+        box.setAttribute('width', finalW);
+        t1.setAttribute('x', cardX + finalW / 2);
+        t2.setAttribute('x', cardX + finalW / 2);
+      } catch (_) { /* not drawn yet */ }
+    };
+    fit(); if (document.fonts) document.fonts.ready.then(fit);
+    if (animate) gsap.fromTo(cmp, { opacity: 0.2 }, { opacity: 1, duration: 0.25 });
+  }
+
+  /* ------------------------------------ the pointers i and j ------------------------------------ */
+  function pointer(color) {
+    const g = st.el('g', {}, ptrs), stroke = st.el('g', { filter: 'url(#rough)' }, g);
+    const x1 = V_X - 46, x2 = V_X - 6;
+    st.el('line', { x1, y1: 0, x2, y2: 0, stroke: color, 'stroke-width': 2.6, 'stroke-linecap': 'round' }, stroke);
+    st.el('polyline', { points: `${x2 - 10},-6 ${x2},0 ${x2 - 10},6`, fill: 'none', stroke: color, 'stroke-width': 2.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, stroke);
+    const txt = st.el('text', { x: V_X - 52, y: 0, 'text-anchor': 'end', 'dominant-baseline': 'central', 'font-size': L.fp, 'font-weight': 700, fill: color }, g);
+    return { g, txt };
+  }
+  function placePointers(animate) {
+    const activeScan = !!S.V && !ended && phase !== 'done';
+    const needI = activeScan && S.i != null && S.i >= 0 && S.i <= S.V.length;
+    const needJ = activeScan && (jReady || deleting) && S.j != null && S.j >= 0 && S.j <= S.V.length && S.j !== S.i;
+    const moves = [];
+    for (const [key, need, row, label, color] of [
+      ['i', needI, S.i, `i = ${S.i}`, C_I],
+      ['j', needJ, S.j, `j = ${S.j}`, C_J],
+    ]) {
+      if (!need) { if (P[key]) { P[key].g.remove(); P[key] = null; } continue; }
+      const y = Math.min(yc(row), 446);
+      if (!P[key]) {
+        P[key] = pointer(color); P[key].txt.textContent = label;
+        gsap.set(P[key].g, { y });
+        if (animate) moves.push(gsap.from(P[key].g, { opacity: 0, x: -20, duration: 0.35 }));
+        continue;
+      }
+      P[key].txt.textContent = label;
+      if (animate) moves.push(gsap.to(P[key].g, { y, duration: 0.4, ease: 'power2.inOut' })); else gsap.set(P[key].g, { y });
+    }
+    return Promise.all(moves);
+  }
+  function drawPointers() { st.clear(ptrs); P = { i: null, j: null }; placePointers(false); }
+
+  /* ------------------------------ headers, instruction, panel ------------------------------ */
+  function drawDyn() {
+    st.clear(dyn);
+    if (S.V) {
+      st.el('text', { x: cx - 6, y: 72, 'text-anchor': 'end', 'font-size': 26, 'font-weight': 700, fill: INK, 'dominant-baseline': 'central', text: 'V' }, dyn);
+      st.el('text', { x: cx + 2, y: 74, 'text-anchor': 'start', 'font-size': 14, fill: MUTED, 'dominant-baseline': 'central', text: T.cells(S.V.length) }, dyn);
+    }
+    // the instruction that is working now, in a box, and what it is for
+    const [code, desc] = !S.V && !ended ? ['', ''] : T.phases[phase];
+    const color = phaseColor(phase);
+    if (code) {
+      const box = st.el('rect', { x: 295, y: 10, width: 160, height: 32, rx: 6, fill: '#ffffff', stroke: color, 'stroke-width': 2, filter: 'url(#rough)' }, dyn);
+      const t = st.el('text', { x: 307, y: 27, 'font-size': 22, fill: color, 'dominant-baseline': 'central', 'font-weight': 700, text: code }, dyn);
+      const fit = () => { try { box.setAttribute('width', t.getComputedTextLength() + 24); } catch (_) { /* not drawn yet */ } };
+      fit(); if (document.fonts) document.fonts.ready.then(fit);
+      if (prevCode !== null && prevCode !== code) gsap.fromTo([box, t], { opacity: 0.2 }, { opacity: 1, duration: 0.35 });
+    }
+    prevCode = code;
+    st.el('text', { x: 18, y: 56, 'font-size': 15, fill: MUTED, text: desc }, dyn);
+
+    // the variables, each with its colour; a value that changed jumps a little
+    const u = usedV();
+    const valI = !ended && S.V && S.i != null && S.i >= 0 && S.i < u ? S.V[S.i] : null;
+    const valJ = !ended && S.V && jReady && S.j != null && S.j >= 0 && S.j < u ? S.V[S.j] : null;
+    const rows = [
+      ['N', S.N, INK],
+      ['i', S.i, C_I],
+      ['j', S.j, C_J],
+      ['V[i]', valI, C_I],
+      ['V[j]', valJ, phase === 'match' || phase === 'delete' ? C_DUP : C_J],
+    ];
+    rows.forEach(([name, v, color], n) => {
+      const y = 132 + n * 28;
+      const t = st.el('text', { x: PX + 4, y, 'font-size': 20, 'dominant-baseline': 'central' }, dyn);
+      st.el('tspan', { fill: color, 'font-weight': 700, text: name }, t);
+      st.el('tspan', { fill: INK, text: ` = ${v == null ? '–' : v}` }, t);
+      if (prevPanel[name] !== undefined && prevPanel[name] !== v) gsap.fromTo(t, { scale: 1.3, transformOrigin: '0% 50%' }, { scale: 1, duration: 0.35, ease: 'back.out(2)' });
+    });
+    prevPanel = Object.fromEntries(rows.map(([name, v]) => [name, v]));
+  }
+
+  function drawAll() { layout(); drawColumn(); drawCompare(false); drawPointers(); drawDyn(); st.clear(fx); }
+
+  /* ------------------------------------ the animations ------------------------------------ */
+  /* pulse V[i] and V[j] when a duplicate is spotted */
+  async function pulseMatch() {
+    if (!inCompare() || S.V[S.i] !== S.V[S.j]) return;
+    const targets = [cells[S.i], cells[S.j]].filter(Boolean);
+    const flashes = targets.map((c) => st.el('rect', { x: V_X, y: c.y, width: CW, height: L.h, fill: C_DUP, opacity: 0.28 }, fx));
+    await Promise.all([
+      ...flashes.map((fl) => gsap.to(fl, { opacity: 0, duration: 0.45, onComplete: () => fl.remove() })),
+      ...targets.map((c) => gsap.fromTo(c.txt, { scale: 1.45, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.35, ease: 'back.out(2)' })),
+    ]);
+  }
+
+  /* black-box animation for N = eliminaElemento(V, N, j): remove V[j], glide the tail up one cell, mark V[newN] unused */
+  async function animateRemove(oldV, newV, oldN, newN, delIdx) {
+    deleting = true;
+    phase = 'delete';
+    st.clear(cmp);
+    restyle();
+    drawDyn();
+
+    const k = delIdx != null && delIdx >= 0 && delIdx < oldN ? delIdx : newN;
+    const delCell = cells[k];
+
+    // 1) The duplicate at V[j] flashes purple and pops out to the right
+    if (delCell) {
+      const y = yc(k);
+      const flash = st.el('rect', { x: V_X, y: delCell.y, width: CW, height: L.h, fill: C_DUP, opacity: 0.32 }, fx);
+      gsap.to(flash, { opacity: 0, duration: 0.45, onComplete: () => flash.remove() });
+      const ghost = st.el('text', {
+        x: cx, y, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+        'font-size': L.fs + 4, 'font-weight': 700, fill: C_DUP, text: fmt(oldV ? oldV[k] : ''),
+      }, fx);
+      const tag = st.el('text', {
+        x: BX + 12, y, 'dominant-baseline': 'central', 'font-size': 15, 'font-weight': 700, fill: C_DUP,
+        text: `✕ ${T.removed}`, opacity: 0,
+      }, fx);
+      await Promise.all([
+        gsap.to(ghost, { x: 135, y: -14, opacity: 0, scale: 1.2, transformOrigin: '50% 50%', duration: 0.45, ease: 'power2.out', onComplete: () => ghost.remove() }),
+        gsap.fromTo(tag, { opacity: 1, x: 0 }, { opacity: 0, x: 18, duration: 0.55, ease: 'power1.out', onComplete: () => tag.remove() }),
+      ]);
+    }
+
+    // 2) Elements from k + 1 to oldN - 1 glide up by one cell together
+    if (k < newN && oldV) {
+      const yBot = yc(oldN - 1), yTop = yc(k);
+      const arrow = st.el('g', { filter: 'url(#rough)' }, fx);
+      const ax = BX + 16;
+      const path = st.el('path', {
+        d: `M${ax} ${yBot} Q${ax + 34} ${(yBot + yTop) / 2} ${ax} ${yTop}`,
+        fill: 'none', stroke: C_J, 'stroke-width': 2.4, 'stroke-linecap': 'round',
+      }, arrow);
+      const len = path.getTotalLength();
+      const tip = path.getPointAtLength(len), tail = path.getPointAtLength(Math.max(0, len - 10));
+      const ang = Math.atan2(tip.y - tail.y, tip.x - tail.x);
+      const wing = (a) => `${tip.x - 11 * Math.cos(ang + a)},${tip.y - 11 * Math.sin(ang + a)}`;
+      const head = st.el('polyline', {
+        points: `${wing(0.5)} ${tip.x},${tip.y} ${wing(-0.5)}`,
+        fill: 'none', stroke: C_J, 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0,
+      }, arrow);
+      path.style.strokeDasharray = len; path.style.strokeDashoffset = len;
+      await gsap.to(path, { strokeDashoffset: 0, duration: 0.25, ease: 'power1.inOut' });
+      head.setAttribute('opacity', 1);
+
+      // spawn moving ghosts for every element shifting upward by one cell (-L.h)
+      const ghosts = [];
+      for (let m = k; m < oldN; m++) {
+        if (cells[m]) cells[m].txt.setAttribute('opacity', '0.15');
+      }
+      for (let m = k + 1; m < oldN; m++) {
+        const g = st.el('text', {
+          x: cx, y: yc(m), 'text-anchor': 'middle', 'dominant-baseline': 'central',
+          'font-size': L.fs + 2, 'font-weight': 700, fill: C_J, text: fmt(oldV[m]),
+        }, fx);
+        ghosts.push(g);
+      }
+      await Promise.all(ghosts.map((g) => gsap.to(g, { y: -L.h, duration: 0.45, ease: 'power2.inOut' })));
+      ghosts.forEach((g) => g.remove());
+      gsap.to(arrow, { opacity: 0, duration: 0.3, onComplete: () => arrow.remove() });
+    }
+
+    // 3) Commit newV and newN: update cell texts and mark V[newN] as not in use (red hatched)
+    S.V = copyOf(newV);
+    S.N = newN;
+    nUsed = newN;
+    deleting = false;
+    for (let m = 0; m < cells.length; m++) {
+      cells[m].txt.textContent = fmt(S.V[m]);
+      cells[m].txt.removeAttribute('opacity');
+    }
+    phase = 'delete';
+    restyle();
+    drawDyn();
+
+    const lastCell = cells[newN];
+    if (lastCell) {
+      const flash = st.el('rect', { x: V_X, y: lastCell.y, width: CW, height: L.h, fill: C_RED, opacity: 0.3 }, fx);
+      await gsap.to(flash, { opacity: 0, duration: 0.45, onComplete: () => flash.remove() });
+    }
+  }
+
+  async function moveJ(nw) {
+    S.j = nw;
+    if (S.i != null && nw > S.i) jReady = true;
+    phase = derivePhase();
+    restyle();
+    drawDyn();
+    await placePointers(true);
+    drawCompare(true);
+    if (phase === 'match') await pulseMatch();
+  }
+
+  async function moveI(nw) {
+    S.i = nw;
+    phase = derivePhase();
+    restyle();
+    st.clear(cmp);
+    drawDyn();
+    await placePointers(true);
+  }
+
+  /* ------------------------------------ the scene ------------------------------------ */
+  return {
+    name: { it: 'Rimozione dei duplicati da un vettore', en: 'Removing duplicates from an array' },
+    description: {
+      it: "Il vettore V in verticale, come alla lavagna: la freccia blu i fissa un elemento e la freccia arancione j scorre quelli successivi per confrontarli. Quando V[i] == V[j], eliminaElemento(V, N, j) rimuove il duplicato e fa risalire gli elementi sottostanti.",
+      en: 'The array V drawn upright, as on a board: the blue arrow i fixes an element and the orange arrow j scans the following ones to compare them. When V[i] == V[j], eliminaElemento(V, N, j) removes the duplicate and shifts the elements below up.',
+    },
+    slots: {
+      V: { type: 'Integer[]', label: { it: 'Il vettore V (sovrallocato)', en: 'The array V (over-allocated)' }, watch: 'local' },
+      N: { type: 'Integer', label: { it: 'Elementi in uso di V (N)', en: 'Elements in use in V (N)' } },
+      i: { type: 'Integer', label: { it: 'Indice del ciclo esterno (i)', en: 'Outer loop index (i)' }, assign: true },
+      j: { type: 'Integer', label: { it: 'Indice del ciclo interno (j)', en: 'Inner loop index (j)' }, assign: true },
+    },
+    setup(stage) {
+      st = stage; T = TEXTS[stage.lang] || TEXTS.en;
+      stage.onSpeed((s) => gsap.globalTimeline.timeScale(s));
+      drawBoard();
+    },
+    reset(stage, values) {
+      gsap.globalTimeline.clear();
+      for (const k of Object.keys(S)) S[k] = copyOf(values[k] ?? null);
+      ended = false; deleting = false; nUsed = null; prevPanel = {}; prevCode = null;
+      jReady = S.i != null && S.j != null && S.j > S.i;
+      phase = derivePhase();
+      drawAll();
+    },
+    async update(stage, events, values) {
+      let dirty = false;
+      const flush = () => { if (dirty) { drawAll(); dirty = false; } };
+
+      // If eliminaElemento(V, N, j) just returned, N decreased (with or without a V event): animate the removal in one step
+      const decN = events.find((e) => e.slot === 'N' && e.kind === 'value' && S.N != null && e.value < S.N);
+      const handled = new Set();
+      if (decN && S.V) {
+        flush();
+        const vEv = events.find((e) => e.slot === 'V' && (e.kind === 'change' || e.kind === 'set' || e.kind === 'assign'));
+        const newV = vEv && vEv.after ? copyOf(vEv.after) : values && values.V ? copyOf(values.V) : copyOf(S.V);
+        await animateRemove(copyOf(S.V), newV, S.N, decN.value, S.j);
+        handled.add(decN);
+        if (vEv) handled.add(vEv);
+      }
+
+      for (const e of events) {
+        if (handled.has(e)) continue;
+        const s = e.slot;
+        if (e.kind === 'vanish') {
+          flush();
+          if (!ended) { ended = true; phase = 'done'; st.clear(cmp); }
+          if (s === 'i') S.i = null;
+          if (s === 'j') S.j = null;
+          restyle(); placePointers(false); drawDyn();
+          continue;
+        }
+        if (s === 'V') {
+          if (e.kind === 'appear') { ended = false; deleting = false; jReady = false; nUsed = null; phase = 'start'; }
+          if (e.kind === 'assign') continue;
+          S.V = copyOf(e.kind === 'appear' ? e.value : e.after);
+          dirty = true;
+        } else if (s === 'N') {
+          if (e.kind === 'assign') continue;
+          S.N = e.kind === 'appear' || e.kind === 'value' ? e.value : e.after;
+          nUsed = null;
+          dirty = true;
+        } else if (s === 'i') {
+          if (e.kind === 'assign') continue;
+          if (e.kind === 'value' && S.i != null) { flush(); await moveI(e.value); continue; }
+          S.i = e.kind === 'appear' || e.kind === 'value' ? e.value : e.after;
+          if (dirty) continue;
+          phase = derivePhase(); restyle(); drawDyn();
+          await placePointers(true);
+        } else if (s === 'j') {
+          if (e.kind === 'assign') {
+            // j = i + 1 that happened to keep the same value (e.g. j == N)
+            if (S.i != null && e.value === S.i + 1 && !jReady) {
+              jReady = true;
+              if (!dirty) { phase = derivePhase(); restyle(); drawDyn(); await placePointers(true); drawCompare(true); }
+            }
+            continue;
+          }
+          if (e.kind === 'value' && S.j != null) { flush(); await moveJ(e.value); continue; }
+          S.j = e.kind === 'appear' || e.kind === 'value' ? e.value : e.after;
+          if (S.i != null && S.j != null && S.j > S.i) jReady = true;
+          if (dirty) continue;
+          phase = derivePhase(); restyle(); drawDyn();
+          await placePointers(true);
+          drawCompare(true);
+        }
+      }
+      flush();
+    },
+    stop() { gsap.globalTimeline.getChildren(true, true, false).forEach((t) => t.progress(1)); },
+  };
+}
+
+/* ================================================================================================================ */
 
 /* ------------------------------------ the director ------------------------------------ */
 /* the texts of the director (the parts have their own) */
@@ -1693,6 +2226,7 @@ const TEXTS = {
       insFast: 'inserisce lavorando solo su V',
       del: 'elimina con il vettore di appoggio W',
       delFast: 'elimina lavorando solo su V',
+      dupl: 'rimuove i duplicati scorrendo V con i e j',
     },
   },
   en: {
@@ -1704,6 +2238,7 @@ const TEXTS = {
       insFast: 'inserts working only on V',
       del: 'deletes with the helper array W',
       delFast: 'deletes working only on V',
+      dupl: 'removes duplicates scanning V with i and j',
     },
   },
 };
@@ -1711,13 +2246,15 @@ let T = TEXTS.en;
 let st;              // the stage, kept by setup
 let active = null;   // the part on the stage now
 
-/* the four parts: the prefix of their slots, the function they follow, their scene */
+/* the five parts: the prefix of their slots, the function they follow, their scene */
 const PARTS = [
   { key: 'ins', fn: 'inserisciElemento', scene: partInserisci() },
   { key: 'insFast', fn: 'inserisciElementoFast', scene: partInserisciFast() },
   { key: 'del', fn: 'eliminaElemento', scene: partElimina() },
   { key: 'delFast', fn: 'eliminaElementoFast', scene: partEliminaFast() },
+  { key: 'dupl', fn: 'rimuoviDuplicati', scene: partRimuoviDuplicati() },
 ];
+const duplPart = PARTS.find((p) => p.key === 'dupl');
 const partOf = (slot) => PARTS.find((p) => slot.startsWith(p.key + '_'));
 const nameIn = (slot) => slot.slice(slot.indexOf('_') + 1);       // 'ins_V' → 'V'
 
@@ -1734,27 +2271,27 @@ const SLOTS = {};
 for (const p of PARTS) {
   for (const [name, s] of Object.entries(p.scene.slots)) {
     SLOTS[`${p.key}_${name}`] = {
-      type: s.type,
+      ...s,
       label: { it: `${p.fn}: ${s.label.it}`, en: `${p.fn}: ${s.label.en}` },
       optional: true,      // each function can be left out
     };
   }
 }
 
-/* no function is running: the list of the four, on the board */
+/* no function is running: the list of the five, on the board */
 function drawIdle() {
   st.clear();
   const css = st.el('style');
   css.textContent = '@import url("https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap"); text { font-family: "Patrick Hand", "Comic Sans MS", "Segoe Print", cursive; }';
   st.el('rect', { x: 0, y: 0, width: 800, height: 450, fill: '#ffffff' });
-  st.el('text', { x: 400, y: 90, 'text-anchor': 'middle', 'font-size': 34, fill: '#222222', text: T.title });
-  st.el('line', { x1: 250, y1: 102, x2: 550, y2: 102, stroke: '#222222', 'stroke-width': 1.5 });
-  st.el('text', { x: 400, y: 150, 'text-anchor': 'middle', 'font-size': 19, fill: '#8a8a8a', text: T.wait });
+  st.el('text', { x: 400, y: 74, 'text-anchor': 'middle', 'font-size': 34, fill: '#222222', text: T.title });
+  st.el('line', { x1: 250, y1: 86, x2: 550, y2: 86, stroke: '#222222', 'stroke-width': 1.5 });
+  st.el('text', { x: 400, y: 128, 'text-anchor': 'middle', 'font-size': 19, fill: '#8a8a8a', text: T.wait });
   const bound = st.bound || [];
   PARTS.forEach((p, n) => {
-    const y = 205 + n * 52, on = bound.some((s) => s.startsWith(p.key + '_'));
+    const y = 178 + n * 52, on = bound.some((s) => s.startsWith(p.key + '_'));
     st.el('text', { x: 170, y, 'font-size': 24, 'font-weight': 700, fill: on ? '#1565c0' : '#b5b5b5', text: `${p.fn}()` });
-    st.el('text', { x: 172, y: y + 21, 'font-size': 15, fill: on ? '#8a8a8a' : '#b5b5b5', text: on ? T.what[p.key] : `${T.what[p.key]}  ${T.notBound}` });
+    st.el('text', { x: 172, y: y + 20, 'font-size': 15, fill: on ? '#8a8a8a' : '#b5b5b5', text: on ? T.what[p.key] : `${T.what[p.key]}  ${T.notBound}` });
   });
 }
 
@@ -1769,8 +2306,8 @@ function activate(p, values) {
 export default {
   name: { it: 'Operazioni sui vettori', en: 'Array operations' },
   description: {
-    it: 'Una scena per inserisciElemento, inserisciElementoFast, eliminaElemento ed eliminaElementoFast: quando una funzione parte, si vede la sua parte con i vettori in verticale, le frecce degli indici e i valori che si spostano.',
-    en: 'One scene for inserisciElemento, inserisciElementoFast, eliminaElemento and eliminaElementoFast: when a function starts, its part is shown with the arrays upright, the arrows of the indexes and the values that move.',
+    it: 'Una scena per inserisciElemento, inserisciElementoFast, eliminaElemento, eliminaElementoFast e rimuoviDuplicati: quando una funzione parte, si vede la sua parte con i vettori in verticale, le frecce degli indici e i valori che si spostano.',
+    en: 'One scene for inserisciElemento, inserisciElementoFast, eliminaElemento, eliminaElementoFast and rimuoviDuplicati: when a function starts, its part is shown with the arrays upright, the arrows of the indexes and the values that move.',
   },
   slots: SLOTS,
   setup(stage) {
@@ -1779,19 +2316,23 @@ export default {
     drawIdle();
   },
   reset(stage, values) {
-    // the function that is running now, if there is one (otherwise the list of the four)
-    const p = PARTS.find((q) => running(q, values));
+    // if rimuoviDuplicati is running (even while it is inside eliminaElemento), keep its part on the stage
+    const p = running(duplPart, values) ? duplPart : PARTS.find((q) => running(q, values));
     if (p) activate(p, values);
     else { active = null; gsap.globalTimeline.clear(); drawIdle(); }
   },
   async update(stage, events, values) {
+    // while rimuoviDuplicati is running, calls to eliminaElemento (or other helper parts) must not switch the stage
+    const filtered = values && running(duplPart, values)
+      ? events.filter((e) => partOf(e.slot) === duplPart)
+      : events;
     // the events, part by part, with the names of the slots of the part
     let n = 0;
-    while (n < events.length) {
-      const p = partOf(events[n].slot);
+    while (n < filtered.length) {
+      const p = partOf(filtered[n].slot);
       const group = [];
-      while (n < events.length && partOf(events[n].slot) === p) {
-        group.push({ ...events[n], slot: nameIn(events[n].slot) });
+      while (n < filtered.length && partOf(filtered[n].slot) === p) {
+        group.push({ ...filtered[n], slot: nameIn(filtered[n].slot) });
         n++;
       }
       if (!p) continue;
