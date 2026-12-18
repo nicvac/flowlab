@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<flowgorithm fileversion="4.2">
+    <attributes>
+        <attribute name="name" value="Sconto sul volo in base all'ora di partenza"/>
+        <attribute name="authors" value=""/>
+        <attribute name="about" value="Dati oraPartenza, costoEuro (da leggere in input), calcola e visualizza la percentuale di sconto e il costo scontato da pagare (€)."/>
+        <attribute name="saved" value="2026-12-18 05:37:00 PM"/>
+    </attributes>
+    <flowlab-options speed="medium"/>
+    <function name="Main" type="None" variable="">
+        <parameters/>
+        <body>
+            <comment text="60% per partenze prima delle 6:00 e dopo le 22:00; 40% fra le 6:00 e prima delle 10:00; nessuno sconto fra le 10:00 e le 17:00; 25% per tutti gli altri orari. Vincolo: operatori logici e al massimo tre if annidati."/>
+            <comment text="COSTANTI"/>
+            <declare name="INIZIO_MATT" type="Real" array="False" size="" flowlab-const="True"/>
+            <assign variable="INIZIO_MATT" expression="6"/>
+            <declare name="INIZIO_GIORNO" type="Real" array="False" size="" flowlab-const="True"/>
+            <assign variable="INIZIO_GIORNO" expression="10"/>
+            <declare name="INIZIO_SERA" type="Real" array="False" size="" flowlab-const="True"/>
+            <assign variable="INIZIO_SERA" expression="17"/>
+            <declare name="INIZIO_NOTTE" type="Real" array="False" size="" flowlab-const="True"/>
+            <assign variable="INIZIO_NOTTE" expression="22"/>
+            <declare name="SCONTO_NOTTE" type="Real" array="False" size="" flowlab-const="True"/>
+            <assign variable="SCONTO_NOTTE" expression="60"/>
+            <declare name="SCONTO_MATT" type="Real" array="False" size="" flowlab-const="True"/>
+            <assign variable="SCONTO_MATT" expression="40"/>
+            <declare name="SCONTO_GIORNO" type="Real" array="False" size="" flowlab-const="True"/>
+            <assign variable="SCONTO_GIORNO" expression="0"/>
+            <declare name="SCONTO_SERA" type="Real" array="False" size="" flowlab-const="True"/>
+            <assign variable="SCONTO_SERA" expression="25"/>
+            <comment text="INPUT"/>
+            <declare name="oraPartenza" type="Real" array="False" size=""/>
+            <declare name="costoEuro" type="Real" array="False" size=""/>
+            <comment text="LAVORO"/>
+            <declare name="scontoEuro" type="Real" array="False" size=""/>
+            <comment text="OUTPUT"/>
+            <declare name="scontoPerc" type="Real" array="False" size=""/>
+            <declare name="costoScontatoEuro" type="Real" array="False" size=""/>
+            <output expression="&quot;Ora di partenza (es. 6.5 per 6:30): &quot;" newline="True"/>
+            <input variable="oraPartenza"/>
+            <output expression="&quot;Costo del volo (euro): &quot;" newline="True"/>
+            <input variable="costoEuro"/>
+            <if expression="oraPartenza &lt; INIZIO_MATT or oraPartenza &gt; INIZIO_NOTTE">
+                <then>
+                    <assign variable="scontoPerc" expression="SCONTO_NOTTE"/>
+                </then>
+                <else>
+                    <if expression="oraPartenza &lt; INIZIO_GIORNO">
+                        <then>
+                            <assign variable="scontoPerc" expression="SCONTO_MATT"/>
+                        </then>
+                        <else>
+                            <if expression="oraPartenza &lt;= INIZIO_SERA">
+                                <then>
+                                    <assign variable="scontoPerc" expression="SCONTO_GIORNO"/>
+                                </then>
+                                <else>
+                                    <assign variable="scontoPerc" expression="SCONTO_SERA"/>
+                                </else>
+                            </if>
+                        </else>
+                    </if>
+                </else>
+            </if>
+            <assign variable="scontoEuro" expression="costoEuro * scontoPerc / 100"/>
+            <assign variable="costoScontatoEuro" expression="costoEuro - scontoEuro"/>
+            <output expression="&quot;Percentuale di sconto (%): &quot; &amp; scontoPerc" newline="True"/>
+            <output expression="&quot;Costo scontato (euro): &quot; &amp; costoScontatoEuro" newline="True"/>
+        </body>
+    </function>
+</flowgorithm>
