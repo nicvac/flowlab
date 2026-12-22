@@ -1140,6 +1140,118 @@
     if (list.length === 1 && list[0].kind === 'a' && list[0].name.toLowerCase() === lo) return null;
     return list.length ? { from: dot + 1, typed, items: list, cls: c, statics } : null;
   }
+  /* ---- autocompletion of the names (Ctrl+Space or the small button of the field): variables, functions, built-in
+     functions; mode 'lvalue' only variables, 'call' the functions that return nothing first among the functions ---- */
+  const typeTxt = (t, arr) => (t ? E.typeName(t) : '') + (arr ? '[]' : '');
+  function nameSuggestions(before, mode) {
+    if (isUml() || openQuote(before)) return null;
+    const mm = /[\p{L}_][\p{L}\p{N}_]*$/u.exec(before), typed = mm ? mm[0] : '', from = before.length - typed.length;
+    // after a dot: the members of the object (the other list)
+    if (before[from - 1] === '.' ) return memberSuggestions(before, mode === 'lvalue');
+    const f = func();
+    let sc; try { sc = CodeGen.scopeFor(st.prog, f); } catch (e) { return null; }
+    const items = [], seen = new Set();
+    for (const v of sc.vars.values()) {
+      if (seen.has('v:' + v.name.toLowerCase())) continue; seen.add('v:' + v.name.toLowerCase());
+      if (mode === 'lvalue' && v.constant) continue;
+      items.push({ kind: 'v', name: v.name, label: `${v.name}: ${typeTxt(v.type, v.array)}`, desc: v.constant ? L('ui.constant2') : '', insert: v.name });
+    }
+    // the attributes of the class of the method (written by name)
+    const here = M.hasClasses(st.prog) ? M.classOf(st.prog, f) : null;
+    if (here) for (const k of M.chainOf(st.prog, here)) for (const a of k.attributes) {
+      if (seen.has('v:' + a.name.toLowerCase()) || (k !== here && a.visibility === 'private') || (f.static && !a.static)) continue;
+      seen.add('v:' + a.name.toLowerCase());
+      items.push({ kind: 'a', name: a.name, label: `${a.name}: ${typeTxt(a.type, a.array)}`, desc: k !== here ? L('ui.from2', { name: k.name }) : '', insert: a.name });
+    }
+    if (mode !== 'lvalue') {
+      for (const fx of sc.funcs.values()) {
+        const g = fx.f;
+        if (!g || g === st.prog.functions[0] || g.ctor || seen.has('f:' + g.name.toLowerCase())) continue;
+        seen.add('f:' + g.name.toLowerCase());
+        const rl = M.rets(g);
+        items.push({ kind: 'f', name: g.name, proc: !rl.length, label: `${g.name}(${g.params.map((q) => `${q.name}: ${typeTxt(q.type, q.array)}`).join(', ')})${rl.length ? ': ' + rl.map((r) => typeTxt(r.type, r.array)).join(', ') : ''}`, desc: g.module ? L('ui.module3').trim() + ' ' + g.module.name : fx.owner && fx.owner !== here ? L('ui.from2', { name: fx.owner.name }) : '', insert: g.name + (g.params.length ? '(' : '()') });
+      }
+      for (const [k, b] of Object.entries(E.BUILTINS)) {
+        if (seen.has('f:' + k)) continue;
+        const [sig, desc] = String(b.doc || k).split(' — ');
+        const name = (/^([\p{L}_][\p{L}\p{N}_]*)/u.exec(sig) || [null, k])[1];
+        const ret = typeof b.ret === 'string' && E.isBaseType(b.ret) ? ': ' + E.typeName(b.ret) : '';
+        items.push({ kind: 'b', name, label: sig + ret, desc: desc || '', insert: name + (b.sig && b.sig.length === 0 ? '()' : '(') });
+      }
+    }
+    // always variables, attributes, functions, built-in functions (in the Call block the functions that return nothing first among the functions)
+    const lo = typed.toLowerCase(), order = { v: 0, a: 1, f: 2, b: 3 };
+    const list = items.filter((x) => x.name.toLowerCase().startsWith(lo))
+      .sort((a, b) => order[a.kind] - order[b.kind] || (mode === 'call' && a.kind === 'f' ? (b.proc - a.proc) : 0) || a.name.localeCompare(b.name));
+    return list.length ? { from, typed, items: list, head: mode === 'lvalue' ? L('ui.variables2') : L('ui.namesYouCanUse'), names: true } : { from, typed, items: [], head: L('ui.noNameStartsWith', { typed }), names: true };
+  }
+  /* the call around the cursor: name (or object.method), the parameter being written */
+  function callAt(before) {
+    let depth = 0, q = null, commas = 0;
+    // (the strings are skipped: a comma or a parenthesis inside a string does not count)
+    const masked = before.replace(/"(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?/g, (m) => '_'.repeat(m.length));
+    for (let i = masked.length - 1; i >= 0; i--) {
+      const ch = masked[i];
+      if (ch === ')' || ch === ']') depth++;
+      else if (ch === '[') { if (depth) depth--; else return null; }
+      else if (ch === '(') {
+        if (depth) { depth--; continue; }
+        // (the object before the name: names, calls and indices ending with a dot, e.g. lista.get(0).)
+        const m = /((?:[\p{L}_][\p{L}\p{N}_()\[\]]*\.)*)([\p{L}_][\p{L}\p{N}_]*)\s*$/u.exec(masked.slice(0, i));
+        if (!m) return null;
+        const obj = m[1] ? before.slice(m.index, m.index + m[1].length - 1) : null;
+        return { name: m[2], obj, arg: commas };
+      } else if (ch === ',' && !depth) commas++;
+    }
+    return q;
+  }
+  /* the signature of the function called: [name, [params], ret] */
+  function signatureAt(before) {
+    const c = callAt(before); if (!c) return null;
+    const f = func(); let sc; try { sc = CodeGen.scopeFor(st.prog, f); } catch (e) { return null; }
+    const fromFunc = (g, owner, map) => ({ name: g.name, params: g.params.map((p) => `${p.name}: ${typeTxt(map ? map(p.type) : p.type, p.array)}`), ret: M.rets(g).map((r) => typeTxt(map ? map(r.type) : r.type, r.array)).join(', '), arg: c.arg });
+    if (c.obj) {
+      // obj.method( : the methods of its class (the first with enough parameters)
+      const sug = memberSuggestions(c.obj + '.' + c.name, false);
+      const it = sug && sug.items.find((x) => x.kind === 'm' && x.name.toLowerCase() === c.name.toLowerCase());
+      if (!it) return null;
+      const m = /^[^(]*\((.*)\)(?:: (.*))?$/.exec(it.label);
+      return m ? { name: it.name, params: m[1] ? splitArgs(m[1]) : [], ret: m[2] || '', arg: c.arg } : null;
+    }
+    const low = c.name.toLowerCase(), fx = sc.funcs.get(low);
+    if (fx && fx.f) return fromFunc(fx.f);
+    if (M.classByName(st.prog, c.name)) {
+      // new Class( : its constructors
+      const k = M.classByName(st.prog, c.name), ct = M.membersOf(st.prog, k).find((g) => g.ctor && g.params.length > c.arg) || M.membersOf(st.prog, k).find((g) => g.ctor);
+      if (ct) return { ...fromFunc(ct), name: 'new ' + k.name };
+    }
+    const b = E.BUILTINS[low];
+    if (b) {
+      const [sig] = String(b.doc || low).split(' — '), m = /^([^(]*)\((.*)\)/.exec(sig);
+      return { name: m ? m[1] : c.name, params: m && m[2] ? m[2].split(/,\s*/) : [], ret: typeof b.ret === 'string' && E.isBaseType(b.ret) ? E.typeName(b.ret) : '', arg: c.arg };
+    }
+    return null;
+  }
+  const splitArgs = (t) => { const out = []; let d = 0, cur = ''; for (const ch of t) { if (ch === '<' || ch === '(' || ch === '[') d++; if (ch === '>' || ch === ')' || ch === ']') d--; if (ch === ',' && !d) { out.push(cur.trim()); cur = ''; } else cur += ch; } if (cur.trim()) out.push(cur.trim()); return out; };
+  const sigPop = () => $('#sigPop') || document.body.appendChild(h('div', { id: 'sigPop', class: 'sigpop', role: 'tooltip', hidden: true }));
+  function sigHide() { const p = $('#sigPop'); if (p) p.hidden = true; }
+  /* the help on the parameters: the signature of the call, the parameter being written in bold */
+  function sigUpdate(input) {
+    const caret = input.selectionStart ?? input.value.length;
+    if (document.activeElement !== input || input.selectionEnd !== caret) { sigHide(); return; }
+    const sg = signatureAt(input.value.slice(0, caret));
+    if (!sg) { sigHide(); return; }
+    const pop = sigPop(); pop.innerHTML = '';
+    pop.append(h('span', { class: 'signame' }, sg.name + '('));
+    sg.params.forEach((p, i) => { if (i) pop.append(', '); pop.append(h('span', { class: i === sg.arg ? 'sigcur' : '' }, p)); });
+    pop.append(')' + (sg.ret ? ': ' + sg.ret : ''));
+    if (sg.arg >= sg.params.length && sg.params.length) pop.append(h('span', { class: 'sigwarn' }, '  ' + L('ui.tooManyArguments')));
+    const r = input.getBoundingClientRect();
+    pop.hidden = false;
+    pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - pop.offsetWidth - 8)) + 'px';
+    // above the field (the list of the suggestions goes below)
+    pop.style.top = (r.top - pop.offsetHeight - 4 < 0 ? r.bottom + 4 : r.top - pop.offsetHeight - 4) + 'px';
+  }
   let acCur = null; // { input, sug, sel }
   const acPop = () => $('#acPop') || document.body.appendChild(h('div', { id: 'acPop', class: 'acpop', role: 'listbox', hidden: true }));
   function acHide() { const p = $('#acPop'); if (p) p.hidden = true; acCur = null; }
@@ -1147,11 +1259,11 @@
     const pop = acPop();
     acCur = { input, sug, sel: Math.min(acCur && acCur.input === input ? acCur.sel : 0, sug.items.length - 1) };
     pop.innerHTML = '';
-    pop.append(h('div', { class: 'achead' }, `${sug.statics ? L('ui.staticsOf') : L('ui.membersOf')} ${M.classTitle(sug.cls)}${sug.cls.module ? L('ui.module3') + sug.cls.module.name : ''}`));
-    sug.items.slice(0, 40).forEach((it, k) => pop.append(h('div', { class: 'acitem' + (k === acCur.sel ? ' sel' : ''), role: 'option', 'aria-selected': String(k === acCur.sel),
-      onmousedown: (e) => { e.preventDefault(); acCur.sel = k; acApply(); } },
-      h('span', { class: 'ackind ' + it.kind }, it.kind === 'm' ? 'm' : 'a'), h('span', { class: 'aclabel' }, it.label),
-      it.owner !== sug.cls ? h('span', { class: 'acowner' }, 'da ' + it.owner.name) : null)));
+    pop.append(h('div', { class: 'achead' }, sug.head || `${sug.statics ? L('ui.staticsOf') : L('ui.membersOf')} ${M.classTitle(sug.cls)}${sug.cls.module ? L('ui.module3') + sug.cls.module.name : ''}`));
+    sug.items.slice(0, sug.names ? 400 : 40).forEach((it, k) => pop.append(h('div', { class: 'acitem' + (k === acCur.sel ? ' sel' : ''), role: 'option', 'aria-selected': String(k === acCur.sel),
+      title: it.desc || '', onmousedown: (e) => { e.preventDefault(); acCur.sel = k; acApply(); } },
+      h('span', { class: 'ackind ' + it.kind, title: { v: L('ui.acKindV'), a: L('ui.acKindA'), f: L('ui.acKindF'), b: L('ui.acKindB'), m: L('ui.acKindM') }[it.kind] }, it.kind), h('span', { class: 'aclabel' }, it.label),
+      it.desc ? h('span', { class: 'acowner' }, it.desc) : it.owner && it.owner !== sug.cls ? h('span', { class: 'acowner' }, L('ui.from2', { name: it.owner.name })) : null)));
     pop.append(h('div', { class: 'acfoot' }, L('ui.toChooseEnterOrTabTo')));
     // under the cursor in the field
     const r = input.getBoundingClientRect(), cs = getComputedStyle(input);
@@ -1163,15 +1275,29 @@
     pop.style.top = (r.bottom + 4 + pop.offsetHeight > window.innerHeight ? r.top - pop.offsetHeight - 4 : r.bottom + 4) + 'px';
     const s = pop.querySelector('.acitem.sel'); if (s) s.scrollIntoView({ block: 'nearest' });
   }
-  function acUpdate(input, lvalueOnly) {
+  function acUpdate(input, lvalueOnly, mode) {
     const caret = input.selectionStart ?? input.value.length;
     if (input.selectionEnd !== caret) { acHide(); return; }
-    const sug = memberSuggestions(input.value.slice(0, caret), lvalueOnly);
+    const before = input.value.slice(0, caret);
+    // the list of the names, once opened, follows what is written until the name ends
+    if (acCur && acCur.input === input && acCur.sug.names && !/\.([\p{L}_][\p{L}\p{N}_]*)?$/u.test(before)) {
+      const ns = /[\p{L}_][\p{L}\p{N}_]*$/u.test(before) || before.length === acCur.sug.from ? nameSuggestions(before, mode) : null;
+      if (ns && ns.from === acCur.sug.from) { acShow(input, ns); return; }
+      acHide(); return;
+    }
+    const sug = memberSuggestions(before, lvalueOnly);
     if (sug) acShow(input, sug); else acHide();
+  }
+  /* Ctrl+Space or the button of the field: the names that can be written here */
+  function acOpenNames(input, mode) {
+    const caret = input.selectionStart ?? input.value.length;
+    const sug = nameSuggestions(input.value.slice(0, caret), mode);
+    if (sug) acShow(input, sug);
   }
   function acApply() {
     if (!acCur) return;
     const { input, sug, sel } = acCur, it = sug.items[sel];
+    if (!it) { acHide(); return; }
     const caret = input.selectionStart ?? input.value.length;
     input.value = input.value.slice(0, sug.from) + it.insert + input.value.slice(caret);
     const pos = sug.from + it.insert.length;
@@ -1180,18 +1306,29 @@
     input.dispatchEvent(new Event('input'));
   }
   /* attaches the autocompletion to a text field */
-  function attachMemberAC(input, lvalueOnly) {
-    input.addEventListener('input', () => acUpdate(input, lvalueOnly));
-    input.addEventListener('click', () => acUpdate(input, lvalueOnly));
-    input.addEventListener('blur', () => setTimeout(() => { if (acCur && acCur.input === input) acHide(); }, 120));
+  function attachMemberAC(input, lvalueOnly, mode) {
+    mode = mode || (lvalueOnly ? 'lvalue' : 'expr');
+    input.addEventListener('input', () => { acUpdate(input, lvalueOnly, mode); sigUpdate(input); });
+    input.addEventListener('click', () => { acUpdate(input, lvalueOnly, mode); sigUpdate(input); });
+    input.addEventListener('focus', () => sigUpdate(input));
+    input.addEventListener('blur', () => setTimeout(() => { if (acCur && acCur.input === input) acHide(); if (document.activeElement !== input) sigHide(); }, 120));
     input.addEventListener('keydown', (e) => {
+      // Ctrl+Space (also on the Mac: Cmd+Space is taken by the system): the names that can be written here
+      if (e.key === ' ' && (e.ctrlKey || e.metaKey) && !e.altKey) { e.preventDefault(); e.stopPropagation(); acOpenNames(input, mode); return; }
       if (!acCur || acCur.input !== input) return;
+      if (!acCur.sug.items.length) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); acHide(); } return; }
       const n = acCur.sug.items.length;
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); acCur.sel = (acCur.sel + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; acShow(input, acCur.sug); return; }
       if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); acApply(); return; }
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); acHide(); }
     });
-    input.addEventListener('keyup', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Home' || e.key === 'End') acUpdate(input, lvalueOnly); });
+    input.addEventListener('keyup', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Home' || e.key === 'End') { acUpdate(input, lvalueOnly, mode); sigUpdate(input); } });
+  }
+  /* the small button at the right of an expression field: the same as Ctrl+Space */
+  function acButton(input, mode) {
+    return h('button', { type: 'button', class: 'acbtn', tabindex: '-1', title: L('ui.namesYouCanUseCtrlSpace'), 'aria-label': L('ui.namesYouCanUseCtrlSpace'),
+      onmousedown: (e) => e.preventDefault(),
+      onclick: () => { input.focus(); if (input.selectionStart == null) input.setSelectionRange(input.value.length, input.value.length); acOpenNames(input, mode); } }, h('span', { 'aria-hidden': 'true' }, '{ }'));
   }
   /* the quote of the string still open at the end of the text (null if the text is outside the strings) */
   function openQuote(t) {
@@ -1274,7 +1411,12 @@
     wrap.append(h('label', { class: 'flabel', for: id }, spec.label), input);
     const msg = h('div', { class: 'fmsg' }, spec.hint || '');
     wrap.append(msg);
-    if (['expr', 'exprlist', 'lvalue', 'lvalues'].includes(spec.type)) attachMemberAC(input, spec.type === 'lvalue' || spec.type === 'lvalues');
+    if (['expr', 'exprlist', 'lvalue', 'lvalues'].includes(spec.type)) {
+      const mode = spec.type === 'lvalue' || spec.type === 'lvalues' ? 'lvalue' : spec.ac || 'expr';
+      attachMemberAC(input, mode === 'lvalue', mode);
+      // the field with the button of the names at its right
+      const row = h('div', { class: 'acrow' }); input.before(row); row.append(input, acButton(input, mode));
+    }
     if (['expr', 'exprlist'].includes(spec.type)) escMirror(input);
     // Output: Enter inside a string goes to a new line (the string contains the line break); elsewhere Enter confirms the dialog
     if (spec.multiline) input.addEventListener('keydown', (e) => {
@@ -1391,7 +1533,7 @@
       { key: 'direction', label: L('ui.direction'), type: 'seg', options: [['inc', L('ui.increasing')], ['dec', L('ui.decreasing')]] },
       { key: 'step', label: L('ui.step'), type: 'expr', required: true, inline: true }] },
     call: { title: L('ui.call'), help: L('ui.runsAFunctionDefinedInThe'), fields: [
-      { key: 'expression', label: L('ui.call'), type: 'expr', required: true, placeholder: L('ui.eGPrintV') }] },
+      { key: 'expression', label: L('ui.call'), type: 'expr', ac: 'call', required: true, placeholder: L('ui.eGPrintV') }] },
     comment: { title: L('chart.comment'), help: L('ui.aNoteForTheReaderIt'), fields: [
       { key: 'text', label: L('ui.text'), type: 'textarea' }] },
     breakpoint: { title: L('ui.breakpoint'), help: L('ui.pausesTheProgramToLookAt'), fields: [
@@ -4908,7 +5050,7 @@
     [L('ui.view3'), [
       ['Ctrl+Alt+F  ·  Ctrl+Alt+O', L('ui.functionsViewObjectsView')], ['Alt+1  2  3  4', L('ui.consoleVariablesCodeFilesTabs')], ['Ctrl+B', L('ui.showOrHideThePanel')],
       ['Ctrl++  Ctrl+-  Ctrl+0', L('ui.zoomInOut100')], ['Shift+1', L('ui.fitToWindow')], [L('ui.spaceDrag'), L('ui.moveTheSheet')], ['H', L('ui.handMoveTheSheet')], ['Shift+K', L('ui.compactViewOfTheFlowchartBlocks')], ['Ctrl+Alt+V', L('ui.newViewAnotherWindowOnThe2')], [L('ui.ctrlWheel'), 'Zoom'],
-      ['F1', L('ui.quickGuide')], ['Esc', L('ui.closeWindowsAndMenus')], ['Shift+Enter', L('ui.confirmTheDialog')],
+      ['F1', L('ui.quickGuide')], ['Esc', L('ui.closeWindowsAndMenus')], ['Shift+Enter', L('ui.confirmTheDialog')], ['Ctrl+Space', L('ui.inAnExpressionTheNamesYou')],
     ]],
   ];
   /* previous or next diagram in the selector */
